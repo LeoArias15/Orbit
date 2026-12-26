@@ -1,4 +1,4 @@
-import { type Addon, configureUrl, errorMessage } from "@orbit/addons";
+import { type Addon, configureUrl, errorMessage, logoUrl } from "@orbit/addons";
 import { type FormEvent, useState } from "react";
 import { addonClient } from "../lib/backend";
 import { SAMPLE_ADDON_URL } from "../lib/sampleAddon";
@@ -78,6 +78,7 @@ export function Addons({ installed }: { installed: InstalledAddons }) {
         )}
         {candidate && (
           <Candidate
+            key={candidate.manifestUrl}
             addon={candidate}
             update={isInstalled(candidate.manifestUrl)}
             busy={busy}
@@ -132,9 +133,7 @@ function Summary({ addon }: { addon: Addon }) {
   const { manifest } = addon;
   return (
     <div className="addon">
-      <span className="initial" aria-hidden="true">
-        {manifest.name.charAt(0).toUpperCase()}
-      </span>
+      <AddonLogo addon={addon} />
       <div>
         <strong>{manifest.name}</strong>
         {manifest.description && <p className="muted clamp">{manifest.description}</p>}
@@ -143,6 +142,20 @@ function Summary({ addon }: { addon: Addon }) {
         </p>
       </div>
     </div>
+  );
+}
+
+/** Logo del Add-on, o su inicial si no tiene o no carga. */
+function AddonLogo({ addon: { manifest, manifestUrl } }: { addon: Addon }) {
+  const [broken, setBroken] = useState(false);
+  const logo = logoUrl(manifestUrl, manifest.logo);
+  if (logo && !broken) {
+    return <img className="addon-logo" src={logo} alt="" onError={() => setBroken(true)} />;
+  }
+  return (
+    <span className="addon-logo initial" aria-hidden="true">
+      {manifest.name.charAt(0).toUpperCase()}
+    </span>
   );
 }
 
@@ -159,7 +172,7 @@ function Candidate(props: {
       <Summary addon={props.addon} />
       {hints?.adult && <p className="warning">Incluye contenido para adultos.</p>}
       {hints?.p2p && (
-        <p className="warning">Usa torrents, que Orbit todavía no puede reproducir.</p>
+        <p className="warning">Usa torrents, y Orbit no los reproduce.</p>
       )}
       {hints?.configurationRequired ? (
         <p className="warning">

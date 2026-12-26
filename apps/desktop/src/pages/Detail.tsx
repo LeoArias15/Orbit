@@ -133,7 +133,7 @@ function Episodes(props: {
 }
 
 const unsupportedNames: Record<Exclude<StreamKind, "direct">, string> = {
-  torrent: "torrent",
+  torrent: "por torrent",
   youtube: "de YouTube",
   external: "que abren otra página",
   unknown: "con un formato desconocido",
@@ -171,9 +171,12 @@ function Sources(props: {
     unsupported.set(unsupportedNames[kind], (unsupported.get(unsupportedNames[kind]) ?? 0) + 1);
   }
 
+  const unsupportedList = [...unsupported].map(([name, count]) => `${count} ${name}`).join(", ");
+  const onlyUnsupported = playable.length === 0 && unsupported.size > 0;
+
   return (
     <section className="block">
-      <h2>Elige una fuente</h2>
+      <h2>{onlyUnsupported ? "No se puede ver en Orbit" : "Elige una fuente"}</h2>
       {streams.length === 0 && (
         <p className="muted">Ninguno de tus Add-ons tiene un video para este título.</p>
       )}
@@ -209,11 +212,14 @@ function Sources(props: {
           </li>
         ))}
       </ul>
-      {unsupported.size > 0 && (
+      {onlyUnsupported && (
         <p className="muted">
-          Orbit todavía no puede reproducir estas otras fuentes:{" "}
-          {[...unsupported].map(([name, count]) => `${count} ${name}`).join(", ")}.
+          Tus Add-ons solo tienen fuentes que Orbit no reproduce: {unsupportedList}. Hace falta un
+          Add-on que dé enlaces directos.
         </p>
+      )}
+      {!onlyUnsupported && unsupported.size > 0 && (
+        <p className="muted">Hay otras fuentes que Orbit no reproduce: {unsupportedList}.</p>
       )}
       {failures.map(({ addon, message }) => (
         <p key={addon.manifestUrl} className="error">

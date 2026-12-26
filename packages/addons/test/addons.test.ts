@@ -9,6 +9,7 @@ import {
   playableSource,
   resourceUrl,
   configureUrl,
+  logoUrl,
   streamKind,
   streamSchema,
   subtitleUrl,
@@ -70,6 +71,19 @@ describe("enlaces", () => {
       "https://a.org/stream/series/tt1%3A1%3A2.json",
     );
     expect(configureUrl("https://a.org/c/manifest.json")).toBe("https://a.org/c/configure");
+  });
+});
+
+describe("logos", () => {
+  it.each([
+    ["https://img.org/logo.png", "https://img.org/logo.png"],
+    ["/static/logo.png", "https://a.org/static/logo.png"],
+    ["data:image/png;base64,AA==", "data:image/png;base64,AA=="],
+    ["file:///etc/passwd", undefined],
+    ["", undefined],
+    [undefined, undefined],
+  ])("resuelve %s", (logo, expected) => {
+    expect(logoUrl("https://a.org/c/manifest.json", logo)).toBe(expected);
   });
 });
 
