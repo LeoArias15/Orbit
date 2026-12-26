@@ -154,6 +154,7 @@ fn plays_pauses_seeks_and_finishes() {
         .load(&Source {
             url: format!("{}/video.mkv", server.base),
             headers: vec![("X-Orbit".into(), "uno, dos".into())],
+            ..Source::default()
         })
         .unwrap();
 
@@ -236,6 +237,50 @@ fn changes_audio_and_subtitles() {
     assert!(player
         .add_subtitle(&format!("{}/falta.srt", server.base), "", "")
         .is_err());
+}
+
+#[test]
+fn starts_where_it_was_left_in_the_preferred_language() {
+    let server = Server::start(sample());
+    let (player, events) = player();
+    let mut source = Source {
+        url: format!("{}/video.mkv", server.base),
+        start: 12.0,
+        languages: vec!["en".into(), "eng".into()],
+        ..Source::default()
+    };
+    player.load(&source).unwrap();
+    // La posición no pasa por cero, que borraría el avance guardado.
+    let mut positions = Vec::new();
+    loop {
+        let state = wait_state(&events, "reproducción", |_| true);
+        positions.push(state.position);
+        if state.status == Status::Ready && state.position > 12.2 {
+            break;
+        }
+    }
+    assert!(
+        positions.iter().all(|position| *position > 11.5),
+        "{positions:?}"
+    );
+    let audio = |state: &PlayerState| {
+        let track = state
+            .tracks
+            .iter()
+            .find(|track| track.kind == TrackKind::Audio && track.selected)?;
+        track.language.clone()
+    };
+    assert_eq!(audio(&player.state()).as_deref(), Some("eng"));
+
+    // Lo del video anterior no se queda para el siguiente.
+    source.start = 0.0;
+    source.languages = vec!["es".into(), "spa".into()];
+    player.load(&source).unwrap();
+    let state = wait_state(&events, "segundo video", |state| {
+        state.status == Status::Ready && state.position > 0.1
+    });
+    assert!(state.position < 5.0);
+    assert_eq!(audio(&player.state()).as_deref(), Some("spa"));
 }
 
 #[test]

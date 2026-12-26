@@ -1,8 +1,14 @@
-import type { MetaPreview } from "@orbit/addons";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+
+export interface PosterTitle {
+  name: string;
+  poster?: string | undefined;
+  posterShape?: "poster" | "square" | "landscape" | undefined;
+  releaseInfo?: string | undefined;
+}
 
 /** Póster, o el título si no hay imagen o no carga. */
-export function Poster({ meta }: { meta: MetaPreview }) {
+export function Poster({ meta }: { meta: PosterTitle }) {
   const [broken, setBroken] = useState(false);
   return (
     <span className={`poster ${meta.posterShape ?? "poster"}`}>
@@ -15,12 +21,15 @@ export function Poster({ meta }: { meta: MetaPreview }) {
   );
 }
 
-export function TitleCard({ meta, onOpen }: { meta: MetaPreview; onOpen: () => void }) {
+export function TitleCard(props: { meta: PosterTitle; note?: ReactNode; onOpen: () => void }) {
+  const { meta, note, onOpen } = props;
   return (
     <button type="button" className="card" onClick={onOpen}>
       <Poster meta={meta} />
       <span className="card-name">{meta.name}</span>
-      {meta.releaseInfo && <span className="muted small">{meta.releaseInfo}</span>}
+      {(note ?? meta.releaseInfo) && (
+        <span className="muted small">{note ?? meta.releaseInfo}</span>
+      )}
     </button>
   );
 }

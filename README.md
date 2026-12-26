@@ -2,14 +2,14 @@
 
 **Everything connected.** Un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
 
-Está en la fase 1. Ya instala Add-ons con formato de Stremio, muestra su catálogo y reproduce sus videos de enlace directo. El plan completo está en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
+Está en la fase 2. Ya instala Add-ons con formato de Stremio, busca en todos a la vez, elige la fuente que más le conviene a tu computadora y la reproduce si es de enlace directo. También recuerda por dónde ibas, tus calificaciones y tus listas. El plan completo está en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
 
 Por ahora funciona solo en Ubuntu.
 
 ## Instalar
 
 ```bash
-sudo apt install ./Orbit_0.1.1_amd64.deb
+sudo apt install ./Orbit_0.2.0_amd64.deb
 ```
 
 Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
@@ -48,7 +48,8 @@ Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
 | --- | --- |
 | `apps/desktop` | Interfaz (React) y aplicación de escritorio (`src-tauri`) |
 | `crates/orbit-player` | Motor de reproducción en Rust |
-| `packages/addons` | Formato de Add-ons de Stremio |
+| `packages/addons` | Formato de Add-ons de Stremio y elección de la mejor fuente |
+| `packages/library` | Biblioteca: por ver, historial, calificaciones y listas |
 | `addons/cine-abierto` | Add-on de prueba |
 | `brand` | Logo, icono y colores |
 

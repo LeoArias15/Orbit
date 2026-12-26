@@ -1,12 +1,28 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AddonClient, type PlayableSource } from "@orbit/addons";
+import { AddonClient, type Device, type PlayableSource } from "@orbit/addons";
 import { sampleAddonResponse } from "./sampleAddon";
 
 export const addonClient = new AddonClient(
   async (url) => sampleAddonResponse(url) ?? invoke<unknown>("fetch_addon_json", { url }),
 );
+
+export const libraryFile = {
+  read: () => invoke<string | null>("read_library"),
+  write: (json: string) => invoke<void>("write_library", { json }),
+};
+
+export function deviceInfo(): Promise<Device> {
+  return invoke<Device>("device_info").catch(() => ({
+    screen: {
+      width: Math.round(window.screen.width * window.devicePixelRatio),
+      height: Math.round(window.screen.height * window.devicePixelRatio),
+    },
+    threads: navigator.hardwareConcurrency,
+    decoders: [],
+  }));
+}
 
 /** Mismos nombres que en crates/orbit-player/src/state.rs. */
 export interface Track {
@@ -36,7 +52,8 @@ export type PlayerEvent =
   | { type: "failed"; message: string };
 
 export const player = {
-  load: ({ url, headers }: PlayableSource) => invoke<void>("player_load", { url, headers }),
+  load: ({ url, headers }: PlayableSource, start: number, languages: string[]) =>
+    invoke<void>("player_load", { url, headers, start, languages }),
   stop: () => invoke<void>("player_stop"),
   setPaused: (paused: boolean) => invoke<void>("player_set_paused", { paused }),
   seek: (seconds: number) => invoke<void>("player_seek", { seconds }),

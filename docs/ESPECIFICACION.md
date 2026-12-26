@@ -40,6 +40,19 @@ Cada punto lleva su estado: **Aprobado** por Fabian, **Decisión técnica** toma
 - Formato propio de Add-ons y catálogo oficial (fase 4).
 - Cualquier otro dispositivo: otros sistemas, teléfono, navegador o tele.
 
+#### Cómo elige la fuente
+
+**Aprobado** que Orbit elija según el equipo, el idioma y la calidad. Las reglas concretas son **decisión técnica** y se pueden cambiar. Descarta en este orden:
+
+1. **Que se vea bien aquí.** Van al final las que trabarían la computadora, las que saldrían con otros colores (Dolby Vision sin HDR10) y las grabadas en el cine.
+2. **El idioma.** Primero audio en el idioma elegido, luego subtítulos, luego las que dicen traer varios idiomas.
+3. **La calidad que la pantalla aprovecha.** En una de 1366x768 es 1080p: 720p se ve casi igual y 4K solo gasta datos.
+4. **El orden del Add-on**, si todo lo demás empata.
+
+Los Add-ons describen sus fuentes con texto libre, así que Orbit lee lo que dicen de sí mismas. Si una miente o no dice nada, puede equivocarse: por eso la ficha explica el motivo y deja cambiarla a mano.
+
+Al reproducir, el audio y los subtítulos salen en ese idioma si existen.
+
 ## Límite de contenido
 
 Orbit es un reproductor neutral. No crea, incluye, preconfigura ni promociona Add-ons de contenido sin autorización. El único Add-on que viene con la aplicación es el de prueba, con cine de dominio público y cine abierto, y no se instala solo.
@@ -66,6 +79,10 @@ crates/orbit-player: motor de reproducción (Rust sobre libmpv)
 **Los datos de los Add-ons los pide Rust, no la interfaz.** Así se limita el tamaño, el tiempo y el tipo de dirección, y un Add-on mal configurado no deja de funcionar por las reglas del navegador.
 
 **Sin servidor por ahora.** Lo aprobado para la plataforma (Fastify, Next.js, PostgreSQL) sirve para cuentas y sincronización, que llegan en la fase 3. Hasta entonces todo se guarda en la computadora y no hay servidor que mantener. El formato de Add-ons vive en un paquete de TypeScript aparte para poder usarlo después en el servidor.
+
+**La biblioteca es un archivo en la computadora** (`library.json`, junto a los demás datos de Orbit). Se escribe aparte y luego se sustituye, para no perderla si se va la luz. Si no se puede leer, Orbit avisa y no la toca. Qué contiene lo decide `packages/library`, que no depende de la aplicación para poder sincronizarla en la fase 3.
+
+**Lo que la tarjeta decodifica se pregunta por VA-API**, lo mismo que usa mpv en Intel y AMD. Si no responde, Orbit cuenta solo con el procesador y evita lo que pase de 1080p.
 
 ### Seguridad
 

@@ -3,6 +3,8 @@ compile_error!("Orbit solo funciona en Linux por ahora");
 
 mod addon_http;
 mod commands;
+mod device;
+mod library_file;
 mod video;
 
 use std::sync::Arc;
@@ -16,8 +18,12 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
         .manage(addon_http::client())
+        .manage(library_file::WriteLock::default())
         .invoke_handler(tauri::generate_handler![
             addon_http::fetch_addon_json,
+            device::device_info,
+            library_file::read_library,
+            library_file::write_library,
             commands::player_load,
             commands::player_stop,
             commands::player_set_paused,
