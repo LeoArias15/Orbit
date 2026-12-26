@@ -47,3 +47,10 @@ export function configureUrl(manifestUrl: string): string {
   url.pathname = `${url.pathname.slice(0, -MANIFEST.length)}/configure`;
   return url.href;
 }
+
+/** Logo de un Add-on. Algunos lo dan como ruta junto al manifiesto. */
+export function logoUrl(manifestUrl: string, logo: string | undefined): string | undefined {
+  if (!logo || !URL.canParse(logo, manifestUrl)) return undefined;
+  const url = new URL(logo, manifestUrl);
+  return ["https:", "http:", "data:"].includes(url.protocol) ? url.href : undefined;
+}
