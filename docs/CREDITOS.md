@@ -1,0 +1,27 @@
+# Créditos
+
+## Stremio
+
+Orbit entiende el formato de Add-ons de Stremio. Del código que Stremio publica con licencia MIT se tomaron estas ideas, escritas de nuevo para Orbit:
+
+| Qué hace Orbit | De dónde viene |
+| --- | --- |
+| Si un video «termina» más de un minuto antes de su final, lo trata como una conexión cortada. | `@stremio/stremio-video` 0.5.0, `ShellVideo.js` |
+| Tamaño, retraso y altura de los subtítulos con los ajustes de mpv. | `@stremio/stremio-video` 0.5.0, `ShellVideo.js` |
+| Dice al Add-on de subtítulos qué archivo se está viendo (`videoHash`, `videoSize` y `filename`). | `stremio-addon-sdk` 1.6.10, documentación del recurso `subtitles` |
+
+No se usa nada de `stremio-web`, que es GPL-2.0, ni la parte de Stremio que reproduce torrents.
+
+## Interfaz
+
+| Pieza | Para qué | Licencia |
+| --- | --- | --- |
+| [Embla Carousel](https://github.com/davidjerleke/embla-carousel) | Carruseles | MIT |
+| [embla-carousel-wheel-gestures](https://github.com/xiel/embla-carousel-wheel-gestures) | Carruseles con el panel táctil | MIT |
+| [Base UI](https://github.com/mui/base-ui) | Menús y listas desplegables | MIT |
+| [Lucide](https://github.com/lucide-icons/lucide) | Iconos | ISC |
+| Outfit y Figtree | Letra | SIL OFL 1.1 |
+
+## Reproducción
+
+El video lo reproduce [libmpv](https://mpv.io), que es GPL o LGPL según cómo se compile.

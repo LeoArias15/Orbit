@@ -1,4 +1,5 @@
 import type { Stream, Subtitle } from "./schemas";
+import type { ExtraArgs } from "./urls";
 
 export type StreamKind = "direct" | "torrent" | "youtube" | "external" | "unknown";
 
@@ -26,6 +27,16 @@ export function playableSource(stream: Stream): PlayableSource | undefined {
   return {
     url: stream.url,
     headers: stream.behaviorHints?.proxyHeaders?.request ?? {},
+  };
+}
+
+/** Datos del archivo con los que un Add-on encuentra el subtítulo que va a tiempo. */
+export function subtitleArgs({ behaviorHints }: Stream): ExtraArgs {
+  const { videoHash, videoSize, filename } = behaviorHints ?? {};
+  return {
+    ...(videoHash && { videoHash }),
+    ...(videoSize && { videoSize }),
+    ...(filename && { filename }),
   };
 }
 

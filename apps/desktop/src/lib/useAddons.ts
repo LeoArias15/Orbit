@@ -5,22 +5,29 @@ import { useEffect, useRef, useState } from "react";
 const KEY = "addons";
 const openStore = () => load("addons.json", { autoSave: false, defaults: { [KEY]: [] } });
 
+export interface InstalledAddon extends Addon {
+  /** Sigue instalado, pero Orbit no le pregunta. */
+  off?: boolean;
+}
+
 export interface InstalledAddons {
-  /** `undefined` mientras se leen del disco. */
-  addons: Addon[] | undefined;
+  /** En el orden en que se consultan. `undefined` mientras se leen del disco. */
+  addons: InstalledAddon[] | undefined;
   error: string | undefined;
   install: (addon: Addon) => Promise<void>;
   remove: (addon: Addon) => Promise<void>;
+  setOn: (addon: Addon, on: boolean) => Promise<void>;
+  moveUp: (addon: Addon) => Promise<void>;
 }
 
 export function useAddons(): InstalledAddons {
-  const [addons, setAddons] = useState<Addon[]>();
+  const [addons, setAddons] = useState<InstalledAddon[]>();
   const [error, setError] = useState<string>();
-  const current = useRef<Addon[]>([]);
+  const current = useRef<InstalledAddon[]>([]);
 
   useEffect(() => {
     openStore()
-      .then((store) => store.get<Addon[]>(KEY))
+      .then((store) => store.get<InstalledAddon[]>(KEY))
       .then((saved) => {
         current.current = saved ?? [];
         setAddons(current.current);
@@ -31,7 +38,7 @@ export function useAddons(): InstalledAddons {
       });
   }, []);
 
-  const save = async (next: Addon[]) => {
+  const save = async (next: InstalledAddon[]) => {
     const store = await openStore();
     await store.set(KEY, next);
     await store.save();
@@ -39,12 +46,29 @@ export function useAddons(): InstalledAddons {
     setAddons(next);
   };
 
+  const indexOf = (addon: Addon) =>
+    current.current.findIndex((it) => it.manifestUrl === addon.manifestUrl);
+
   return {
     addons,
     error,
+    setOn: (addon, on) =>
+      save(
+        current.current.with(indexOf(addon), {
+          manifestUrl: addon.manifestUrl,
+          manifest: addon.manifest,
+          ...(!on && { off: true }),
+        }),
+      ),
+    moveUp: (addon) => {
+      const index = indexOf(addon);
+      return index > 0
+        ? save(current.current.toSpliced(index, 1).toSpliced(index - 1, 0, addon))
+        : Promise.resolve();
+    },
     // Instalar de nuevo el mismo enlace lo actualiza sin moverlo de sitio.
     install: (addon) => {
-      const index = current.current.findIndex((it) => it.manifestUrl === addon.manifestUrl);
+      const index = indexOf(addon);
       return save(
         index < 0 ? [...current.current, addon] : current.current.with(index, addon),
       );

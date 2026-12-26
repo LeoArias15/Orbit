@@ -1,5 +1,7 @@
 import { type Addon, configureUrl, errorMessage, logoUrl } from "@orbit/addons";
 import { type FormEvent, useState } from "react";
+import { Icon } from "../components/Icon";
+import { Ambient, type Art, Glass } from "../components/Scene";
 import { addonClient } from "../lib/backend";
 import { SAMPLE_ADDON_URL } from "../lib/sampleAddon";
 import type { InstalledAddons } from "../lib/useAddons";
@@ -16,7 +18,7 @@ function provides({ manifest }: Addon): string {
   return [...new Set(names)].join(", ");
 }
 
-export function Addons({ installed }: { installed: InstalledAddons }) {
+export function Addons({ installed, art }: { installed: InstalledAddons; art: Art }) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -53,30 +55,35 @@ export function Addons({ installed }: { installed: InstalledAddons }) {
 
   return (
     <>
+      <Ambient art={art} />
       <h1>Add-ons</h1>
-      <p className="muted">De aquí sale todo lo que ves en Orbit.</p>
-      <form className="panel" onSubmit={submit}>
-        <label htmlFor="link">Instalar con un enlace</label>
-        <div className="form-row">
+      <p className="page-intro">
+        De aquí sale todo lo que ves en Orbit. El de arriba se consulta primero.
+      </p>
+      <form onSubmit={submit}>
+        <Glass art={art} className="link-field">
+          <Icon name="link" size={24} />
           <input
-            id="link"
+            aria-label="Enlace del Add-on"
             value={link}
             onChange={(event) => setLink(event.target.value)}
-            placeholder="https://…/manifest.json"
+            placeholder="Pega el enlace de un Add-on"
             autoComplete="off"
             spellCheck={false}
           />
           <button type="submit" className="primary" disabled={busy || !link.trim()}>
             Buscar
           </button>
-        </div>
-        <p className="muted small">Funciona con Add-ons en formato de Stremio.</p>
+        </Glass>
+        <p className="hint">Funciona con Add-ons en formato de Stremio.</p>
         {(error ?? installed.error) && (
-          <p className="error" role="alert">
+          <p className="error hint" role="alert">
             {error ?? installed.error}
           </p>
         )}
-        {candidate && (
+      </form>
+      {candidate && (
+        <Glass art={art} className="panel">
           <Candidate
             key={candidate.manifestUrl}
             addon={candidate}
@@ -85,46 +92,67 @@ export function Addons({ installed }: { installed: InstalledAddons }) {
             install={() => install(candidate)}
             cancel={() => setCandidate(undefined)}
           />
-        )}
-      </form>
+        </Glass>
+      )}
 
-      <section className="block">
-        <h2>Instalados</h2>
-        {addons.length === 0 && <p className="muted">Todavía no hay ninguno.</p>}
+      <Glass art={art} className="panel">
+        <h2 className="unseen">Instalados</h2>
+        {addons.length === 0 && <p>Todavía no tienes ninguno.</p>}
         <ul className="addons">
-          {addons.map((addon) => (
-            <li key={addon.manifestUrl}>
+          {addons.map((addon, index) => (
+            <li key={addon.manifestUrl} data-off={addon.off || undefined}>
               <Summary addon={addon} />
+              <span className="addon-provides">{provides(addon)}</span>
               <button
                 type="button"
-                className="secondary"
+                className="round"
+                aria-label={`Subir ${addon.manifest.name}`}
+                title="Consultarlo antes"
+                disabled={busy || index === 0}
+                onClick={() => attempt(() => installed.moveUp(addon))}
+              >
+                <Icon name="up" />
+              </button>
+              <button
+                type="button"
+                className="round"
                 aria-label={`Quitar ${addon.manifest.name}`}
+                title="Quitar"
                 disabled={busy}
                 onClick={() => attempt(() => installed.remove(addon))}
               >
-                Quitar
+                <Icon name="trash" size={20} />
               </button>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                aria-label={`Usar ${addon.manifest.name}`}
+                checked={!addon.off}
+                disabled={busy}
+                onChange={({ target }) => attempt(() => installed.setOn(addon, target.checked))}
+              />
             </li>
           ))}
         </ul>
-        {!isInstalled(SAMPLE_ADDON_URL) && (
-          <p className="muted">
-            ¿Quieres probar Orbit?{" "}
-            <button
-              type="button"
-              className="link"
-              disabled={busy}
-              onClick={() => inspect(SAMPLE_ADDON_URL)}
-            >
-              Usa el Add-on de prueba
-            </button>
-            , con cine de dominio público y películas abiertas.
-          </p>
-        )}
-        <p className="muted">
-          Los Add-ons los hace la comunidad, no Orbit. Instala solo los de gente en la que confíes.
+      </Glass>
+      {!isInstalled(SAMPLE_ADDON_URL) && (
+        <p className="hint">
+          ¿Quieres probar Orbit?{" "}
+          <button
+            type="button"
+            className="link"
+            disabled={busy}
+            onClick={() => inspect(SAMPLE_ADDON_URL)}
+          >
+            Usa el Add-on de prueba
+          </button>
+          , con cine de dominio público y películas abiertas.
         </p>
-      </section>
+      )}
+      <p className="hint muted">
+        Los Add-ons los hace la comunidad, no Orbit. Instala solo los de gente en la que confíes.
+      </p>
     </>
   );
 }
@@ -138,7 +166,7 @@ function Summary({ addon }: { addon: Addon }) {
         <strong>{manifest.name}</strong>
         {manifest.description && <p className="muted clamp">{manifest.description}</p>}
         <p className="muted small">
-          {[provides(addon), `versión ${manifest.version}`].filter(Boolean).join(" · ")}
+          versión {manifest.version}
         </p>
       </div>
     </div>
@@ -170,6 +198,7 @@ function Candidate(props: {
   return (
     <div className="candidate">
       <Summary addon={props.addon} />
+      <p className="muted">Trae: {provides(props.addon)}</p>
       {hints?.adult && <p className="warning">Incluye contenido para adultos.</p>}
       {hints?.p2p && (
         <p className="warning">Usa torrents, y Orbit no los reproduce.</p>
@@ -184,7 +213,7 @@ function Candidate(props: {
           {props.update ? "Actualizar" : "Instalar"}
         </button>
       )}
-      <button type="button" className="secondary" onClick={props.cancel}>
+      <button type="button" className="secondary plain" onClick={props.cancel}>
         Cancelar
       </button>
     </div>

@@ -3,26 +3,26 @@ import {
   type MetaPreview,
   errorMessage,
   isSameTitle,
-  limitTo,
   searchableCatalogs,
 } from "@orbit/addons";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Open } from "../App";
 import { Icon } from "../components/Icon";
 import { TitleCard } from "../components/Poster";
+import { Ambient, type Art, Glass } from "../components/Scene";
+import { Segments } from "../components/Segments";
 import { addonClient } from "../lib/backend";
 import { typeName } from "../lib/format";
-import { type Availability, availability } from "../lib/sources";
+import type { Availability } from "../lib/sources";
+import { titleKey, useAvailability } from "../lib/useAvailability";
 
 const WAIT_AFTER_TYPING = 350;
 /** Títulos por tipo mientras se ven todos juntos: dos filas en su pantalla. */
 const PREVIEW_SIZE = 12;
-/** Títulos que se comprueban a la vez, para no saturar a los Add-ons. */
-const CHECKS = 4;
 
 const notes: Record<Availability, string | undefined> = {
   ready: "Lista para ver",
-  missing: "No disponible en Orbit",
+  missing: "No disponible",
   unknown: undefined,
 };
 
@@ -38,8 +38,13 @@ interface Found {
   preview: MetaPreview;
 }
 
-export function Search(props: { addons: Addon[]; open: Open; goToAddons: () => void }) {
-  const { addons, open } = props;
+export function Search(props: {
+  addons: Addon[];
+  art: Art;
+  open: Open;
+  goToAddons: () => void;
+}) {
+  const { addons, art, open } = props;
   const [text, setText] = useState("");
   const [type, setType] = useState<string>();
   const query = useSettled(text.trim());
@@ -66,7 +71,7 @@ export function Search(props: { addons: Addon[]; open: Open; goToAddons: () => v
   const pending = asked - answers.length;
   const total = [...groups.values()].reduce((sum, found) => sum + found.length, 0);
   // Una búsqueda nueva puede no traer nada del tipo elegido.
-  const chosen = type !== undefined && groups.has(type) ? type : undefined;
+  const chosen = type !== undefined && all.has(type) ? type : undefined;
   const failures = answers.filter(({ error }) => error !== undefined);
 
   if (!addons.some((addon) => searchableCatalogs(addon.manifest).length > 0)) {
@@ -84,13 +89,14 @@ export function Search(props: { addons: Addon[]; open: Open; goToAddons: () => v
   }
   return (
     <>
-      <h1 className="search-title">
-        <label htmlFor="search">Busca por título</label>
-      </h1>
-      <div className="search">
-        <Icon name="search" size={32} />
+      <Ambient art={art} />
+      <h1 className="unseen">Buscar</h1>
+      <Glass art={art} className="search">
+        <Icon name="search" size={28} />
         <input
           id="search"
+          aria-label="Busca por título"
+          placeholder="Busca por título"
           value={text}
           onChange={(event) => setText(event.target.value)}
           autoComplete="off"
@@ -100,7 +106,7 @@ export function Search(props: { addons: Addon[]; open: Open; goToAddons: () => v
         {text && (
           <button
             type="button"
-            className="icon"
+            className="round"
             aria-label="Borrar la búsqueda"
             onClick={() => {
               setText("");
@@ -110,42 +116,41 @@ export function Search(props: { addons: Addon[]; open: Open; goToAddons: () => v
             <Icon name="close" />
           </button>
         )}
-      </div>
-      {all.size > 0 && (
-        <label className="only-ready">
-          <input
-            type="checkbox"
-            checked={onlyReady}
-            onChange={(event) => setOnlyReady(event.target.checked)}
+      </Glass>
+      <div className="search-tools">
+        {all.size > 1 && (
+          <Segments
+            label="Tipo"
+            value={chosen ?? ""}
+            options={[
+              { value: "", name: "Todo" },
+              ...[...all.keys()].map((value) => ({ value, name: typeName(value) })),
+            ]}
+            onChange={(value) => setType(value || undefined)}
           />
-          Solo lo que puedo ver
-        </label>
-      )}
-      {groups.size > 1 && (
-        <div className="chips" role="group" aria-label="Tipo">
-          {[undefined, ...groups.keys()].map((value) => (
-            <button
-              key={value ?? ""}
-              type="button"
-              aria-pressed={chosen === value}
-              onClick={() => setType(value)}
-            >
-              {value === undefined ? "Todo" : typeName(value)}
-            </button>
-          ))}
-        </div>
-      )}
-      {query && (
-        <p className="muted results" role="status">
-          {pending > 0
-            ? "Buscando en tus Add-ons…"
-            : total > 0
-              ? `${total} ${total === 1 ? "resultado" : "resultados"}`
-              : all.size > 0
-                ? `Nada de «${query}» se puede ver con tus Add-ons.`
-                : failures.length === 0 && `Ninguno de tus Add-ons tiene «${query}».`}
-        </p>
-      )}
+        )}
+        {all.size > 0 && (
+          <label className="only-ready">
+            <input
+              type="checkbox"
+              checked={onlyReady}
+              onChange={(event) => setOnlyReady(event.target.checked)}
+            />
+            Solo lo que puedo ver
+          </label>
+        )}
+        {query && (
+          <p className="muted results" role="status">
+            {pending > 0
+              ? "Buscando en tus Add-ons…"
+              : total > 0
+                ? `${total} ${total === 1 ? "resultado" : "resultados"}`
+                : all.size > 0
+                  ? `Nada de «${query}» se puede ver con tus Add-ons.`
+                  : failures.length === 0 && `Ninguno de tus Add-ons tiene «${query}».`}
+          </p>
+        )}
+      </div>
       {[...groups]
         .filter(([key]) => chosen === undefined || key === chosen)
         .map(([key, found]) => {
@@ -165,6 +170,7 @@ export function Search(props: { addons: Addon[]; open: Open; goToAddons: () => v
                   <TitleCard
                     key={preview.id}
                     meta={preview}
+                    dim={known.get(titleKey(preview)) === "missing"}
                     note={cardNote(preview, known.get(titleKey(preview)))}
                     onSeen={() => check(addon, preview)}
                     onOpen={() => open({ page: "detail", addon, preview })}
@@ -183,8 +189,6 @@ export function Search(props: { addons: Addon[]; open: Open; goToAddons: () => v
   );
 }
 
-const titleKey = ({ type, id }: MetaPreview) => `${type} ${id}`;
-
 function cardNote({ releaseInfo }: MetaPreview, state: Availability | undefined) {
   const text = state ? notes[state] : "Comprobando…";
   return (
@@ -193,22 +197,6 @@ function cardNote({ releaseInfo }: MetaPreview, state: Availability | undefined)
       {text && <span data-availability={state}>{text}</span>}
     </>
   );
-}
-
-/** Comprueba si los títulos se pueden ver, según van quedando a la vista. */
-function useAvailability(addons: Addon[]) {
-  const [known, setKnown] = useState(new Map<string, Availability>());
-  const work = useRef({ asked: new Set<string>(), turn: limitTo(CHECKS) });
-  const check = (addon: Addon, preview: MetaPreview) => {
-    const { asked, turn } = work.current;
-    const key = titleKey(preview);
-    if (asked.has(key)) return;
-    asked.add(key);
-    void turn(() => availability(addon, addons, preview))
-      .catch((): Availability => "unknown")
-      .then((state) => setKnown((current) => new Map(current).set(key, state)));
-  };
-  return { known, check };
 }
 
 /** El valor, cuando deja de cambiar. */

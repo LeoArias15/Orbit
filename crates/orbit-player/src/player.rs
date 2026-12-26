@@ -196,6 +196,25 @@ impl Player {
             .command(&["sub-add", url.as_str(), "select", title, language])
     }
 
+    /// Segundos que se retrasan los subtítulos. Negativo los adelanta.
+    pub fn set_subtitle_delay(&self, seconds: f64) -> Result<()> {
+        let delay = format!("{:.2}", seconds.clamp(-600.0, 600.0));
+        self.shared.handle.set_property("sub-delay", &delay)
+    }
+
+    /// Tamaño de los subtítulos, donde 1 es el normal.
+    pub fn set_subtitle_scale(&self, scale: f64) -> Result<()> {
+        let scale = format!("{:.2}", scale.clamp(0.5, 3.0));
+        self.shared.handle.set_property("sub-scale", &scale)
+    }
+
+    /// Altura de los subtítulos, donde 100 es el borde de abajo.
+    pub fn set_subtitle_position(&self, percent: u32) -> Result<()> {
+        self.shared
+            .handle
+            .set_property("sub-pos", &percent.min(100).to_string())
+    }
+
     fn set_flag(&self, name: &str, value: bool) -> Result<()> {
         self.shared
             .handle

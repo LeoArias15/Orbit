@@ -13,6 +13,7 @@ import {
   logoUrl,
   streamKind,
   streamSchema,
+  subtitleArgs,
   subtitleUrl,
   supports,
   videosOf,
@@ -225,6 +226,26 @@ describe("fichas y fuentes", () => {
     );
     expect(url("https://s.org/a.srt")).toBe("https://s.org/a.srt");
     expect(url("http://127.0.0.1:11470/abc/3")).toBeUndefined();
+  });
+});
+
+describe("subtítulos", () => {
+  it("dice qué archivo se está viendo para que vayan a tiempo", async () => {
+    const stream = streamSchema.parse({
+      url: "https://a.org/v.mkv",
+      behaviorHints: { videoHash: "8e24", videoSize: 700, filename: "Mi video.mkv" },
+    });
+    const url =
+      "https://s.org/subtitles/movie/tt1/videoHash=8e24&videoSize=700&filename=Mi%20video.mkv.json";
+    const { client, asked } = fakeClient({ [url]: { subtitles: [{ id: "1", url, lang: "spa" }] } });
+    const addons = [addon("s.org", { resources: ["subtitles"] })];
+    const { results } = await client.subtitles(addons, "movie", "tt1", subtitleArgs(stream));
+    expect(asked).toEqual([url]);
+    expect(results[0]?.items).toHaveLength(1);
+  });
+
+  it("no agrega nada si la fuente no da esos datos", () => {
+    expect(subtitleArgs(streamSchema.parse({ url: "https://a.org/v.mkv" }))).toEqual({});
   });
 });
 

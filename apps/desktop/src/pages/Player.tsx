@@ -3,13 +3,15 @@ import {
   type Subtitle,
   baseLanguage,
   errorMessage,
+  subtitleArgs,
   subtitleUrl,
   trackLanguages,
 } from "@orbit/addons";
 import { recordProgress } from "@orbit/library";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
-import type { Playback, PlaybackOption } from "../App";
-import { Icon } from "../components/Icon";
+import type { Playback } from "../App";
+import { Icon, Logo } from "../components/Icon";
+import { SourceOptions, sourceName } from "../components/SourcePanel";
 import {
   type PlayerState,
   type Track,
@@ -20,11 +22,23 @@ import {
 } from "../lib/backend";
 import { clock, languageName } from "../lib/format";
 import type { LibraryStore } from "../lib/useLibrary";
+import type { RankedSource } from "../lib/useSources";
 
 const HIDE_CONTROLS_AFTER = 3000;
 const SEEK_STEP = 10;
 const VOLUME_STEP = 5;
 const SAVE_EVERY = 10_000;
+/** Fuentes que se intentan seguidas antes de rendirse. */
+const ATTEMPTS = 3;
+/**
+ * Un video que «termina» antes de esto es una conexión cortada. La idea y el
+ * margen vienen de stremio-video (MIT): ver docs/CREDITOS.md.
+ */
+const END_MARGIN = 60;
+const DELAY_STEP = 0.5;
+const SIZE_STEP = 0.1;
+/** Altura de los subtítulos para que la barra no los tape. */
+const ABOVE_CONTROLS = 84;
 
 const loadingState: PlayerState = {
   status: "loading",
@@ -51,13 +65,23 @@ export function Player(props: {
 }) {
   const { playback, addons, change, back } = props;
   const [state, setState] = useState({ ...loadingState, position: playback.start });
-  const [attempt, setAttempt] = useState(0);
+  const [current, setCurrent] = useState(playback.selected);
+  const [failed, setFailed] = useState<string[]>([]);
+  const [subtitleDelay, setSubtitleDelay] = useState(0);
+  const [subtitleSize, setSubtitleSize] = useState(1);
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState<string>();
-  const [menu, setMenu] = useState<"audio" | "subtitles">();
+  const [menu, setMenu] = useState<"audio" | "subtitles" | "source">();
   const [target, setTarget] = useState<number>();
   const controlsVisible = useControlsVisible(state.paused || menu !== undefined);
-  const subtitles = useAddonSubtitles(playback, playback.options[attempt]!, addons);
+  const subtitles = useAddonSubtitles(playback, current, addons);
+
+  useEffect(() => {
+    void player.setSubtitlePosition(controlsVisible ? ABOVE_CONTROLS : 100);
+  }, [controlsVisible]);
+
+  /** Pasa a otra fuente sin salir del video. */
+  const switchTo = useRef<(source: RankedSource) => void>(undefined);
 
   /** Ejecuta una orden y muestra el error si falla. */
   const run = (action: Promise<unknown>) => {
@@ -69,7 +93,12 @@ export function Player(props: {
     let open = true;
     /** Lo último que se reprodujo de verdad. Los directos no tienen avance. */
     let watched: { position: number; duration: number } | undefined;
-    let current = 0;
+    // El motor recuerda el tamaño del video anterior.
+    void player.setSubtitleScale(1);
+    let source = playback.selected;
+    const failed: string[] = [];
+    /** Fallos seguidos, sin que nada llegara a verse. */
+    let misses = 0;
     /** Donde seguiría otra fuente si esta falla. */
     let reached = playback.start;
     let retrying = false;
@@ -81,21 +110,32 @@ export function Player(props: {
       change((library) => recordProgress(library, title, progress, new Date()));
     };
     const load = () => {
-      const { source } = playback.options[current]!;
-      return player.load(source, reached, trackLanguages(playback.language));
+      setCurrent(source);
+      setState((state) => ({ ...state, status: "loading", position: reached, tracks: [] }));
+      setSubtitleDelay(0);
+      void player.setSubtitleDelay(0);
+      return player.load(source.item.source, reached, trackLanguages(playback.language));
+    };
+    switchTo.current = (next) => {
+      saveProgress();
+      source = next;
+      misses = 0;
+      load().catch((error) => tryNext(errorMessage(error)));
     };
     const tryNext = (message: string) => {
       if (!open) return;
       saveProgress();
-      playback.reject(playback.options[current]!.source);
-      if (current + 1 >= playback.options.length) {
+      playback.reject(source.item.source);
+      failed.push(source.item.source.url);
+      setFailed([...failed]);
+      misses += 1;
+      const next = playback.sources.find(({ item }) => !failed.includes(item.source.url));
+      if (!next || misses >= ATTEMPTS) {
         setFailure(message);
         return;
       }
-      current += 1;
+      source = next;
       retrying = true;
-      setAttempt(current);
-      setState((state) => ({ ...state, status: "loading", position: reached, tracks: [] }));
       setNotice("Esa fuente falló. Probando otra…");
       load().catch((error) => tryNext(errorMessage(error)));
     };
@@ -108,6 +148,7 @@ export function Player(props: {
         if (status === "ready" && duration) {
           watched = { position, duration };
           reached = position;
+          misses = 0;
           if (paused) saveProgress();
         }
         if (status === "ready" && retrying) {
@@ -115,7 +156,9 @@ export function Player(props: {
           setNotice(undefined);
         }
       } else if (event.type === "failed") tryNext(event.message);
-      else back();
+      else if (watched && watched.position + END_MARGIN < watched.duration) {
+        tryNext("Se cortó la conexión antes del final.");
+      } else back();
     });
     listening
       .then(() => (open ? load() : undefined))
@@ -130,7 +173,7 @@ export function Player(props: {
     };
   }, []);
 
-  useAutoSubtitle(state, playback, attempt, subtitles, (it) =>
+  useAutoSubtitle(state, playback.language, current, subtitles, (it) =>
     run(player.addSubtitle(it.url, it.title, it.language)),
   );
 
@@ -180,8 +223,8 @@ export function Player(props: {
       <div className="empty opaque">
         <h1>No se pudo reproducir</h1>
         <p className="muted">
-          {playback.options.length > 1
-            ? `Orbit probó ${playback.options.length} fuentes y ninguna funcionó.`
+          {failed.length > 1
+            ? `Orbit probó ${failed.length} fuentes y ninguna funcionó.`
             : "La fuente no responde o su formato no es compatible."}
         </p>
         <p className="muted small address">{failure}</p>
@@ -228,10 +271,22 @@ export function Player(props: {
         </p>
       )}
       <header className="player-top">
-        <button type="button" className="icon" aria-label="Volver" onClick={back}>
-          <Icon name="back" size={28} />
+        <button type="button" className="round large smoked" aria-label="Volver" onClick={back}>
+          <Icon name="back" size={26} />
         </button>
-        <h1>{[playback.title.name, playback.episode].filter(Boolean).join(" · ")}</h1>
+        <h1 className="smoked">
+          {[playback.title.name, playback.episode].filter(Boolean).join(" · ")}
+        </h1>
+        <span className="spacer" />
+        <button
+          type="button"
+          className="source-chip smoked"
+          aria-expanded={menu === "source"}
+          onClick={() => setMenu(menu === "source" ? undefined : "source")}
+        >
+          <Logo size={26} />
+          {sourceName(current)}
+        </button>
       </header>
       {notice && (
         <p className="notice" role="alert">
@@ -239,8 +294,27 @@ export function Player(props: {
         </p>
       )}
 
-      {menu && (
-        <div className="menu" role="group" aria-label={menu === "audio" ? "Audio" : "Subtítulos"}>
+      {menu === "source" && (
+        <div className="menu smoked" role="group" aria-label="Fuente">
+          <h2>Fuente</h2>
+          <SourceOptions
+            sources={playback.sources.filter(({ item }) => !failed.includes(item.source.url))}
+            selected={current}
+            language={playback.language}
+            select={(source) => {
+              playback.select(source);
+              switchTo.current?.(source);
+              setMenu(undefined);
+            }}
+          />
+        </div>
+      )}
+      {(menu === "audio" || menu === "subtitles") && (
+        <div
+          className="menu smoked"
+          role="group"
+          aria-label={menu === "audio" ? "Audio" : "Subtítulos"}
+        >
           <h2>{menu === "audio" ? "Audio" : "Subtítulos"}</h2>
           {menu === "audio" &&
             audio.map((track) => (
@@ -286,99 +360,138 @@ export function Player(props: {
                   {title}
                 </button>
               ))}
+              <Stepper
+                name="Tamaño"
+                value={`${Math.round(subtitleSize * 100)} %`}
+                less="Letra más pequeña"
+                more="Letra más grande"
+                step={(way) => {
+                  const size = Math.min(3, Math.max(0.5, subtitleSize + way * SIZE_STEP));
+                  setSubtitleSize(size);
+                  run(player.setSubtitleScale(size));
+                }}
+              />
+              <Stepper
+                name="Retraso"
+                value={`${subtitleDelay.toLocaleString("es-MX")} s`}
+                less="Adelantar los subtítulos"
+                more="Retrasar los subtítulos"
+                step={(way) => {
+                  const delay = subtitleDelay + way * DELAY_STEP;
+                  setSubtitleDelay(delay);
+                  run(player.setSubtitleDelay(delay));
+                }}
+              />
             </>
           )}
         </div>
       )}
 
-      <footer className="player-bottom">
-        <div className="timeline">
-          <span>{clock(position)}</span>
+      <footer className="player-bottom smoked">
+        <button
+          type="button"
+          className="play"
+          aria-label={state.paused ? "Reproducir" : "Pausar"}
+          onClick={togglePause}
+        >
+          <Icon name={state.paused ? "play" : "pause"} size={26} />
+        </button>
+        <button
+          type="button"
+          className="round"
+          aria-label="Retroceder 10 segundos"
+          onClick={() => seekTo(state.position - SEEK_STEP)}
+        >
+          <Icon name="rewind" />
+        </button>
+        <button
+          type="button"
+          className="round"
+          aria-label="Avanzar 10 segundos"
+          onClick={() => seekTo(state.position + SEEK_STEP)}
+        >
+          <Icon name="forward" />
+        </button>
+        <span className="time">{clock(position)}</span>
+        <Slider
+          label="Avance"
+          value={position}
+          max={state.duration ?? 0}
+          onChange={setTarget}
+          onCommit={(seconds) => {
+            setTarget(undefined);
+            setState((current) => ({ ...current, position: seconds }));
+            seekTo(seconds);
+          }}
+        />
+        <span className="time">{state.duration === null ? "–" : clock(state.duration)}</span>
+        <button
+          type="button"
+          className="round"
+          aria-label={state.muted ? "Activar el sonido" : "Silenciar"}
+          onClick={() => run(player.setMuted(!state.muted))}
+        >
+          <Icon name={state.muted || state.volume === 0 ? "muted" : "volume"} />
+        </button>
+        <div className="volume">
           <Slider
-            label="Avance"
-            value={position}
-            max={state.duration ?? 0}
-            onChange={setTarget}
-            onCommit={(seconds) => {
-              setTarget(undefined);
-              setState((current) => ({ ...current, position: seconds }));
-              seekTo(seconds);
-            }}
+            label="Volumen"
+            value={state.muted ? 0 : state.volume}
+            max={100}
+            onChange={changeVolume}
           />
-          <span className="muted">{state.duration === null ? "–" : clock(state.duration)}</span>
         </div>
-        <div className="buttons">
-          <button
-            type="button"
-            className="play"
-            aria-label={state.paused ? "Reproducir" : "Pausar"}
-            onClick={togglePause}
-          >
-            <Icon name={state.paused ? "play" : "pause"} size={26} />
-          </button>
-          <button
-            type="button"
-            className="icon"
-            aria-label="Retroceder 10 segundos"
-            onClick={() => seekTo(state.position - SEEK_STEP)}
-          >
-            <Icon name="rewind" />
-          </button>
-          <button
-            type="button"
-            className="icon"
-            aria-label="Avanzar 10 segundos"
-            onClick={() => seekTo(state.position + SEEK_STEP)}
-          >
-            <Icon name="forward" />
-          </button>
-          <button
-            type="button"
-            className="icon"
-            aria-label={state.muted ? "Activar el sonido" : "Silenciar"}
-            onClick={() => run(player.setMuted(!state.muted))}
-          >
-            <Icon name={state.muted || state.volume === 0 ? "muted" : "volume"} />
-          </button>
-          <div className="volume">
-            <Slider
-              label="Volumen"
-              value={state.muted ? 0 : state.volume}
-              max={100}
-              onChange={changeVolume}
-            />
-          </div>
-          <span className="spacer" />
-          <button
-            type="button"
-            className="icon"
-            aria-label="Audio"
-            aria-expanded={menu === "audio"}
-            disabled={audio.length === 0}
-            onClick={() => setMenu(menu === "audio" ? undefined : "audio")}
-          >
-            <Icon name="audio" />
-          </button>
-          <button
-            type="button"
-            className="icon"
-            aria-label="Subtítulos"
-            aria-expanded={menu === "subtitles"}
-            disabled={embedded.length + offered.length === 0}
-            onClick={() => setMenu(menu === "subtitles" ? undefined : "subtitles")}
-          >
-            <Icon name="subtitles" />
-          </button>
-          <button
-            type="button"
-            className="icon"
-            aria-label="Pantalla completa"
-            onClick={() => run(toggleFullscreen())}
-          >
-            <Icon name="fullscreen" />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="round"
+          aria-label="Audio"
+          aria-expanded={menu === "audio"}
+          disabled={audio.length === 0}
+          onClick={() => setMenu(menu === "audio" ? undefined : "audio")}
+        >
+          <Icon name="audio" />
+        </button>
+        <button
+          type="button"
+          className="round"
+          aria-label="Subtítulos"
+          aria-expanded={menu === "subtitles"}
+          disabled={embedded.length + offered.length === 0}
+          onClick={() => setMenu(menu === "subtitles" ? undefined : "subtitles")}
+        >
+          <Icon name="subtitles" />
+        </button>
+        <button
+          type="button"
+          className="round"
+          aria-label="Pantalla completa"
+          onClick={() => run(toggleFullscreen())}
+        >
+          <Icon name="fullscreen" />
+        </button>
       </footer>
+    </div>
+  );
+}
+
+function Stepper(props: {
+  name: string;
+  value: string;
+  less: string;
+  more: string;
+  step: (way: 1 | -1) => void;
+}) {
+  const { name, value, less, more, step } = props;
+  return (
+    <div className="stepper">
+      <span className="grow">{name}</span>
+      <button type="button" className="round" aria-label={less} onClick={() => step(-1)}>
+        <Icon name="minus" size={20} />
+      </button>
+      <span className="time">{value}</span>
+      <button type="button" className="round" aria-label={more} onClick={() => step(1)}>
+        <Icon name="plus" size={20} />
+      </button>
     </div>
   );
 }
@@ -442,51 +555,54 @@ interface OfferedSubtitle {
  */
 function useAutoSubtitle(
   { status, tracks }: PlayerState,
-  playback: Playback,
-  attempt: number,
+  preferred: string,
+  current: RankedSource,
   offered: OfferedSubtitle[],
   add: (subtitle: OfferedSubtitle) => void,
 ) {
   /** Último intento ya resuelto: cada fuente trae sus propias pistas. */
-  const settled = useRef<number>(undefined);
+  const settled = useRef<string>(undefined);
   useEffect(() => {
-    if (playback.options[attempt]!.spoken) return;
-    if (settled.current === attempt || status !== "ready") return;
+    const { url } = current.item.source;
+    if (current.language === "audio" || settled.current === url || status !== "ready") return;
     const selected = tracks.filter((track) => track.selected);
     const covered = selected.some(
       ({ kind, language }) =>
         kind === "subtitle" ||
-        (kind === "audio" && language && baseLanguage(language) === playback.language),
+        (kind === "audio" && language && baseLanguage(language) === preferred),
     );
-    const subtitle = offered.find((it) => baseLanguage(it.language) === playback.language);
-    if (covered) settled.current = attempt;
+    const subtitle = offered.find((it) => baseLanguage(it.language) === preferred);
+    if (covered) settled.current = url;
     else if (subtitle) {
-      settled.current = attempt;
+      settled.current = url;
       add(subtitle);
     }
-  }, [status, tracks, offered, attempt]);
+  }, [status, tracks, offered, current]);
 }
 
 /** Subtítulos de la fuente y de los Add-ons, con un nombre distinto cada uno. */
 function useAddonSubtitles(
   playback: Playback,
-  option: PlaybackOption,
+  { item: { source, stream } }: RankedSource,
   addons: Addon[],
 ): OfferedSubtitle[] {
   const [found, setFound] = useState<Subtitle[]>([]);
   useEffect(() => {
     let current = true;
-    void addonClient.subtitles(addons, playback.title.type, playback.videoId).then(({ results }) => {
-      if (current) setFound(results.flatMap(({ items }) => items));
-    });
+    const { title, videoId } = playback;
+    void addonClient
+      .subtitles(addons, title.type, videoId, subtitleArgs(stream))
+      .then(({ results }) => {
+        if (current) setFound(results.flatMap(({ items }) => items));
+      });
     return () => {
       current = false;
     };
-  }, []);
+  }, [source.url]);
 
   const repeated = new Map<string, number>();
   const known = new Set<string>();
-  return [...option.subtitles, ...found].flatMap((subtitle) => {
+  return [...(stream.subtitles ?? []), ...found].flatMap((subtitle) => {
     const url = subtitleUrl(subtitle);
     if (!url || known.has(url)) return [];
     known.add(url);

@@ -1,4 +1,4 @@
-import type { Addon, Meta, MetaPreview, Video } from "@orbit/addons";
+import { type Addon, type Meta, type MetaPreview, type Video, browsableCatalogs } from "@orbit/addons";
 import {
   type Entry,
   type Library,
@@ -13,21 +13,25 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Open } from "../App";
 import { BackButton } from "../components/BackButton";
 import { Icon } from "../components/Icon";
+import { Carousel } from "../components/Carousel";
+import { Choice } from "../components/Choice";
 import { ListMenu } from "../components/ListMenu";
-import { Poster } from "../components/Poster";
+import { TitleCard } from "../components/Poster";
 import { Rating } from "../components/Rating";
+import { type Art, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
 import { SourcePanel } from "../components/SourcePanel";
+import { addonClient } from "../lib/backend";
 import { clock, episodeName, remaining, summary } from "../lib/format";
 import { loadMeta } from "../lib/sources";
-import { toTitle, videosInOrder } from "../lib/titles";
+import { artOf, toTitle, videosInOrder } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
 import type { LibraryStore } from "../lib/useLibrary";
 import { useSources } from "../lib/useSources";
 
 /** Nombres del reparto que caben sin tapar lo demás. */
 const CAST_SIZE = 8;
-/** Fuentes que se intentan antes de rendirse, contando la elegida. */
-const ATTEMPTS = 3;
+/** Títulos parecidos que valen una fila. */
+const RELATED_MIN = 4;
 
 export function Detail(props: {
   addon: Addon | undefined;
@@ -65,7 +69,6 @@ export function Detail(props: {
 
   const playSelected = (start = 0) => {
     if (!video || !source) return;
-    const spares = sources.ranked.filter((it) => it !== source);
     open({
       page: "player",
       playback: {
@@ -74,11 +77,9 @@ export function Detail(props: {
         episode,
         start,
         language,
-        options: [source, ...spares].slice(0, ATTEMPTS).map(({ item, language }) => ({
-          source: item.source,
-          subtitles: item.stream.subtitles ?? [],
-          spoken: language === "audio",
-        })),
+        sources: sources.ranked,
+        selected: source,
+        select: sources.select,
         reject: sources.reject,
       },
     });
@@ -94,70 +95,104 @@ export function Detail(props: {
   const searching = !loaded || sources.status === "loading";
   const saved = entry?.savedAt !== undefined;
   const now = () => new Date();
+  const art = artOf(meta);
+  useAnnouncedArt(art);
   return (
-    <>
+    <div className="detail" data-scene>
+      <Backdrop art={art} />
       <BackButton onClick={props.back} />
-      <div className="detail">
-        <div>
-          <Poster key={meta.poster} meta={meta} />
-          <Rating
-            value={entry?.rating}
-            onChange={(rating) => change((current) => setRating(current, title, rating, now()))}
-          />
-        </div>
-        <div>
-          <h1>{meta.name}</h1>
-          <p className="muted">{summary(meta)}</p>
-          {meta.description && <p className="description">{meta.description}</p>}
-          <div className="actions">
-            {(searching || source) && (
-              <button
-                type="button"
-                className="primary"
-                disabled={searching}
-                onClick={() => playSelected(resume)}
-              >
-                <Icon name="play" size={20} />
-                {searching ? "Buscando la mejor fuente…" : playText(hasEpisodes, video, resume)}
-              </button>
-            )}
-            {resume !== undefined && source && (
-              <button type="button" className="secondary" onClick={() => playSelected(0)}>
-                Desde el principio
-              </button>
-            )}
+      <div className="detail-text">
+        <h1>{meta.name}</h1>
+        <p className="facts">{summary(meta)}</p>
+        {meta.description && <p className="description">{meta.description}</p>}
+        <div className="actions">
+          {(searching || source) && (
             <button
               type="button"
-              className="secondary"
-              aria-pressed={saved}
-              onClick={() => change((current) => setSaved(current, title, !saved, now()))}
+              className="primary"
+              disabled={searching}
+              onClick={() => playSelected(resume)}
             >
-              <Icon name={saved ? "check" : "plus"} size={20} />
-              {saved ? "En «Por ver»" : "Agregar a «Por ver»"}
+              <Icon name="play" size={20} />
+              {searching ? "Buscando la mejor fuente…" : playText(hasEpisodes, video, resume)}
             </button>
-            <ListMenu title={title} library={library} change={change} />
-          </div>
-          {!loaded && <p className="muted block">Cargando…</p>}
-          {hasEpisodes && video && (
-            <Episodes videos={videos} chosen={video} entry={entry} choose={setPicked} />
           )}
-          {video && (
-            <SourcePanel
-              sources={sources}
-              episode={episode}
-              language={language}
-              setLanguage={props.setLanguage}
-            />
+          {resume !== undefined && source && (
+            <button type="button" className="secondary glass" onClick={() => playSelected(0)}>
+              Desde el principio
+            </button>
           )}
-          {meta.cast && meta.cast.length > 0 && (
-            <section className="block">
-              <h2>Reparto</h2>
-              <p className="cast">{meta.cast.slice(0, CAST_SIZE).join(", ")}</p>
-            </section>
-          )}
+          <button
+            type="button"
+            className="secondary glass"
+            aria-pressed={saved}
+            onClick={() => change((current) => setSaved(current, title, !saved, now()))}
+          >
+            <Icon name={saved ? "check" : "plus"} size={20} />
+            Por ver
+          </button>
+          <ListMenu title={title} library={library} change={change} />
         </div>
       </div>
-    </>
+      {!loaded && <p className="muted">Cargando…</p>}
+      {video && (
+        <SourcePanel
+          sources={sources}
+          art={art}
+          episode={episode}
+          language={language}
+          setLanguage={props.setLanguage}
+        />
+      )}
+      {hasEpisodes && video && (
+        <Episodes art={art} videos={videos} chosen={video} entry={entry} choose={setPicked} />
+      )}
+      <div className="detail-facts">
+        {meta.cast && meta.cast.length > 0 && (
+          <section>
+            <h2>Reparto</h2>
+            <ul className="cast">
+              {meta.cast.slice(0, CAST_SIZE).map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <Rating
+          value={entry?.rating}
+          onChange={(rating) => change((current) => setRating(current, title, rating, now()))}
+        />
+      </div>
+      {addon && loaded && <Related addon={addon} meta={meta} open={open} />}
+    </div>
+  );
+}
+
+/** Otros títulos del mismo Add-on que comparten género. */
+function Related({ addon, meta, open }: { addon: Addon; meta: Meta; open: Open }) {
+  const found = useAsync(async () => {
+    const catalog = browsableCatalogs(addon.manifest).find(({ type }) => type === meta.type);
+    if (!catalog || !meta.genres?.length) return undefined;
+    const { items } = await addonClient.catalog(addon, catalog);
+    // El primer género con bastantes títulos.
+    for (const genre of meta.genres) {
+      const related = items.filter((it) => it.id !== meta.id && it.genres?.includes(genre));
+      if (related.length >= RELATED_MIN) return { genre, related };
+    }
+    return undefined;
+  }, [meta]);
+  if (found.status !== "done" || !found.value) return null;
+  const { genre, related } = found.value;
+  return (
+    <Carousel title={`Más de ${genre.toLowerCase()}`} detail={addon.manifest.name}>
+      {related.map((preview) => (
+        <TitleCard
+          key={preview.id}
+          meta={preview}
+          onOpen={() => open({ page: "detail", addon, preview })}
+        />
+      ))}
+    </Carousel>
   );
 }
 
@@ -173,6 +208,7 @@ function playText(
 }
 
 function Episodes(props: {
+  art: Art;
   videos: Video[];
   chosen: Video;
   entry: Entry | undefined;
@@ -189,21 +225,20 @@ function Episodes(props: {
   }, [season]);
 
   return (
-    <section className="block">
-      <header className="block-header">
+    <Glass art={props.art} className="panel">
+      <header className="panel-header">
         <h2>Episodios</h2>
         {seasons.length > 1 && (
-          <select
-            aria-label="Temporada"
-            value={seasons.indexOf(season)}
-            onChange={(event) => setSeason(seasons[Number(event.target.value)])}
-          >
-            {seasons.map((value, index) => (
-              <option key={value ?? "none"} value={index}>
-                {value === undefined ? "Otros" : value === 0 ? "Especiales" : `Temporada ${value}`}
-              </option>
-            ))}
-          </select>
+          <Choice
+            label="Temporada"
+            value={String(seasons.indexOf(season))}
+            options={seasons.map((value, index) => ({
+              value: String(index),
+              name:
+                value === undefined ? "Otros" : value === 0 ? "Especiales" : `Temporada ${value}`,
+            }))}
+            onChange={(index) => setSeason(seasons[Number(index)])}
+          />
         )}
       </header>
       <ul className="episodes" ref={list}>
@@ -229,6 +264,6 @@ function Episodes(props: {
             );
           })}
       </ul>
-    </section>
+    </Glass>
   );
 }

@@ -74,3 +74,18 @@ pub fn player_add_subtitle(
 ) -> CommandResult {
     reply(player.add_subtitle(&url, &title, &language))
 }
+
+#[tauri::command(async)]
+pub fn player_set_subtitle_delay(player: PlayerState<'_>, seconds: f64) -> CommandResult {
+    reply(player.set_subtitle_delay(seconds))
+}
+
+#[tauri::command(async)]
+pub fn player_set_subtitle_scale(player: PlayerState<'_>, scale: f64) -> CommandResult {
+    reply(player.set_subtitle_scale(scale))
+}
+
+#[tauri::command(async)]
+pub fn player_set_subtitle_position(player: PlayerState<'_>, percent: u32) -> CommandResult {
+    reply(player.set_subtitle_position(percent))
+}

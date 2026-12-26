@@ -1,13 +1,15 @@
 # Estado de Orbit
 
-26 de diciembre de 2026, versión 0.3.0. Fase 2 en curso.
+26 de diciembre de 2026, versión 0.4.0. Fase 2 en curso.
 
 ## Qué funciona hoy
 
 - Los Add-ons de información con formato de Stremio, como Cinemeta: catálogos, búsqueda y fichas.
 - Las fuentes con enlace directo por HTTP que estén abiertas: archivos de video, HLS y DASH.
-- Los subtítulos que ofrecen los Add-ons.
+- Los subtítulos que ofrecen los Add-ons, con su tamaño y su retraso ajustables durante el video.
+- Cambiar de fuente sin salir del video. Si la conexión se corta antes del final, Orbit sigue con otra.
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
+- El diseño nuevo de vidrio y carruseles, con ratón o con las flechas del teclado.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 
 ## Qué no se reproduce
@@ -29,12 +31,14 @@ Del 26 de diciembre de 2026, en sus palabras:
 - «No quiero limitar ORBIT exclusivamente al cine libre, aunque tampoco quiero asumir que cualquier fuente externa tiene autorización para distribuir contenido.»
 - «Cuando terminemos la fase 2, quiero volver a evaluar el módulo P2P y las integraciones compatibles con el ecosistema de Stremio.»
 
+Después, el mismo día: «constuye a la app con esas modificaciones usa la repo de stremio para construir el reproductor de fuentes». Las modificaciones son el diseño nuevo. Lo que se tomó de Stremio está en [CREDITOS.md](CREDITOS.md); su parte de torrents quedó fuera.
+
 Aparte de ese acuerdo, Claude, que escribe el código, ha dicho que no construirá la reproducción de Torrentio.
 
 ## Para cerrar la fase 2
 
-- Que Fabian pruebe la 0.3.0 con sus Add-ons.
+- Que Fabian pruebe la 0.4.0 con sus Add-ons.
 - Confirmar en su computadora que el video se ve fluido y que la pantalla no se apaga.
-- El diseño nuevo de las pantallas: Fabian pidió acercarlo a Apple TV y se están rehaciendo los bocetos.
+- Que Fabian vea el diseño nuevo en su pantalla y diga qué cambiar.
 
 Después toca la evaluación que pidió Fabian. No hay otra línea de desarrollo abierta.

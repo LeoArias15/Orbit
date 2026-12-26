@@ -7,6 +7,12 @@ import {
   videosOf,
 } from "@orbit/addons";
 import type { Title } from "@orbit/library";
+import type { Art } from "../components/Scene";
+
+export const artOf = ({ background, poster }: Pick<MetaPreview, "background" | "poster">): Art => ({
+  wide: background,
+  poster,
+});
 
 /** Lo que la biblioteca guarda de una ficha. */
 export function toTitle(meta: MetaPreview | Meta, addon: Addon | undefined): Title {

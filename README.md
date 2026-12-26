@@ -4,14 +4,14 @@
 
 Está en la fase 2. Ya instala Add-ons con formato de Stremio, busca en todos a la vez, elige la fuente que más le conviene a tu computadora y la reproduce si es de enlace directo. También recuerda por dónde ibas, tus calificaciones y tus listas. Antes de ofrecer una fuente comprueba que abra, y si falla sigue con otra.
 
-Qué funciona hoy y qué no está en [docs/ESTADO.md](docs/ESTADO.md); el plan completo, en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
+Qué funciona hoy y qué no está en [docs/ESTADO.md](docs/ESTADO.md); el plan completo, en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md). Lo que Orbit usa de otros proyectos, en [docs/CREDITOS.md](docs/CREDITOS.md).
 
 Por ahora funciona solo en Ubuntu.
 
 ## Instalar
 
 ```bash
-sudo apt install ./Orbit_0.3.0_amd64.deb
+sudo apt install ./Orbit_0.4.0_amd64.deb
 ```
 
 Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
@@ -26,6 +26,8 @@ Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
 | M | Silenciar |
 | F o doble clic | Pantalla completa |
 | Esc | Salir de pantalla completa o volver |
+
+En las demás pantallas, las flechas mueven la selección, Intro abre y Esc vuelve.
 
 ## Desarrollo
 

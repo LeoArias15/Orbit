@@ -95,6 +95,7 @@ export const streamSchema = z.object({
   behaviorHints: z
     .object({
       filename: text,
+      videoHash: text,
       videoSize: z.number().positive().optional().catch(undefined),
       proxyHeaders: z
         .object({

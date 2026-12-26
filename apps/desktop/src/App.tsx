@@ -1,10 +1,14 @@
-import type { Addon, Catalog, MetaPreview, PlayableSource, Subtitle } from "@orbit/addons";
-import type { Title } from "@orbit/library";
-import { useState } from "react";
+import type { Addon, Catalog, MetaPreview, PlayableSource } from "@orbit/addons";
+import { type Title, viewedEntries } from "@orbit/library";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Logo } from "./components/Icon";
+import { ArtContext, Frost } from "./components/Scene";
+import { followArrowKeys } from "./lib/arrowKeys";
+import { artOf } from "./lib/titles";
 import { useAddons } from "./lib/useAddons";
 import { useLanguage } from "./lib/useLanguage";
 import { useLibrary } from "./lib/useLibrary";
+import type { RankedSource } from "./lib/useSources";
 import { Addons } from "./pages/Addons";
 import { CatalogPage } from "./pages/CatalogPage";
 import { Detail } from "./pages/Detail";
@@ -21,18 +25,14 @@ export interface Playback {
   /** Segundo desde el que empieza. */
   start: number;
   language: string;
-  /** La elegida y sus repuestos, por si falla. */
-  options: PlaybackOption[];
+  /** De la mejor a la peor. */
+  sources: RankedSource[];
+  /** Por la que empieza. */
+  selected: RankedSource;
+  /** Recuerda la que se elija durante el video. */
+  select: (source: RankedSource) => void;
   /** Avisa de una fuente que no se pudo reproducir. */
   reject: (source: PlayableSource) => void;
-}
-
-export interface PlaybackOption {
-  source: PlayableSource;
-  /** Subtítulos que vienen con la propia fuente. */
-  subtitles: Subtitle[];
-  /** Ya anuncia audio en el idioma preferido. */
-  spoken: boolean;
 }
 
 export type View =
@@ -68,25 +68,58 @@ export function App() {
   const open: Open = (view) => setStack((views) => [...views, view]);
   const back = () => setStack((views) => (views.length > 1 ? views.slice(0, -1) : views));
 
-  const { addons } = installed;
+  const [images, setImages] = useState<Record<number, string | undefined>>({});
+  const announce = useCallback(
+    (index: number, image: string | undefined) =>
+      setImages((current) => ({ ...current, [index]: image })),
+    [],
+  );
+  useEffect(followArrowKeys, []);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Con un menú abierto, Escape solo lo cierra. El reproductor tiene el suyo.
+      if (event.key !== "Escape" || document.querySelector(".floating, .player")) return;
+      back();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
+
+  const addons = useMemo(
+    () => installed.addons?.filter(({ off }) => !off),
+    [installed.addons],
+  );
   const root = stack[0]!.page;
   const playing = stack.at(-1)!.page === "player";
   const { library, change } = store;
   if (!addons || !library) return null;
+  // Las pantallas sin título propio toman el color de lo último que se vio.
+  const lastSeen = viewedEntries(library)[0]?.title;
+  const art = lastSeen ? artOf(lastSeen) : {};
   const goToAddons = () => setStack([{ page: "addons" }]);
 
   const render = (view: View) => {
     switch (view.page) {
       case "home":
-        return <Home addons={addons} library={library} open={open} goToAddons={goToAddons} />;
+        return (
+          <Home
+            addons={addons}
+            library={library}
+            change={change}
+            open={open}
+            goToAddons={goToAddons}
+          />
+        );
       case "search":
-        return <Search addons={addons} open={open} goToAddons={goToAddons} />;
+        return <Search addons={addons} art={art} open={open} goToAddons={goToAddons} />;
       case "library":
-        return <LibraryPage addons={addons} library={library} change={change} open={open} />;
+        return (
+          <LibraryPage addons={addons} library={library} change={change} art={art} open={open} />
+        );
       case "addons":
-        return <Addons installed={installed} />;
+        return <Addons installed={installed} art={art} />;
       case "catalog":
-        return <CatalogPage {...view} open={open} back={back} />;
+        return <CatalogPage {...view} art={art} open={open} back={back} />;
       case "detail":
         return (
           <Detail
@@ -106,9 +139,10 @@ export function App() {
   };
 
   return (
-    <div className="app">
+    <div className="app" data-scene>
       {!playing && (
-        <nav className="nav" aria-label="Principal">
+        <nav className="nav glass" aria-label="Principal">
+          <Frost art={{ wide: images[stack.length - 1] }} />
           <Logo />
           {sections.map(({ page, name }) => (
             <button
@@ -117,7 +151,7 @@ export function App() {
               aria-current={root === page ? "page" : undefined}
               onClick={() => setStack([{ page }])}
             >
-              <Icon name={page} />
+              <Icon name={page} size={20} />
               {name}
             </button>
           ))}
@@ -130,7 +164,9 @@ export function App() {
           className={view.page === "player" ? "screen" : "screen main"}
           hidden={index !== stack.length - 1}
         >
-          {render(view)}
+          <Screen index={index} announce={announce}>
+            {render(view)}
+          </Screen>
         </main>
       ))}
       {!playing && store.error && (
@@ -140,4 +176,14 @@ export function App() {
       )}
     </div>
   );
+}
+
+function Screen(props: {
+  index: number;
+  announce: (index: number, image: string | undefined) => void;
+  children: ReactNode;
+}) {
+  const { index, announce } = props;
+  const own = useCallback((image?: string) => announce(index, image), [index, announce]);
+  return <ArtContext value={own}>{props.children}</ArtContext>;
 }

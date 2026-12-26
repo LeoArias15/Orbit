@@ -264,6 +264,16 @@ fn changes_audio_and_subtitles() {
     assert!(player
         .add_subtitle(&format!("{}/falta.srt", server.base), "", "")
         .is_err());
+    // mpv rechaza lo que se salga de sus límites: aquí se recorta antes.
+    for seconds in [-0.5, 0.0, 1e9] {
+        player.set_subtitle_delay(seconds).unwrap();
+    }
+    for scale in [0.0, 1.5, 99.0] {
+        player.set_subtitle_scale(scale).unwrap();
+    }
+    for percent in [84, 100, 900] {
+        player.set_subtitle_position(percent).unwrap();
+    }
 }
 
 #[test]

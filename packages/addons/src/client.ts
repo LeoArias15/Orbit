@@ -210,13 +210,20 @@ export class AddonClient {
       );
   }
 
-  subtitles(addons: Addon[], type: string, videoId: string): Promise<Gathered<Subtitle>> {
+  /** `args` describe el archivo: ver `subtitleArgs`. */
+  subtitles(
+    addons: Addon[],
+    type: string,
+    videoId: string,
+    args: ExtraArgs = {},
+  ): Promise<Gathered<Subtitle>> {
     return this.gather(
       addons,
       "subtitles",
       type,
       videoId,
       async (url) => (await this.request(url, subtitlesResponseSchema)).subtitles,
+      args,
     );
   }
 
@@ -226,11 +233,12 @@ export class AddonClient {
     type: string,
     id: string,
     load: (url: string) => Promise<T[]>,
+    args: ExtraArgs = {},
   ): Promise<Gathered<T>> {
     const gathered: Gathered<T> = { results: [], failures: [] };
     const asked = addons.filter((addon) => supports(addon.manifest, resource, type, id));
     const answers = await Promise.allSettled(
-      asked.map((addon) => load(resourceUrl(addon.manifestUrl, resource, type, id))),
+      asked.map((addon) => load(resourceUrl(addon.manifestUrl, resource, type, id, args))),
     );
     answers.forEach((answer, index) => {
       const addon = asked[index]!;

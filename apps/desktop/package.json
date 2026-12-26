@@ -1,7 +1,7 @@
 {
   "name": "@orbit/desktop",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,12 +10,16 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
     "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource-variable/outfit": "^6.0.0",
     "@orbit/addons": "workspace:*",
     "@orbit/library": "workspace:*",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-store": "^2.5.1",
+    "embla-carousel-react": "8.6.0",
+    "embla-carousel-wheel-gestures": "^8.1.0",
+    "lucide-react": "1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

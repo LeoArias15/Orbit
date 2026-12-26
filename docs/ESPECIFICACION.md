@@ -62,7 +62,7 @@ Al reproducir, el audio y los subtítulos salen en ese idioma si existen.
 - Abre el principio de cada enlace, de la mejor fuente a la peor, hasta reunir 4 que sirvan o haber abierto 12. Si quedan más, la ficha ofrece seguir.
 - Descarta los que no responden, los que piden permiso, los que tienen protección contra copia y los que llevan a una página. No intenta rodear nada.
 - No abre direcciones de la red de casa que dé un Add-on de fuera: esas se ofrecen sin comprobar.
-- Que un enlace abra no asegura que el video se reproduzca. Si falla, Orbit sigue con la siguiente fuente desde el mismo minuto, hasta 3 en total.
+- Que un enlace abra no asegura que el video se reproduzca. Si falla, Orbit sigue con la siguiente fuente desde el mismo minuto, hasta 3 intentos seguidos. Un video que termina más de un minuto antes de su final cuenta como fallo: se cortó la conexión.
 - Los motivos quedan en la ficha, dentro de «Fuentes que Orbit dejó fuera».
 
 #### Cómo reconoce una misma película
@@ -101,6 +101,12 @@ crates/orbit-player: motor de reproducción (Rust sobre libmpv)
 **La biblioteca es un archivo en la computadora** (`library.json`, junto a los demás datos de Orbit). Se escribe aparte y luego se sustituye, para no perderla si se va la luz. Si no se puede leer, Orbit avisa y no la toca. Qué contiene lo decide `packages/library`, que no depende de la aplicación para poder sincronizarla en la fase 3.
 
 **Lo que la tarjeta decodifica se pregunta por VA-API**, lo mismo que usa mpv en Intel y AMD. Si no responde, Orbit cuenta solo con el procesador y evita lo que pase de 1080p.
+
+**El vidrio no usa `backdrop-filter`.** En una prueba con WebKitGTK bajaba los cuadros por segundo a la mitad. Cada panel lleva una copia pequeña y ya desenfocada de la imagen que tiene detrás, que no se recalcula al moverse. Sobre el video no hay desenfoque: el vidrio es ahumado.
+
+**Piezas de la interfaz:** Embla para los carruseles, Base UI para los menús y Lucide para los iconos. Las flechas del teclado las mueve código propio, porque Norigin pide un sistema de foco aparte y aquí basta con el del navegador.
+
+**Del código de Stremio se toman ideas, no se sustituye el motor.** Qué se tomó y con qué licencia está en [CREDITOS.md](CREDITOS.md).
 
 ### Seguridad
 

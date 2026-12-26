@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Open } from "../App";
 import { BackButton } from "../components/BackButton";
 import { TitleCard } from "../components/Poster";
+import { Ambient, type Art } from "../components/Scene";
 import { addonClient } from "../lib/backend";
 import { typeName } from "../lib/format";
 
 export function CatalogPage(props: {
   addon: Addon;
   catalog: Catalog;
+  art: Art;
   open: Open;
   back: () => void;
 }) {
@@ -39,6 +41,7 @@ export function CatalogPage(props: {
 
   return (
     <>
+      <Ambient art={props.art} />
       <BackButton onClick={props.back} />
       <h1>{catalog.name ?? typeName(catalog.type)}</h1>
       <p className="muted">
@@ -56,7 +59,7 @@ export function CatalogPage(props: {
       {error && <p className="error">{error}</p>}
       {status === "loading" && <p className="muted">Cargando…</p>}
       {status === "more" && (
-        <button type="button" className="secondary" onClick={loadMore}>
+        <button type="button" className="secondary glass" onClick={loadMore}>
           {error ? "Reintentar" : "Cargar más"}
         </button>
       )}

@@ -93,6 +93,11 @@ export const player = {
   setSubtitle: (id: number | null) => invoke<void>("player_set_subtitle", { id }),
   addSubtitle: (url: string, title: string, language: string) =>
     invoke<void>("player_add_subtitle", { url, title, language }),
+  setSubtitleDelay: (seconds: number) =>
+    invoke<void>("player_set_subtitle_delay", { seconds }),
+  setSubtitleScale: (scale: number) => invoke<void>("player_set_subtitle_scale", { scale }),
+  setSubtitlePosition: (percent: number) =>
+    invoke<void>("player_set_subtitle_position", { percent }),
   onEvent: (handler: (event: PlayerEvent) => void): Promise<UnlistenFn> =>
     listen<PlayerEvent>("player", ({ payload }) => handler(payload)),
 };

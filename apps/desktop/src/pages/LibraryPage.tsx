@@ -20,6 +20,9 @@ import type { Open } from "../App";
 import { BackButton } from "../components/BackButton";
 import { Icon } from "../components/Icon";
 import { Poster, TitleCard } from "../components/Poster";
+import { Ring } from "../components/Ring";
+import { Ambient, type Art } from "../components/Scene";
+import { Segments } from "../components/Segments";
 import { clock, dayName, remaining } from "../lib/format";
 import { savedTitleView } from "../lib/titles";
 import type { LibraryStore } from "../lib/useLibrary";
@@ -36,9 +39,10 @@ export function LibraryPage(props: {
   addons: Addon[];
   library: Library;
   change: LibraryStore["change"];
+  art: Art;
   open: Open;
 }) {
-  const { addons, library, change, open } = props;
+  const { addons, library, change, art, open } = props;
   const [tab, setTab] = useState<Tab>("saved");
   const [listId, setListId] = useState<string>();
   const list = library.lists.find(({ id }) => id === listId);
@@ -48,32 +52,31 @@ export function LibraryPage(props: {
     openEntry: (entry) => open(savedTitleView(entry.title, addons)),
   };
 
-  if (list) return <ListPage key={list.id} list={list} back={() => setListId(undefined)} {...page} />;
+  if (list) {
+    return (
+      <>
+        <Ambient art={art} />
+        <ListPage key={list.id} list={list} back={() => setListId(undefined)} {...page} />
+      </>
+    );
+  }
 
   const saved = savedEntries(library);
   const viewed = viewedEntries(library);
   const rated = ratedEntries(library);
-  const tabs: [Tab, string, number][] = [
-    ["saved", "Por ver", saved.length],
-    ["history", "Historial", viewed.length],
-    ["ratings", "Calificaciones", rated.length],
-    ["lists", "Listas", library.lists.length],
+  const tabs: { value: Tab; name: string; count: number }[] = [
+    { value: "saved", name: "Por ver", count: saved.length },
+    { value: "history", name: "Historial", count: viewed.length },
+    { value: "ratings", name: "Calificaciones", count: rated.length },
+    { value: "lists", name: "Listas", count: library.lists.length },
   ];
   return (
     <>
-      <h1>Tu biblioteca</h1>
-      <div className="tabs" role="group" aria-label="Secciones">
-        {tabs.map(([value, name, count]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={tab === value}
-            onClick={() => setTab(value)}
-          >
-            {name} <span className="muted">{count}</span>
-          </button>
-        ))}
-      </div>
+      <Ambient art={art} />
+      <header className="page-header">
+        <h1>Tu biblioteca</h1>
+        <Segments label="Secciones" value={tab} options={tabs} onChange={setTab} />
+      </header>
       {tab === "saved" && (
         <Entries
           entries={saved}
@@ -86,7 +89,7 @@ export function LibraryPage(props: {
         <Entries
           entries={rated}
           openEntry={page.openEntry}
-          note={({ rating }) => <strong className="rating">{rating}/10</strong>}
+          note={({ rating }) => `Le pusiste ${rating}`}
           empty="Califica un título del 1 al 10 en su ficha y aparece aquí."
         />
       )}
@@ -130,7 +133,7 @@ function History({ entries, change, openEntry }: PageProps & { entries: Entry[] 
   const now = new Date();
   const days = Map.groupBy(entries, ({ viewings }) => dayName(new Date(viewings[0]!.at), now));
   return [...days].map(([day, seen]) => (
-    <section key={day} className="block">
+    <section key={day} className="panel glass">
       <h2>{day}</h2>
       <ul className="history">
         {seen.map((entry) => {
@@ -148,11 +151,24 @@ function History({ entries, change, openEntry }: PageProps & { entries: Entry[] 
                   </span>
                 </span>
               </button>
-              <span className="muted history-progress">{viewingText(viewing)}</span>
-              <span className="history-rating">{rating && `${rating}/10`}</span>
+              <span className="history-progress">
+                {viewing.finished ? (
+                  <Icon name="done" size={26} />
+                ) : (
+                  <Ring progress={viewing.position / viewing.duration} size={30} line={3} />
+                )}
+                {viewingText(viewing)}
+              </span>
+              <span className="history-rating">
+                {rating && (
+                  <>
+                    <strong>{rating}</strong> <span className="muted small">/10</span>
+                  </>
+                )}
+              </span>
               <button
                 type="button"
-                className="icon"
+                className="round"
                 aria-label={`Quitar ${title.name} del historial`}
                 title="Quitar del historial"
                 onClick={() => change((library) => forgetViewings(library, title))}
@@ -180,7 +196,7 @@ function Lists({ library, open }: { library: Library; open: (id: string) => void
   return (
     <div className="lists">
       {library.lists.map((list) => (
-        <button key={list.id} type="button" onClick={() => open(list.id)}>
+        <button key={list.id} type="button" className="glass" onClick={() => open(list.id)}>
           <span className="covers">
             {listEntries(library, list)
               .slice(0, 3)
@@ -240,16 +256,16 @@ function ListPage(props: PageProps & { list: List; back: () => void }) {
             >
               Eliminar
             </button>
-            <button type="button" className="secondary" onClick={() => setDeleting(false)}>
+            <button type="button" className="secondary glass" onClick={() => setDeleting(false)}>
               Cancelar
             </button>
           </>
         ) : (
           <>
-            <button type="button" className="secondary" onClick={() => setName(list.name)}>
+            <button type="button" className="secondary glass" onClick={() => setName(list.name)}>
               Cambiar nombre
             </button>
-            <button type="button" className="secondary" onClick={() => setDeleting(true)}>
+            <button type="button" className="secondary glass" onClick={() => setDeleting(true)}>
               Eliminar lista
             </button>
           </>

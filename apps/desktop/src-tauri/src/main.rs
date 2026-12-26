@@ -35,6 +35,9 @@ fn main() {
             commands::player_set_audio,
             commands::player_set_subtitle,
             commands::player_add_subtitle,
+            commands::player_set_subtitle_delay,
+            commands::player_set_subtitle_scale,
+            commands::player_set_subtitle_position,
         ])
         .setup(|app| {
             let window = app.get_webview_window("main").ok_or("falta la ventana")?;

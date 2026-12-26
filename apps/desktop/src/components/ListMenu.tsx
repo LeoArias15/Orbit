@@ -1,5 +1,6 @@
+import { Popover } from "@base-ui/react/popover";
 import { type Library, type Title, createList, keyOf, setListed } from "@orbit/library";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import type { LibraryStore } from "../lib/useLibrary";
 import { Icon } from "./Icon";
 
@@ -10,25 +11,9 @@ export function ListMenu(props: {
   change: LibraryStore["change"];
 }) {
   const { title, library, change } = props;
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const container = useRef<HTMLDivElement>(null);
   const key = keyOf(title);
   const count = library.lists.filter(({ keys }) => keys.includes(key)).length;
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!container.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    window.addEventListener("pointerdown", onPointer);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   const create = (event: FormEvent) => {
     event.preventDefault();
@@ -38,44 +23,45 @@ export function ListMenu(props: {
     setName("");
   };
   return (
-    <div className="list-menu" ref={container}>
-      <button
-        type="button"
-        className="secondary"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
+    <Popover.Root>
+      <Popover.Trigger className="secondary glass">
         <Icon name="list" size={20} />
-        {count === 0 ? "Agregar a una lista" : count === 1 ? "En 1 lista" : `En ${count} listas`}
-      </button>
-      {open && (
-        <div className="popover" role="group" aria-label="Listas">
-          {library.lists.map((list) => (
-            <label key={list.id}>
+        {count === 0 ? "Listas" : count === 1 ? "En 1 lista" : `En ${count} listas`}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner className="floating" sideOffset={8} align="start">
+          <Popover.Popup className="popup" aria-label="Listas">
+            {library.lists.map((list) => (
+              <label key={list.id} className="popup-item">
+                <input
+                  type="checkbox"
+                  checked={list.keys.includes(key)}
+                  onChange={({ target }) =>
+                    change((current) => setListed(current, list.id, title, target.checked))
+                  }
+                />
+                {list.name}
+              </label>
+            ))}
+            <form className="popup-form" onSubmit={create}>
               <input
-                type="checkbox"
-                checked={list.keys.includes(key)}
-                onChange={({ target }) =>
-                  change((current) => setListed(current, list.id, title, target.checked))
-                }
+                aria-label="Nombre de la lista nueva"
+                placeholder="Lista nueva"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
               />
-              {list.name}
-            </label>
-          ))}
-          <form onSubmit={create}>
-            <input
-              aria-label="Nombre de la lista nueva"
-              placeholder="Lista nueva"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              autoFocus={library.lists.length === 0}
-            />
-            <button type="submit" className="icon" aria-label="Crear la lista" disabled={!name.trim()}>
-              <Icon name="plus" size={20} />
-            </button>
-          </form>
-        </div>
-      )}
-    </div>
+              <button
+                type="submit"
+                className="round"
+                aria-label="Crear la lista"
+                disabled={!name.trim()}
+              >
+                <Icon name="plus" size={20} />
+              </button>
+            </form>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

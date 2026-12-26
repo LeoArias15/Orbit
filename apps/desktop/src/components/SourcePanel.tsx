@@ -1,11 +1,13 @@
-import { LANGUAGES, playsSmoothly } from "@orbit/addons";
+import { type Device, LANGUAGES, playsSmoothly } from "@orbit/addons";
 import { useState } from "react";
 import { fileSize, languageName } from "../lib/format";
 import { languageText, qualityName, reasonText } from "../lib/sourceText";
 import type { RankedSource, Sources } from "../lib/useSources";
-import { Icon, Logo } from "./Icon";
+import { Choice } from "./Choice";
+import { Logo } from "./Icon";
+import { type Art, Glass } from "./Scene";
 
-/** Fuentes a la vista antes de «Ver todas». */
+/** Fuentes a la vista antes de «Ver todas»: una fila. */
 const VISIBLE = 4;
 
 const unsupportedNames = {
@@ -25,16 +27,21 @@ const rejectedNames = {
 /** Qué fuente eligió Orbit, por qué, y las demás para cambiarla a mano. */
 export function SourcePanel(props: {
   sources: Sources;
+  art: Art;
   episode: string | undefined;
   language: string;
   setLanguage: (language: string) => void;
 }) {
-  const { sources, episode, language, setLanguage } = props;
+  const { sources, art, episode, language, setLanguage } = props;
   const { status, ranked, selected, manual, select, device, untested, busy } = sources;
   const [showAll, setShowAll] = useState(false);
 
   if (status === "loading") {
-    return <p className="muted block">Buscando fuentes y comprobando que abran…</p>;
+    return (
+      <Glass art={art} className="panel sources">
+        <p>Buscando fuentes y comprobando que abran…</p>
+      </Glass>
+    );
   }
   const more = untested > 0 && (
     <button type="button" className="link" disabled={busy} onClick={sources.checkMore}>
@@ -43,9 +50,9 @@ export function SourcePanel(props: {
   );
   if (!selected || !device) {
     return (
-      <section className="panel sources">
+      <Glass art={art} className="panel sources">
         <h2>No disponible en Orbit con tus Add-ons</h2>
-        <p className="muted">
+        <p>
           {untested > 0
             ? "Ninguna de las fuentes comprobadas abre."
             : `Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este ${episode ? "episodio" : "título"}.`}
@@ -57,88 +64,61 @@ export function SourcePanel(props: {
           </button>
         </div>
         <LeftOut sources={sources} />
-      </section>
+      </Glass>
     );
   }
 
-  const name = sourceName(selected);
+  const name = [sourceName(selected), languageText(selected, language)].filter(Boolean).join(" · ");
   const visible = showAll ? ranked : ranked.slice(0, VISIBLE);
   // La elegida siempre se ve, aunque esté más abajo.
   const shown = visible.includes(selected) ? visible : [...visible, selected];
   return (
-    <section className="panel sources" aria-label="Fuente">
+    <Glass art={art} className="panel sources">
       <header>
-        <Logo size={44} />
+        <Logo size={40} />
         <div>
           <h2>{manual ? `Elegiste ${name}` : `Orbit eligió ${name}`}</h2>
-          <p className="muted">
-            {[languageText(selected, language), selected.item.addon.manifest.name]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          <p className="muted">{whyText(selected, device)}</p>
         </div>
         {manual && (
-          <button type="button" className="secondary" onClick={() => select()}>
+          <button type="button" className="secondary plain" onClick={() => select()}>
             Volver a automático
           </button>
         )}
+        <Choice
+          label="Tu idioma"
+          value={language}
+          options={LANGUAGES.map((code) => ({ value: code, name: languageName(code) }))}
+          onChange={setLanguage}
+        />
       </header>
-      <div className="reasons">
-        <div>
-          <Icon name="screen" />
-          <span>
-            <span className="muted small">Tu pantalla</span>
-            <strong>
-              {device.screen.width} × {device.screen.height}
-            </strong>
-          </span>
-        </div>
-        <div>
-          <Icon name="chip" />
-          <span>
-            <span className="muted small">Tu equipo</span>
-            <strong>
-              {playsSmoothly(selected.info, device) ? "La reproduce sin trabas" : "Puede trabarse"}
-            </strong>
-          </span>
-        </div>
-        <label>
-          <Icon name="language" />
-          <span>
-            <span className="muted small">Tu idioma</span>
-            <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-              {LANGUAGES.map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
-          </span>
-        </label>
+      <SourceOptions
+        className="source-row"
+        sources={shown}
+        selected={selected}
+        language={language}
+        select={select}
+      />
+      <div className="links">
+        {ranked.length > VISIBLE && (
+          <button type="button" className="link" onClick={() => setShowAll(!showAll)}>
+            {showAll ? "Ver menos" : `Ver las ${ranked.length} fuentes`}
+          </button>
+        )}
+        {more}
       </div>
-      {ranked.length > 1 && (
-        <fieldset>
-          <legend className="muted">O elige otra a mano</legend>
-          {shown.map((source) => (
-            <SourceOption
-              key={ranked.indexOf(source)}
-              source={source}
-              checked={source === selected}
-              language={language}
-              choose={() => select(source)}
-            />
-          ))}
-          {ranked.length > VISIBLE && (
-            <button type="button" className="link" onClick={() => setShowAll(!showAll)}>
-              {showAll ? "Ver menos" : `Ver las ${ranked.length} fuentes`}
-            </button>
-          )}
-        </fieldset>
-      )}
-      {more}
       <LeftOut sources={sources} />
-    </section>
+    </Glass>
   );
+}
+
+function whyText({ info }: RankedSource, device: Device): string {
+  const { width, height } = device.screen;
+  return `Tu pantalla es de ${width} × ${height}. ${
+    playsSmoothly(info, device)
+      ? "Tu computadora la reproduce sin trabas."
+      : "Puede trabarse en tu computadora."
+  }`;
 }
 
 /** Lo que se dejó fuera y por qué. Cerrado: a la mayoría no le hace falta. */
@@ -163,39 +143,47 @@ function LeftOut({ sources }: { sources: Sources }) {
   );
 }
 
-function sourceName({ info, item }: RankedSource): string {
-  return qualityName(info) ?? item.stream.name?.replace(/\s+/g, " ").trim() ?? "esta fuente";
+export function sourceName({ info, item }: RankedSource): string {
+  return qualityName(info) ?? item.stream.name?.replace(/\s+/g, " ").trim() ?? "Fuente";
 }
 
-function SourceOption(props: {
-  source: RankedSource;
-  checked: boolean;
+/** Las fuentes para elegir una, en la ficha o durante el video. */
+export function SourceOptions(props: {
+  sources: RankedSource[];
+  selected: RankedSource;
   language: string;
-  choose: () => void;
+  select: (source: RankedSource) => void;
+  className?: string;
 }) {
-  const { source, checked, language, choose } = props;
-  const { info, item } = source;
-  const { name, description, title } = item.stream;
-  // Lo que escribió el Add-on ayuda a distinguir dos fuentes parecidas.
-  const details = [name, description ?? title].filter(Boolean).join(" · ").replace(/\s+/g, " ");
+  const { sources, selected, language, select } = props;
   return (
-    <label className="option" data-checked={checked || undefined}>
-      <input type="radio" name="source" checked={checked} onChange={choose} />
-      <span className="grow">
-        <span className="source-name">
-          <strong>{sourceName(source)}</strong>
-          {languageText(source, language)}
-        </span>
-        <span className="muted small">
-          {reasonText(source, language)} · {item.addon.manifest.name}
-        </span>
-        {details && (
-          <span className="muted small one-line" title={details}>
-            {details}
-          </span>
-        )}
-      </span>
-      {info.bytes && <span className="muted small">{fileSize(info.bytes)}</span>}
-    </label>
+    <fieldset className={props.className} aria-label="Fuentes">
+      {sources.map((source, index) => {
+        const { info, item } = source;
+        const { name, description, title } = item.stream;
+        // Lo que escribió el Add-on ayuda a distinguir dos fuentes parecidas.
+        const details = [name, description ?? title].filter(Boolean).join(" · ");
+        const checked = source === selected;
+        return (
+          <label
+            key={`${index} ${item.source.url}`}
+            className="option"
+            data-checked={checked || undefined}
+            title={details}
+          >
+            <input type="radio" name="source" checked={checked} onChange={() => select(source)} />
+            <span className="grow">
+              <span className="source-name">
+                <strong>{sourceName(source)}</strong>
+                {info.bytes && <span className="muted small">{fileSize(info.bytes)}</span>}
+              </span>
+              <span className="one-line">{languageText(source, language) || "Idioma sin indicar"}</span>
+              <span className="muted small">{reasonText(source, language)}</span>
+              <span className="muted small one-line">{item.addon.manifest.name}</span>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }

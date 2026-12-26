@@ -2,9 +2,8 @@ import { Icon } from "./Icon";
 
 export function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="back" onClick={onClick}>
-      <Icon name="back" size={20} />
-      Volver
+    <button type="button" className="back round large glass" aria-label="Volver" onClick={onClick}>
+      <Icon name="back" size={26} />
     </button>
   );
 }
