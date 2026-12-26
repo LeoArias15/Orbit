@@ -1,0 +1,24 @@
+{
+  "id": "orbit.cine-abierto",
+  "version": "1.0.0",
+  "name": "Cine abierto",
+  "description": "Add-on de prueba de Orbit, con cine de dominio público y películas abiertas de Blender.",
+  "types": [
+    "movie"
+  ],
+  "resources": [
+    "catalog",
+    "meta",
+    "stream"
+  ],
+  "idPrefixes": [
+    "abierto-"
+  ],
+  "catalogs": [
+    {
+      "type": "movie",
+      "id": "cine-abierto",
+      "name": "Cine abierto"
+    }
+  ]
+}

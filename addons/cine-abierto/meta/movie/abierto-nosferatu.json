@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "id": "abierto-nosferatu",
+    "type": "movie",
+    "name": "Nosferatu",
+    "releaseInfo": "1922",
+    "runtime": "92 min",
+    "director": [
+      "F. W. Murnau"
+    ],
+    "genres": [
+      "Terror",
+      "Cine mudo"
+    ],
+    "description": "El conde Orlok deja su castillo y lleva la peste a la ciudad de Wisborg. Cine mudo con música. Dominio público en Estados Unidos.",
+    "poster": "https://archive.org/services/img/Nosferatu1922"
+  }
+}

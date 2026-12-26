@@ -1,0 +1,80 @@
+# Orbit: especificación de las fases 1 y 2
+
+Orbit es un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
+
+**Por ahora Orbit es solo para la computadora de Fabian** (Ubuntu, pantalla de 1366x768). No se prepara nada para otros equipos.
+
+Cada punto lleva su estado: **Aprobado** por Fabian, **Decisión técnica** tomada durante la implementación, o **Pendiente**.
+
+## Alcance
+
+### Fase 1: que reproduzca
+
+| Tarea | Se da por buena cuando |
+| --- | --- |
+| Aplicación de escritorio | Se instala en Ubuntu y abre una ventana con el icono de Orbit. |
+| Motor de reproducción | Reproduce un video con pausa, avance, volumen, pista de audio, subtítulos y pantalla completa. |
+| Instalar un Add-on | Se pega un enlace con formato de Stremio, se ve qué es y se instala. Sigue ahí al reabrir Orbit. |
+| Ver el catálogo | Aparecen sus títulos, su ficha y, en las series, sus episodios. |
+| Elegir y ver | Se elige una fuente con enlace directo y se reproduce dentro de Orbit. |
+| Errores | Un Add-on caído o un video roto muestra un mensaje claro y no afecta a los demás. |
+
+**La fase termina cuando Fabian instala un Add-on en su computadora y ve una película completa dentro de Orbit.**
+
+### Fase 2: tu Orbit
+
+| Tarea | Se da por buena cuando |
+| --- | --- |
+| Búsqueda | Una sola búsqueda pregunta a todos los Add-ons que la admiten. |
+| Biblioteca | Se guardan títulos y listas, y siguen ahí al reabrir. |
+| Historial | Una película a medias continúa donde se quedó. |
+| Calificaciones | Se califica un título y se puede cambiar después. |
+| Mejor fuente automática | Orbit elige según la pantalla, lo que el equipo decodifica, el idioma y la calidad, y explica por qué. |
+| Diseño propio | Las pantallas siguen los bocetos aprobados. |
+
+### Fuera de estas fases
+
+- **Torrents.** Los Add-ons que solo entregan torrents se instalan, pero sus fuentes aparecen como no compatibles. **Pendiente** decidir si algún día entran.
+- Videos de YouTube y enlaces que abren otra página.
+- Cuenta, sincronización con Trakt, Jellyfin y Plex (fase 3).
+- Formato propio de Add-ons y catálogo oficial (fase 4).
+- Cualquier otro dispositivo: otros sistemas, teléfono, navegador o tele.
+
+## Límite de contenido
+
+Orbit es un reproductor neutral. No crea, incluye, preconfigura ni promociona Add-ons de contenido sin autorización. El único Add-on que viene con la aplicación es el de prueba, con cine de dominio público y cine abierto, y no se instala solo.
+
+## Cómo está hecho
+
+```
+Interfaz (TypeScript + React)
+   │  packages/addons: formato de Stremio
+   │  órdenes y avisos
+Aplicación de escritorio (Tauri 2, Rust)
+   │  pide los datos a los Add-ons y dibuja el video
+crates/orbit-player: motor de reproducción (Rust sobre libmpv)
+```
+
+### Decisiones técnicas
+
+**Aplicación de escritorio con Tauri.** Da la interfaz en TypeScript y el motor en Rust que ya estaban aprobados, y usa el navegador que Ubuntu ya trae, así que la instalación es pequeña. Electron pesaría mucho más y dibujar en él un video de libmpv es más difícil.
+
+**Reproducción con libmpv.** Los navegadores no reproducen bien MKV, HEVC, AC3, DTS o subtítulos ASS. libmpv sí, con aceleración de video en Intel, AMD y NVIDIA. Escribir los decodificadores en Rust llevaría años y saldría peor. En Rust está lo nuestro: el control del reproductor, sus límites de seguridad y el dibujo.
+
+**El video se dibuja dentro de la ventana, debajo de la interfaz.** La forma habitual de incrustar mpv (entregarle una ventana) no funciona en Wayland, que es lo que usa Ubuntu. Orbit usa la salida OpenGL de libmpv, que funciona en Wayland y en X11.
+
+**Los datos de los Add-ons los pide Rust, no la interfaz.** Así se limita el tamaño, el tiempo y el tipo de dirección, y un Add-on mal configurado no deja de funcionar por las reglas del navegador.
+
+**Sin servidor por ahora.** Lo aprobado para la plataforma (Fastify, Next.js, PostgreSQL) sirve para cuentas y sincronización, que llegan en la fase 3. Hasta entonces todo se guarda en la computadora y no hay servidor que mantener. El formato de Add-ons vive en un paquete de TypeScript aparte para poder usarlo después en el servidor.
+
+### Seguridad
+
+- De un Add-on solo se aceptan datos, nunca código.
+- Los videos y subtítulos solo pueden ser direcciones `http` o `https`: un Add-on no puede abrir archivos de la computadora.
+- libmpv arranca sin configuración del usuario, sin scripts y sin programas externos.
+- La interfaz solo puede llamar a las órdenes que Orbit define.
+
+## Pendiente
+
+- Licencia del proyecto. libmpv es GPL o LGPL según cómo se compile (la de Ubuntu es GPL), y eso cuenta al elegir.
+- Torrents.

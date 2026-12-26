@@ -1,0 +1,21 @@
+{
+  "streams": [
+    {
+      "url": "https://archive.org/download/Sintel/sintel-2048-stereo.mp4",
+      "name": "2K",
+      "description": "Internet Archive",
+      "subtitles": [
+        {
+          "id": "spa",
+          "lang": "spa",
+          "url": "https://durian.blender.org/wp-content/content/subtitles/sintel_es.srt"
+        },
+        {
+          "id": "eng",
+          "lang": "eng",
+          "url": "https://durian.blender.org/wp-content/content/subtitles/sintel_en.srt"
+        }
+      ]
+    }
+  ]
+}
