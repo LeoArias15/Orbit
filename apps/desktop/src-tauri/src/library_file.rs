@@ -44,7 +44,7 @@ fn read(path: &Path) -> Result<Option<String>, String> {
 
 /// Escribe aparte y luego sustituye, para que un corte de luz a la mitad no
 /// deje la biblioteca incompleta.
-fn write(path: &Path, json: &str) -> std::io::Result<()> {
+pub(crate) fn write(path: &Path, json: &str) -> std::io::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }

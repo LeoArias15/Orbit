@@ -116,11 +116,18 @@ export function Player(props: {
       void player.setSubtitleDelay(0);
       return player.load(source.item.source, reached, trackLanguages(playback.language));
     };
+    /** Un fallo de la fuente anterior no cuenta si ya se eligió otra. */
+    const start = () => {
+      const started = source;
+      load().catch((error) => {
+        if (source === started) tryNext(errorMessage(error));
+      });
+    };
     switchTo.current = (next) => {
       saveProgress();
       source = next;
       misses = 0;
-      load().catch((error) => tryNext(errorMessage(error)));
+      start();
     };
     const tryNext = (message: string) => {
       if (!open) return;
@@ -137,7 +144,7 @@ export function Player(props: {
       source = next;
       retrying = true;
       setNotice("Esa fuente falló. Probando otra…");
-      load().catch((error) => tryNext(errorMessage(error)));
+      start();
     };
     const saving = window.setInterval(saveProgress, SAVE_EVERY);
     const listening = player.onEvent((event) => {
@@ -161,7 +168,9 @@ export function Player(props: {
       } else back();
     });
     listening
-      .then(() => (open ? load() : undefined))
+      .then(() => {
+        if (open) start();
+      })
       .catch((error) => tryNext(errorMessage(error)));
     return () => {
       open = false;

@@ -31,7 +31,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - run: cargo test --package orbit-player --locked
+      - run: cargo test --package orbit-player --package orbit-p2p --locked
       - name: Instalador
         run: pnpm build
       - uses: actions/upload-artifact@v4

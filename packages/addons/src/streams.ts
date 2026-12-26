@@ -12,6 +12,13 @@ function isWebUrl(value: string | undefined): value is string {
   return value !== undefined && /^https?:\/\//i.test(value) && URL.canParse(value);
 }
 
+/** Hash del torrent de una fuente, si lo es. */
+export function torrentHash(stream: Stream): string | undefined {
+  const magnet = /^magnet:.*?\burn:btih:([\da-f]{40})\b/i.exec(stream.url ?? "")?.[1];
+  const hash = magnet ?? (isWebUrl(stream.url) ? undefined : stream.infoHash);
+  return hash?.toLowerCase();
+}
+
 export function streamKind(stream: Stream): StreamKind {
   if (stream.url?.startsWith("magnet:")) return "torrent";
   if (isWebUrl(stream.url)) return "direct";

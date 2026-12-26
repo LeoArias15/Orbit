@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "id": "abierto-big-buck-bunny",
+    "imdb_id": "tt1254207",
+    "type": "movie",
+    "name": "Big Buck Bunny",
+    "releaseInfo": "2008",
+    "runtime": "10 min",
+    "director": [
+      "Sacha Goedegebure"
+    ],
+    "genres": [
+      "Animación",
+      "Comedia"
+    ],
+    "description": "Un conejo gigante y tranquilo se cansa de tres roedores abusivos. Sin diálogos. Solo por P2P. © Blender Foundation, peach.blender.org, CC BY 3.0.",
+    "poster": "https://archive.org/services/img/BigBuckBunny_124"
+  }
+}

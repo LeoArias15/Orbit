@@ -2,7 +2,7 @@
 
 **Everything connected.** Un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
 
-Está en la fase 2. Ya instala Add-ons con formato de Stremio, busca en todos a la vez, elige la fuente que más le conviene a tu computadora y la reproduce si es de enlace directo. También recuerda por dónde ibas, tus calificaciones y tus listas. Antes de ofrecer una fuente comprueba que abra, y si falla sigue con otra.
+Está en la fase 3. Ya instala Add-ons con formato de Stremio, busca en todos a la vez, elige la fuente que más le conviene a tu computadora y la reproduce si es de enlace directo. También recuerda por dónde ibas, tus calificaciones y tus listas. Antes de ofrecer una fuente comprueba que abra, y si falla sigue con otra. Si lo activas, también reproduce por P2P películas con autor y licencia comprobados: ver [docs/P2P.md](docs/P2P.md).
 
 Qué funciona hoy y qué no está en [docs/ESTADO.md](docs/ESTADO.md); el plan completo, en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md). Lo que Orbit usa de otros proyectos, en [docs/CREDITOS.md](docs/CREDITOS.md).
 
@@ -11,7 +11,7 @@ Por ahora funciona solo en Ubuntu.
 ## Instalar
 
 ```bash
-sudo apt install ./Orbit_0.4.1_amd64.deb
+sudo apt install ./Orbit_0.5.0_amd64.deb
 ```
 
 Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
@@ -52,6 +52,7 @@ Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
 | --- | --- |
 | `apps/desktop` | Interfaz (React) y aplicación de escritorio (`src-tauri`) |
 | `crates/orbit-player` | Motor de reproducción en Rust |
+| `crates/orbit-p2p` | Módulo P2P y su catálogo de obras comprobadas |
 | `packages/addons` | Formato de Add-ons de Stremio y elección de la mejor fuente |
 | `packages/library` | Biblioteca: por ver, historial, calificaciones y listas |
 | `addons/cine-abierto` | Add-on de prueba |

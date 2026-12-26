@@ -29,13 +29,60 @@ const check = remember(
 );
 
 /** Abre el principio de una fuente para saber si es un video. */
-export const checkSource = ({ url, headers }: PlayableSource, addonUrl: string) =>
-  check(url, headers, addonUrl);
+export const checkSource = (source: PlayableSource, addonUrl: string): Promise<SourceCheck> =>
+  // Saber si alguien la comparte exigiría conectarse antes de darle a Ver.
+  isP2p(source)
+    ? Promise.resolve("unchecked")
+    : check(source.url, source.headers, addonUrl);
 
 /** Lo próximo que se pida vendrá de los Add-ons y no de la memoria. */
 export function forgetAnswers() {
   fetchAnswer.forget();
   check.forget();
+}
+
+/** Mismos nombres que en apps/desktop/src-tauri/src/p2p.rs. */
+export interface P2pSettings {
+  enabled: boolean;
+  uploadKilobytes: number;
+  diskMegabytes: number;
+}
+
+/** Una obra con autor y licencia comprobados: ver crates/orbit-p2p. */
+export interface P2pWork {
+  infoHash: string;
+  name: string;
+  author: string;
+  license: string;
+  evidence: string;
+  publisher: string;
+  bytes: number;
+}
+
+export interface P2pOverview {
+  settings: P2pSettings;
+  /** Los únicos torrents que el módulo acepta. */
+  works: P2pWork[];
+}
+
+const P2P = "orbit-p2p:";
+
+export const p2p = {
+  overview: () => invoke<P2pOverview>("p2p_overview"),
+  configure: (settings: P2pSettings) => invoke<void>("p2p_configure", { settings }),
+  /** El módulo la cambia por una dirección local al reproducirla. */
+  source: ({ infoHash }: P2pWork): PlayableSource => ({ url: P2P + infoHash, headers: {} }),
+};
+
+const isP2p = ({ url }: PlayableSource) => url.startsWith(P2P);
+
+/** El reproductor recibe siempre un enlace HTTP, venga de donde venga. */
+async function webUrl(source: PlayableSource): Promise<string> {
+  if (isP2p(source)) {
+    return invoke<string>("p2p_open", { infoHash: source.url.slice(P2P.length) });
+  }
+  await invoke<void>("p2p_close");
+  return source.url;
 }
 
 export const libraryFile = {
@@ -81,10 +128,20 @@ export type PlayerEvent =
   | { type: "ended" }
   | { type: "failed"; message: string };
 
+/** Cambia con cada orden de abrir o parar: abrir por P2P tarda, y puede quedar vieja. */
+let turn = 0;
+
 export const player = {
-  load: ({ url, headers }: PlayableSource, start: number, languages: string[]) =>
-    invoke<void>("player_load", { url, headers, start, languages }),
-  stop: () => invoke<void>("player_stop"),
+  load: async (source: PlayableSource, start: number, languages: string[]) => {
+    const mine = ++turn;
+    const url = await webUrl(source);
+    if (mine !== turn) return;
+    await invoke<void>("player_load", { url, headers: source.headers, start, languages });
+  },
+  stop: async () => {
+    turn += 1;
+    await Promise.all([invoke<void>("player_stop"), invoke<void>("p2p_close")]);
+  },
   setPaused: (paused: boolean) => invoke<void>("player_set_paused", { paused }),
   seek: (seconds: number) => invoke<void>("player_seek", { seconds }),
   setVolume: (volume: number) => invoke<void>("player_set_volume", { volume }),

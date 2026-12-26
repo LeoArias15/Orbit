@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-26 de diciembre de 2026, versión 0.4.1. Fase 2 en curso.
+26 de diciembre de 2026, versión 0.5.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -10,11 +10,12 @@
 - Cambiar de fuente sin salir del video. Si la conexión se corta antes del final, Orbit sigue con otra.
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
 - El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. Los destacados de Inicio cambian solos cada 8 segundos y se detienen mientras se usan.
+- Películas por P2P, solo con autor y licencia comprobados. Viene apagado. Por ahora son cuatro, de Blender. Ver [P2P.md](P2P.md).
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 
 ## Qué no se reproduce
 
-- Las fuentes BitTorrent, y por tanto las de Torrentio.
+- Los torrents que no están en el catálogo comprobado, y por tanto los de Torrentio.
 - Los videos de YouTube y los enlaces que abren otra página, como los de WatchHub.
 - Lo que pide una cuenta o tiene protección contra copia.
 
@@ -33,11 +34,13 @@ Del 26 de diciembre de 2026, en sus palabras:
 
 Después, el mismo día: «constuye a la app con esas modificaciones usa la repo de stremio para construir el reproductor de fuentes». Las modificaciones son el diseño nuevo. Lo que se tomó de Stremio está en [CREDITOS.md](CREDITOS.md); su parte de torrents quedó fuera.
 
-Aparte de ese acuerdo, Claude, que escribe el código, ha dicho que no construirá la reproducción de Torrentio.
+Al cerrar la fase 2, Fabian eligió empezar la fase 3 por el «Módulo P2P autorizado»: «Reproduce torrents solo de fuentes con autor y licencia identificados. No incluye Torrentio.» El reproductor HTTP sigue sin cambios.
 
-## Para cerrar la fase 2
+## Por comprobar del módulo P2P
 
-- Que Fabian pruebe la 0.4.1 con sus Add-ons.
-- Confirmar en su computadora que el video se ve fluido y que la pantalla no se apaga.
+- Que encuentre personas compartiendo en la red pública desde la computadora de Fabian. Hasta ahora se probó con otro cliente (aria2) en la misma máquina.
+- En un sistema con IPv6 desactivado por completo, el módulo no arranca y Orbit lo dice.
 
-Después toca la evaluación que pidió Fabian. No hay otra línea de desarrollo abierta.
+## Lo que sigue en la fase 3
+
+Videos propios y Jellyfin, catálogo de cine libre, y cuenta con Trakt. Falta elegir el orden.

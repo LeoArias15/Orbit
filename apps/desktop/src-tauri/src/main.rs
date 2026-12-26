@@ -5,6 +5,7 @@ mod addon_http;
 mod commands;
 mod device;
 mod library_file;
+mod p2p;
 mod source_check;
 mod video;
 
@@ -16,6 +17,14 @@ use tauri::{Emitter, Manager};
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
 
+    if std::env::args().nth(1).as_deref() == Some(orbit_p2p::PROCESS_ARG) {
+        if let Err(error) = orbit_p2p::run_process() {
+            log::error!("módulo P2P: {error:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
         .manage(addon_http::client())
@@ -26,6 +35,10 @@ fn main() {
             source_check::check_source,
             library_file::read_library,
             library_file::write_library,
+            p2p::p2p_overview,
+            p2p::p2p_configure,
+            p2p::p2p_open,
+            p2p::p2p_close,
             commands::player_load,
             commands::player_stop,
             commands::player_set_paused,
@@ -53,6 +66,7 @@ fn main() {
             })?);
             video::attach(&window, Arc::clone(&player))?;
             app.manage(player);
+            app.manage(p2p::P2p::new(app.handle())?);
             Ok(())
         })
         .run(tauri::generate_context!())

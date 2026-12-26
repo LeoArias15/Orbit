@@ -11,7 +11,8 @@ import { type Art, Glass } from "./Scene";
 const VISIBLE = 4;
 
 const unsupportedNames = {
-  torrent: "por torrent",
+  torrent: "por torrent, sin autor ni licencia comprobados",
+  p2pOff: "por torrent con licencia comprobada: se ven si activas P2P en Add-ons",
   youtube: "de YouTube",
   external: "que abren otra página",
   unknown: "con un formato desconocido",
@@ -33,7 +34,8 @@ export function SourcePanel(props: {
   setLanguage: (language: string) => void;
 }) {
   const { sources, art, episode, language, setLanguage } = props;
-  const { status, ranked, selected, manual, select, device, untested, busy } = sources;
+  const { status, ranked, selected, manual, select, device, untested, busy, unsupported } =
+    sources;
   const [showAll, setShowAll] = useState(false);
 
   if (status === "loading") {
@@ -55,7 +57,11 @@ export function SourcePanel(props: {
         <p>
           {untested > 0
             ? "Ninguna de las fuentes comprobadas abre."
-            : `Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este ${episode ? "episodio" : "título"}.`}
+            : unsupported.has("p2pOff")
+              ? "Se puede ver por P2P, que está apagado. Actívalo en Add-ons."
+              : unsupported.has("torrent")
+                ? "Tus Add-ons solo tienen torrents, y nadie ha comprobado su autor ni su licencia. Orbit no los reproduce."
+                : `Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este ${episode ? "episodio" : "título"}.`}
         </p>
         <div className="links">
           {more}
@@ -179,7 +185,11 @@ export function SourceOptions(props: {
               </span>
               <span className="one-line">{languageText(source, language) || "Idioma sin indicar"}</span>
               <span className="muted small">{reasonText(source, language)}</span>
-              <span className="muted small one-line">{item.addon.manifest.name}</span>
+              <span className={`muted small ${item.work ? "" : "one-line"}`}>
+                {item.work
+                  ? `P2P · ${item.work.author} · ${item.work.license}`
+                  : item.addon.manifest.name}
+              </span>
             </span>
           </label>
         );

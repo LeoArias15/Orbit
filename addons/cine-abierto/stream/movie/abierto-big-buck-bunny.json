@@ -1,0 +1,13 @@
+{
+  "streams": [
+    {
+      "infoHash": "dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c",
+      "name": "P2P 1080p",
+      "description": "Blender Foundation",
+      "behaviorHints": {
+        "filename": "Big Buck Bunny.mp4"
+      },
+      "subtitles": []
+    }
+  ]
+}

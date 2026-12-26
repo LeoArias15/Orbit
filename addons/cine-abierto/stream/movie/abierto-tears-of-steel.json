@@ -16,6 +16,26 @@
           "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt"
         }
       ]
+    },
+    {
+      "infoHash": "209c8226b299b308beaf2b9cd3fb49212dbd13ec",
+      "name": "P2P 1080p",
+      "description": "Blender Foundation",
+      "behaviorHints": {
+        "filename": "Tears of Steel.webm"
+      },
+      "subtitles": [
+        {
+          "id": "spa",
+          "lang": "spa",
+          "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-es.srt"
+        },
+        {
+          "id": "eng",
+          "lang": "eng",
+          "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt"
+        }
+      ]
     }
   ]
 }

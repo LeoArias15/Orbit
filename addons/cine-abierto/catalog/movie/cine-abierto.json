@@ -64,6 +64,40 @@
         "Ciencia ficción"
       ],
       "description": "Un grupo de científicos intenta salvar Ámsterdam de los robots. En inglés, con subtítulos en español. © Blender Foundation, mango.blender.org, CC BY 3.0."
+    },
+    {
+      "id": "abierto-big-buck-bunny",
+      "imdb_id": "tt1254207",
+      "type": "movie",
+      "name": "Big Buck Bunny",
+      "releaseInfo": "2008",
+      "runtime": "10 min",
+      "director": [
+        "Sacha Goedegebure"
+      ],
+      "genres": [
+        "Animación",
+        "Comedia"
+      ],
+      "description": "Un conejo gigante y tranquilo se cansa de tres roedores abusivos. Sin diálogos. Solo por P2P. © Blender Foundation, peach.blender.org, CC BY 3.0.",
+      "poster": "https://archive.org/services/img/BigBuckBunny_124"
+    },
+    {
+      "id": "abierto-cosmos-laundromat",
+      "imdb_id": "tt4957236",
+      "type": "movie",
+      "name": "Cosmos Laundromat",
+      "releaseInfo": "2015",
+      "runtime": "12 min",
+      "director": [
+        "Mathieu Auvray"
+      ],
+      "genres": [
+        "Animación",
+        "Fantasía"
+      ],
+      "description": "En una isla desierta, una oveja harta de todo conoce a un vendedor que le ofrece otras vidas. En inglés. Solo por P2P. © Blender Foundation, gooseberry.blender.org, CC BY 4.0.",
+      "poster": "https://archive.org/services/img/CosmosLaundromatFirstCycle"
     }
   ]
 }

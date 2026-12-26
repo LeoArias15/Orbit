@@ -1,4 +1,4 @@
-# Orbit: especificación de las fases 1 y 2
+# Orbit: especificación
 
 Orbit es un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
 
@@ -36,7 +36,7 @@ Cada punto lleva su estado: **Aprobado** por Fabian, **Decisión técnica** toma
 
 ### Fuera de estas fases
 
-- **Torrents.** Los Add-ons que solo entregan torrents se instalan, pero sus fuentes no se ofrecen. Lo acordado está en [ESTADO.md](ESTADO.md).
+- **Torrents sin autor ni licencia comprobados.** Los Add-ons que los entregan se instalan, pero esas fuentes no se ofrecen. Los comprobados llegaron con la fase 3: ver [P2P.md](P2P.md).
 - Videos de YouTube y enlaces que abren otra página.
 - Cuenta, sincronización con Trakt, Jellyfin y Plex (fase 3).
 - Formato propio de Add-ons y catálogo oficial (fase 4).
@@ -84,6 +84,7 @@ Interfaz (TypeScript + React)
 Aplicación de escritorio (Tauri 2, Rust)
    │  pide los datos a los Add-ons y dibuja el video
 crates/orbit-player: motor de reproducción (Rust sobre libmpv)
+crates/orbit-p2p: películas por P2P, en un proceso aparte (Rust)
 ```
 
 ### Decisiones técnicas
@@ -118,4 +119,4 @@ crates/orbit-player: motor de reproducción (Rust sobre libmpv)
 ## Pendiente
 
 - Licencia del proyecto. libmpv es GPL o LGPL según cómo se compile (la de Ubuntu es GPL), y eso cuenta al elegir.
-- Torrents: ver [ESTADO.md](ESTADO.md).
+- Un catálogo P2P firmado que se actualice sin publicar otra versión: ver [P2P.md](P2P.md).

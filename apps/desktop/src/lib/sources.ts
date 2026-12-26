@@ -11,8 +11,9 @@ import {
   findWorking,
   playableSource,
   streamKind,
+  torrentHash,
 } from "@orbit/addons";
-import { addonClient, checkSource } from "./backend";
+import { type P2pOverview, type P2pWork, addonClient, checkSource, p2p } from "./backend";
 import { firstVideo } from "./titles";
 
 /** Fuentes que se abren, como mucho, antes de dar un título por no disponible. */
@@ -23,9 +24,12 @@ export interface PlayableStream {
   addon: Addon;
   stream: Stream;
   source: PlayableSource;
+  /** Llega por P2P, con autor y licencia comprobados. */
+  work?: P2pWork;
 }
 
-export type Unsupported = Map<Exclude<StreamKind, "direct">, number>;
+/** `p2pOff` es un torrent comprobado que se vería con P2P encendido. */
+export type Unsupported = Map<Exclude<StreamKind, "direct"> | "p2pOff", number>;
 
 /** La ficha de quien trajo el título tiene preferencia. */
 export function loadMeta(
@@ -54,7 +58,10 @@ export async function gatherStreams(
 }
 
 /** Separa lo que el reproductor sabe abrir de lo que no. */
-export function splitStreams({ results }: Gathered<Stream>): {
+export function splitStreams(
+  { results }: Gathered<Stream>,
+  { settings, works }: P2pOverview,
+): {
   playable: PlayableStream[];
   unsupported: Unsupported;
 } {
@@ -63,9 +70,13 @@ export function splitStreams({ results }: Gathered<Stream>): {
   for (const { addon, items } of results) {
     for (const stream of items) {
       const source = playableSource(stream);
-      const kind = streamKind(stream);
+      const hash = torrentHash(stream);
+      const work = works.find(({ infoHash }) => infoHash === hash);
+      const kind = work ? "p2pOff" : streamKind(stream);
       if (source) playable.push({ addon, stream, source });
-      else if (kind !== "direct") unsupported.set(kind, (unsupported.get(kind) ?? 0) + 1);
+      else if (work && settings.enabled) {
+        playable.push({ addon, stream, source: p2p.source(work), work });
+      } else if (kind !== "direct") unsupported.set(kind, (unsupported.get(kind) ?? 0) + 1);
     }
   }
   return { playable, unsupported };
@@ -86,8 +97,11 @@ export async function availability(
   const meta = (await loadMeta(addon, addons, preview)) ?? { ...preview, videos: [] };
   const video = firstVideo(meta);
   if (!video) return "unknown";
-  const answers = await gatherStreams(addon, addons, meta, video);
-  const { playable } = splitStreams(answers);
+  const [answers, overview] = await Promise.all([
+    gatherStreams(addon, addons, meta, video),
+    p2p.overview(),
+  ]);
+  const { playable } = splitStreams(answers, overview);
   const { items, untested } = await findWorking(playable, checkStream, {
     wanted: 1,
     limit: CHECK_LIMIT,

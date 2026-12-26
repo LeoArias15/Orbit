@@ -16,6 +16,26 @@
           "url": "https://durian.blender.org/wp-content/content/subtitles/sintel_en.srt"
         }
       ]
+    },
+    {
+      "infoHash": "08ada5a7a6183aae1e09d831df6748d566095a10",
+      "name": "P2P 480p",
+      "description": "Blender Foundation",
+      "behaviorHints": {
+        "filename": "Sintel.mp4"
+      },
+      "subtitles": [
+        {
+          "id": "spa",
+          "lang": "spa",
+          "url": "https://durian.blender.org/wp-content/content/subtitles/sintel_es.srt"
+        },
+        {
+          "id": "eng",
+          "lang": "eng",
+          "url": "https://durian.blender.org/wp-content/content/subtitles/sintel_en.srt"
+        }
+      ]
     }
   ]
 }

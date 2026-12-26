@@ -16,6 +16,7 @@ import {
   subtitleArgs,
   subtitleUrl,
   supports,
+  torrentHash,
   videosOf,
 } from "../src";
 
@@ -226,6 +227,22 @@ describe("fichas y fuentes", () => {
     );
     expect(url("https://s.org/a.srt")).toBe("https://s.org/a.srt");
     expect(url("http://127.0.0.1:11470/abc/3")).toBeUndefined();
+  });
+});
+
+describe("torrents", () => {
+  const hash = "08ada5a7a6183aae1e09d831df6748d566095a10";
+  const hashOf = (fields: object) => torrentHash(streamSchema.parse(fields));
+
+  it("lee el hash para buscarlo entre los comprobados", () => {
+    expect(hashOf({ infoHash: hash.toUpperCase() })).toBe(hash);
+    expect(hashOf({ url: `magnet:?dn=Sintel&xt=urn:btih:${hash}&tr=udp://x` })).toBe(hash);
+  });
+
+  it("no toma por torrent un enlace directo ni un magnet a medias", () => {
+    expect(hashOf({ url: "https://example.org/a.mp4", infoHash: hash })).toBeUndefined();
+    expect(hashOf({ url: `magnet:?xt=urn:btih:${hash}ff` })).toBeUndefined();
+    expect(hashOf({ externalUrl: "https://example.org" })).toBeUndefined();
   });
 });
 

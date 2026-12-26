@@ -12,7 +12,7 @@ import {
   streamInfo,
 } from "@orbit/addons";
 import { useRef, useState } from "react";
-import { deviceInfo, forgetAnswers } from "./backend";
+import { deviceInfo, forgetAnswers, p2p } from "./backend";
 import {
   CHECK_LIMIT,
   type PlayableStream,
@@ -27,6 +27,9 @@ import { useAsync } from "./useAsync";
 const WANTED = 4;
 
 export type RankedSource = Ranked<PlayableStream>;
+
+const turnOf = ({ item, verdict }: RankedSource) =>
+  verdict === "tooHeavy" ? 2 : item.work ? 1 : 0;
 
 export interface Sources {
   status: "loading" | "done" | "failed";
@@ -70,16 +73,19 @@ export function useSources(props: {
 
   const found = useAsync(async () => {
     if (!video) return undefined;
-    const [answers, device] = await Promise.all([
+    const [answers, device, overview] = await Promise.all([
       gatherStreams(addon, addons, title, video),
       deviceInfo(),
+      p2p.overview(),
     ]);
-    const { playable, unsupported } = splitStreams(answers);
+    const { playable, unsupported } = splitStreams(answers, overview);
     const sorted = rankSources(
       playable.map((item) => ({ item, info: streamInfo(item.stream, title.name) })),
       device,
       language,
-    );
+    )
+      // Un enlace directo que no se trabe va antes: no enseña tu dirección a otros.
+      .toSorted((a, b) => turnOf(a) - turnOf(b));
     const working = await findWorking(sorted, ({ item }) => checkStream(item), {
       wanted: WANTED * rounds,
       limit: CHECK_LIMIT * rounds,

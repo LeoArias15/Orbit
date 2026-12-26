@@ -945,6 +945,40 @@ fieldset .muted {
   list-style: disc;
 }
 
+/* P2P */
+.p2p p,
+.p2p details {
+  margin-top: 10px;
+}
+.p2p li + li {
+  margin-top: 6px;
+}
+.p2p ul {
+  margin-top: 8px;
+  padding-left: 20px;
+  list-style: disc;
+}
+.p2p-notice {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 0.28);
+}
+.p2p-notice .primary {
+  min-height: 44px;
+  margin: 16px 10px 0 0;
+}
+.p2p-notice h3 {
+  margin: 0;
+}
+.p2p-limits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 /* Buscar */
 .search {
   display: flex;

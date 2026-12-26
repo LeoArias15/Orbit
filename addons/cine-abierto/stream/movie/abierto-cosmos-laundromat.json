@@ -1,0 +1,24 @@
+{
+  "streams": [
+    {
+      "infoHash": "c9e15763f722f23e98a29decdfae341b98d53056",
+      "name": "P2P 1080p",
+      "description": "Blender Foundation",
+      "behaviorHints": {
+        "filename": "Cosmos Laundromat.mp4"
+      },
+      "subtitles": [
+        {
+          "id": "spa",
+          "lang": "spa",
+          "url": "https://webtorrent.io/torrents/Cosmos%20Laundromat/Cosmos%20Laundromat.es.srt"
+        },
+        {
+          "id": "eng",
+          "lang": "eng",
+          "url": "https://webtorrent.io/torrents/Cosmos%20Laundromat/Cosmos%20Laundromat.en.srt"
+        }
+      ]
+    }
+  ]
+}

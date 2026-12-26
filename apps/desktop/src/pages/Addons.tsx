@@ -1,6 +1,7 @@
 import { type Addon, configureUrl, errorMessage, logoUrl } from "@orbit/addons";
 import { type FormEvent, useState } from "react";
 import { Icon } from "../components/Icon";
+import { P2pPanel } from "../components/P2pPanel";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { addonClient } from "../lib/backend";
 import { SAMPLE_ADDON_URL } from "../lib/sampleAddon";
@@ -150,6 +151,7 @@ export function Addons({ installed, art }: { installed: InstalledAddons; art: Ar
           , con cine de dominio público y películas abiertas.
         </p>
       )}
+      <P2pPanel art={art} />
       <p className="hint muted">
         Los Add-ons los hace la comunidad, no Orbit. Instala solo los de gente en la que confíes.
       </p>
@@ -201,7 +203,9 @@ function Candidate(props: {
       <p className="muted">Trae: {provides(props.addon)}</p>
       {hints?.adult && <p className="warning">Incluye contenido para adultos.</p>}
       {hints?.p2p && (
-        <p className="warning">Usa torrents, y Orbit no los reproduce.</p>
+        <p className="warning">
+          Usa torrents. Orbit solo reproduce los que tienen autor y licencia comprobados.
+        </p>
       )}
       {hints?.configurationRequired ? (
         <p className="warning">

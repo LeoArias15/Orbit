@@ -22,6 +22,15 @@ No se usa nada de `stremio-web`, que es GPL-2.0, ni la parte de Stremio que repr
 | [Lucide](https://github.com/lucide-icons/lucide) | Iconos | ISC |
 | Outfit y Figtree | Letra | SIL OFL 1.1 |
 
+## P2P
+
+| Pieza | Para qué | Licencia |
+| --- | --- | --- |
+| [librqbit](https://github.com/ikatson/rqbit) | Descarga por BitTorrent | Apache 2.0 |
+| [rust-landlock](https://github.com/landlock-lsm/rust-landlock) | Aísla el proceso | MIT o Apache 2.0 |
+
+Las películas del catálogo y sus autores están en [P2P.md](P2P.md).
+
 ## Reproducción
 
 El video lo reproduce [libmpv](https://mpv.io), que es GPL o LGPL según cómo se compile.
