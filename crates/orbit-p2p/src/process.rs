@@ -9,11 +9,13 @@ use std::fs;
 use std::io::{self, BufRead, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::thread;
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command};
+use tokio::sync::oneshot;
 
 use crate::catalogue::Catalogue;
 use crate::engine::{Engine, Network};
@@ -133,13 +135,36 @@ pub fn run_process() -> anyhow::Result<()> {
         .worker_threads(2)
         .enable_all()
         .build()?;
-    let started = runtime.block_on(Engine::start(
+    // Vigila la entrada desde ya: Orbit puede cerrarse mientras se busca a alguien.
+    let (closing, closed) = oneshot::channel();
+    thread::spawn(move || {
+        let _ = io::stdin().lock().read_to_end(&mut Vec::new());
+        let _ = closing.send(());
+    });
+    runtime.block_on(async {
+        tokio::select! {
+            result = attend(&request) => result,
+            _ = closed => Ok(()),
+        }
+    })?;
+    runtime.shutdown_background();
+    // La carpeta en sí la borra la aplicación: aquí solo se puede vaciar.
+    for entry in fs::read_dir(&request.folder)?.flatten() {
+        clean(&entry.path());
+    }
+    Ok(())
+}
+
+/// Responde y, si hay película, la mantiene abierta.
+async fn attend(request: &Request) -> anyhow::Result<()> {
+    let started = Engine::start(
         &Catalogue::load(),
         &request.info_hash,
         &request.folder,
         request.limits,
         Network::Public,
-    ));
+    )
+    .await;
     let answer: Answer = match &started {
         Ok(engine) => Ok(engine.url.clone()),
         Err(error) => {
@@ -147,17 +172,11 @@ pub fn run_process() -> anyhow::Result<()> {
             Err(error.to_string())
         }
     };
-    let mut output = io::stdout().lock();
+    let mut output = io::stdout();
     writeln!(output, "{}", serde_json::to_string(&answer)?)?;
     output.flush()?;
     if started.is_ok() {
-        io::stdin().lock().read_to_end(&mut Vec::new())?;
-    }
-    drop(started);
-    runtime.shutdown_background();
-    // La carpeta en sí la borra la aplicación: aquí solo se puede vaciar.
-    for entry in fs::read_dir(&request.folder)?.flatten() {
-        clean(&entry.path());
+        std::future::pending::<()>().await;
     }
     Ok(())
 }

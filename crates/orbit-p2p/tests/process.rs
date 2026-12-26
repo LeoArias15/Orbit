@@ -1,8 +1,12 @@
 //! El módulo en su propio proceso, como lo usa Orbit.
 
+use std::io::Write;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
-use orbit_p2p::{Catalogue, Limits, Playback};
+use orbit_p2p::{Catalogue, Limits, Playback, PROCESS_ARG};
 
 const LIMITS: Limits = Limits {
     upload_bytes_per_second: 100_000,
@@ -53,4 +57,32 @@ async fn refuses_what_does_not_fit() {
     };
     let message = refusal(&work.info_hash, limits).await;
     assert!(message.contains("límite de espacio"), "{message}");
+}
+
+/// Si Orbit se cae mientras se busca a alguien, el módulo no queda suelto.
+#[test]
+fn ends_when_orbit_disappears() {
+    let folder = tempfile::tempdir().unwrap();
+    let catalogue = Catalogue::load();
+    let work = catalogue.works().next().unwrap();
+    let mut module = Command::new(program())
+        .arg(PROCESS_ARG)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let request = serde_json::json!({
+        "info_hash": work.info_hash,
+        "folder": folder.path(),
+        "limits": LIMITS,
+    });
+    let mut input = module.stdin.take().unwrap();
+    writeln!(input, "{request}").unwrap();
+    drop(input);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while module.try_wait().unwrap().is_none() {
+        assert!(Instant::now() < deadline, "sigue en marcha");
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 0);
 }
