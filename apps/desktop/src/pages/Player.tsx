@@ -1,4 +1,12 @@
-import { type Addon, type Subtitle, errorMessage, subtitleUrl } from "@orbit/addons";
+import {
+  type Addon,
+  type Subtitle,
+  baseLanguage,
+  errorMessage,
+  subtitleUrl,
+  trackLanguages,
+} from "@orbit/addons";
+import { recordProgress } from "@orbit/library";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import type { Playback } from "../App";
 import { Icon } from "../components/Icon";
@@ -11,10 +19,12 @@ import {
   toggleFullscreen,
 } from "../lib/backend";
 import { clock, languageName } from "../lib/format";
+import type { LibraryStore } from "../lib/useLibrary";
 
 const HIDE_CONTROLS_AFTER = 3000;
 const SEEK_STEP = 10;
 const VOLUME_STEP = 5;
+const SAVE_EVERY = 10_000;
 
 const loadingState: PlayerState = {
   status: "loading",
@@ -33,9 +43,14 @@ function trackName(track: Track): string {
   return language || track.title || `Pista ${track.id}`;
 }
 
-export function Player(props: { playback: Playback; addons: Addon[]; back: () => void }) {
-  const { playback, addons, back } = props;
-  const [state, setState] = useState(loadingState);
+export function Player(props: {
+  playback: Playback;
+  addons: Addon[];
+  change: LibraryStore["change"];
+  back: () => void;
+}) {
+  const { playback, addons, change, back } = props;
+  const [state, setState] = useState({ ...loadingState, position: playback.start });
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [menu, setMenu] = useState<"audio" | "subtitles">();
@@ -51,22 +66,48 @@ export function Player(props: { playback: Playback; addons: Addon[]; back: () =>
 
   useEffect(() => {
     let open = true;
+    /** Lo último que se reprodujo de verdad. Los directos no tienen avance. */
+    let watched: { position: number; duration: number } | undefined;
+    const saveProgress = () => {
+      if (!watched) return;
+      const { videoId, episode, title } = playback;
+      const progress = { videoId, episode, ...watched };
+      watched = undefined;
+      change((library) => recordProgress(library, title, progress, new Date()));
+    };
+    const saving = window.setInterval(saveProgress, SAVE_EVERY);
     const listening = player.onEvent((event) => {
       if (!open) return;
-      if (event.type === "state") setState(event.state);
-      else if (event.type === "failed") setFailure(event.message);
+      if (event.type === "state") {
+        const { status, position, duration, paused } = event.state;
+        setState(event.state);
+        if (status === "ready" && duration) {
+          watched = { position, duration };
+          if (paused) saveProgress();
+        }
+      } else if (event.type === "failed") setFailure(event.message);
       else back();
     });
     listening
-      .then(() => (open ? player.load(playback.source) : undefined))
+      .then(() => {
+        if (!open) return undefined;
+        const { source, start, language } = playback;
+        return player.load(source, start, trackLanguages(language));
+      })
       .catch((error) => setFailure(errorMessage(error)));
     return () => {
       open = false;
+      window.clearInterval(saving);
+      saveProgress();
       void listening.then((stopListening) => stopListening());
       void player.stop();
       void exitFullscreen();
     };
   }, []);
+
+  useAutoSubtitle(state, playback, subtitles, (it) =>
+    run(player.addSubtitle(it.url, it.title, it.language)),
+  );
 
   const seekTo = (seconds: number) => {
     const limit = state.duration ?? Infinity;
@@ -163,7 +204,7 @@ export function Player(props: { playback: Playback; addons: Addon[]; back: () =>
         <button type="button" className="icon" aria-label="Volver" onClick={back}>
           <Icon name="back" size={28} />
         </button>
-        <h1>{playback.title}</h1>
+        <h1>{[playback.title.name, playback.episode].filter(Boolean).join(" · ")}</h1>
       </header>
       {notice && (
         <p className="notice" role="alert">
@@ -368,12 +409,40 @@ interface OfferedSubtitle {
   language: string;
 }
 
+/**
+ * Si el audio no está en el idioma preferido y el video no trae subtítulos que
+ * sí, pone una vez los primeros que ofrezca la fuente o un Add-on.
+ */
+function useAutoSubtitle(
+  { status, tracks }: PlayerState,
+  playback: Playback,
+  offered: OfferedSubtitle[],
+  add: (subtitle: OfferedSubtitle) => void,
+) {
+  const settled = useRef(playback.spoken);
+  useEffect(() => {
+    if (settled.current || status !== "ready") return;
+    const selected = tracks.filter((track) => track.selected);
+    const covered = selected.some(
+      ({ kind, language }) =>
+        kind === "subtitle" ||
+        (kind === "audio" && language && baseLanguage(language) === playback.language),
+    );
+    const subtitle = offered.find((it) => baseLanguage(it.language) === playback.language);
+    if (covered) settled.current = true;
+    else if (subtitle) {
+      settled.current = true;
+      add(subtitle);
+    }
+  }, [status, tracks, offered]);
+}
+
 /** Subtítulos de la fuente y de los Add-ons, con un nombre distinto cada uno. */
 function useAddonSubtitles(playback: Playback, addons: Addon[]): OfferedSubtitle[] {
   const [found, setFound] = useState<Subtitle[]>(playback.subtitles);
   useEffect(() => {
     let current = true;
-    void addonClient.subtitles(addons, playback.type, playback.videoId).then(({ results }) => {
+    void addonClient.subtitles(addons, playback.title.type, playback.videoId).then(({ results }) => {
       if (current) setFound([...playback.subtitles, ...results.flatMap(({ items }) => items)]);
     });
     return () => {

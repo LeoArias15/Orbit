@@ -3,6 +3,7 @@ import {
   type Addon,
   AddonClient,
   browsableCatalogs,
+  searchableCatalogs,
   manifestSchema,
   metaSchema,
   normalizeAddonUrl,
@@ -224,5 +225,36 @@ describe("fichas y fuentes", () => {
     );
     expect(url("https://s.org/a.srt")).toBe("https://s.org/a.srt");
     expect(url("http://127.0.0.1:11470/abc/3")).toBeUndefined();
+  });
+});
+
+describe("búsqueda", () => {
+  const catalogs = [
+    { type: "movie", id: "top", extra: [{ name: "search" }, { name: "skip" }] },
+    { type: "movie", id: "solo", extra: [{ name: "search", isRequired: true }] },
+    { type: "movie", id: "sin" },
+    {
+      type: "movie",
+      id: "imposible",
+      extra: [{ name: "search" }, { name: "clave", isRequired: true }],
+    },
+    { type: "series", id: "viejo", extraSupported: ["search"] },
+  ];
+
+  it("distingue los catálogos en los que se puede buscar", () => {
+    const ids = searchableCatalogs(manifest({ catalogs })).map(({ id }) => id);
+    expect(ids).toEqual(["top", "solo", "viejo"]);
+  });
+
+  it("pide lo que se escribió, con espacios y barras", async () => {
+    const it = addon("a.org", { catalogs });
+    const { client, asked } = fakeClient({
+      "https://a.org/catalog/movie/solo/search=yo%2Ft%C3%BA%20%26%20m%C3%A1s.json": {
+        metas: [{ id: "tt1", type: "movie", name: "Una" }],
+      },
+    });
+    const found = await client.search(it, it.manifest.catalogs[1]!, "yo/tú & más");
+    expect(found.map(({ name }) => name)).toEqual(["Una"]);
+    expect(asked).toHaveLength(1);
   });
 });

@@ -94,6 +94,8 @@ export const streamSchema = z.object({
   subtitles: listOf(subtitleSchema).optional().catch(undefined),
   behaviorHints: z
     .object({
+      filename: text,
+      videoSize: z.number().positive().optional().catch(undefined),
       proxyHeaders: z
         .object({
           request: z.record(z.string(), z.string()).optional().catch(undefined),

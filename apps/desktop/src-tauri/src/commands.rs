@@ -19,10 +19,14 @@ pub fn player_load(
     player: PlayerState<'_>,
     url: String,
     headers: HashMap<String, String>,
+    start: f64,
+    languages: Vec<String>,
 ) -> CommandResult {
     reply(player.load(&Source {
         url,
         headers: headers.into_iter().collect(),
+        start,
+        languages,
     }))
 }
 

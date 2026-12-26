@@ -70,16 +70,17 @@ function supportsExtra(catalog: Catalog, name: string): boolean {
 }
 
 /**
- * Parámetros mínimos para pedir un catálogo, o `undefined` si no se puede
- * recorrer, como los que solo sirven para buscar.
+ * Parámetros mínimos para pedir un catálogo además de los ya dados, o
+ * `undefined` si falta alguno que no se puede adivinar, como la búsqueda.
  */
-function requiredArgs(catalog: Catalog): ExtraArgs | undefined {
+function requiredArgs(catalog: Catalog, given: ExtraArgs = {}): ExtraArgs | undefined {
   const required = new Set([
     ...(catalog.extra ?? []).filter((extra) => extra.isRequired).map((extra) => extra.name),
     ...(catalog.extraRequired ?? []),
   ]);
-  const args: ExtraArgs = {};
+  const args = { ...given };
   for (const name of required) {
+    if (name in args) continue;
     const option = catalog.extra?.find((extra) => extra.name === name)?.options?.[0];
     if (option === undefined) return undefined;
     args[name] = option;
@@ -89,6 +90,13 @@ function requiredArgs(catalog: Catalog): ExtraArgs | undefined {
 
 export function browsableCatalogs(manifest: Manifest): Catalog[] {
   return manifest.catalogs.filter((catalog) => requiredArgs(catalog) !== undefined);
+}
+
+export function searchableCatalogs(manifest: Manifest): Catalog[] {
+  return manifest.catalogs.filter(
+    (catalog) =>
+      supportsExtra(catalog, "search") && requiredArgs(catalog, { search: "" }) !== undefined,
+  );
 }
 
 export class AddonClient {
@@ -115,6 +123,13 @@ export class AddonClient {
       items: metas,
       hasMore: supportsExtra(catalog, "skip") && metas.length >= PAGE_SIZE,
     };
+  }
+
+  async search(addon: Addon, catalog: Catalog, query: string): Promise<MetaPreview[]> {
+    const args = requiredArgs(catalog, { search: query });
+    if (!args) throw new AddonResponseError("Este catálogo no permite buscar.");
+    const url = resourceUrl(addon.manifestUrl, "catalog", catalog.type, catalog.id, args);
+    return (await this.request(url, catalogResponseSchema)).metas;
   }
 
   /** Ficha del primer Add-on, por orden de instalación, que la tenga. */

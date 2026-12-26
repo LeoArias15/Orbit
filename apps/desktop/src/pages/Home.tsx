@@ -1,18 +1,30 @@
 import { type Addon, type Catalog, browsableCatalogs } from "@orbit/addons";
+import { type Entry, type Library, startedEntries } from "@orbit/library";
 import type { Open } from "../App";
+import { Icon } from "../components/Icon";
+import { Orb } from "../components/Orb";
 import { TitleCard } from "../components/Poster";
 import { addonClient } from "../lib/backend";
-import { typeName } from "../lib/format";
+import { clock, remaining, typeName } from "../lib/format";
+import { savedTitleView } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
 
 /** Títulos por fila. El resto está en «Ver todo». */
 const ROW_SIZE = 14;
+/** Títulos a medias, además del principal. */
+const STARTED_SIZE = 6;
 
-export function Home(props: { addons: Addon[]; open: Open; goToAddons: () => void }) {
+export function Home(props: {
+  addons: Addon[];
+  library: Library;
+  open: Open;
+  goToAddons: () => void;
+}) {
+  const [latest, ...others] = startedEntries(props.library);
   const rows = props.addons.flatMap((addon) =>
     browsableCatalogs(addon.manifest).map((catalog) => ({ addon, catalog })),
   );
-  if (rows.length === 0) {
+  if (rows.length === 0 && !latest) {
     return (
       <div className="empty">
         <h1>Aún no hay nada que ver</h1>
@@ -29,7 +41,19 @@ export function Home(props: { addons: Addon[]; open: Open; goToAddons: () => voi
   }
   return (
     <>
-      <h1>Inicio</h1>
+      {latest ? <Latest entry={latest} {...props} /> : <h1>Inicio</h1>}
+      {others.length > 0 && (
+        <section className="block">
+          <header className="block-header">
+            <h2>Seguir viendo</h2>
+          </header>
+          <div className="started">
+            {others.slice(0, STARTED_SIZE).map((entry) => (
+              <Started key={`${entry.title.type} ${entry.title.id}`} entry={entry} {...props} />
+            ))}
+          </div>
+        </section>
+      )}
       {rows.map(({ addon, catalog }) => (
         <CatalogRow
           key={`${addon.manifestUrl} ${catalog.type} ${catalog.id}`}
@@ -39,6 +63,70 @@ export function Home(props: { addons: Addon[]; open: Open; goToAddons: () => voi
         />
       ))}
     </>
+  );
+}
+
+interface StartedProps {
+  entry: Entry;
+  addons: Addon[];
+  open: Open;
+}
+
+/** Lo último que se dejó a medias. */
+function Latest({ entry, addons, open }: StartedProps) {
+  const { title } = entry;
+  const viewing = entry.viewings[0]!;
+  const view = savedTitleView(title, addons);
+  const facts = [title.releaseInfo, title.genres?.slice(0, 2).join(", "), title.runtime];
+  return (
+    <section className="latest" aria-label="Continuar viendo">
+      <div>
+        <p className="muted">Te quedaste a la mitad</p>
+        <h1>{title.name}</h1>
+        <p className="muted">{viewing.episode ?? facts.filter(Boolean).join(" · ")}</p>
+        <div className="actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => open({ ...view, autoplay: true })}
+          >
+            <Icon name="play" size={20} />
+            Continuar en {clock(viewing.position)}
+          </button>
+          <button type="button" className="secondary" onClick={() => open(view)}>
+            Ver ficha
+          </button>
+        </div>
+      </div>
+      <Orb
+        image={title.background ?? title.poster}
+        progress={viewing.position / viewing.duration}
+        size={280}
+      />
+    </section>
+  );
+}
+
+function Started({ entry, addons, open }: StartedProps) {
+  const { title } = entry;
+  const viewing = entry.viewings[0]!;
+  return (
+    <button
+      type="button"
+      onClick={() => open({ ...savedTitleView(title, addons), autoplay: true })}
+    >
+      <Orb
+        image={title.poster ?? title.background}
+        progress={viewing.position / viewing.duration}
+        size={84}
+      />
+      <span>
+        <strong>{title.name}</strong>
+        <span className="muted small">
+          {[viewing.episode, remaining(viewing)].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+    </button>
   );
 }
 

@@ -21,6 +21,10 @@ pub struct Source {
     pub url: String,
     /// Cabeceras HTTP que la fuente exige.
     pub headers: Vec<(String, String)>,
+    /// Segundo en el que empieza.
+    pub start: f64,
+    /// Códigos de idioma preferidos para el audio y los subtítulos.
+    pub languages: Vec<String>,
 }
 
 struct Shared {
@@ -63,6 +67,8 @@ impl Player {
             ("idle", "yes"),
             // No buscar archivos sueltos junto al video.
             ("sub-auto", "no"),
+            // Con el audio en el idioma preferido no hacen falta.
+            ("subs-with-matching-audio", "no"),
             ("audio-file-auto", "no"),
             ("cache", "yes"),
             ("demuxer-max-bytes", "150MiB"),
@@ -129,11 +135,17 @@ impl Player {
         // Una elección hecha para otro video no vale para este.
         handle.set_property("aid", "auto")?;
         handle.set_property("sid", "auto")?;
+        let languages = source.languages.join(",");
+        handle.set_property("alang", &languages)?;
+        handle.set_property("slang", &languages)?;
+        let start = source.start.max(0.0);
+        handle.set_property("start", &format!("{start:.3}"))?;
         handle.set_property("pause", "no")?;
 
         self.shared.update(|state| {
             *state = PlayerState {
                 status: Status::Loading,
+                position: start,
                 volume: state.volume,
                 muted: state.muted,
                 ..PlayerState::default()
