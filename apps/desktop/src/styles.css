@@ -278,6 +278,12 @@ button:disabled {
   font-weight: 600;
   line-height: 1.25;
 }
+.card [data-availability] {
+  display: block;
+}
+.card [data-availability="ready"] {
+  color: var(--accent);
+}
 .poster {
   display: block;
   width: 100%;
@@ -456,6 +462,20 @@ button:disabled {
   justify-self: start;
   padding: 6px 0;
 }
+.sources .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.sources summary {
+  width: fit-content;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.sources details ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
 .source-name {
   display: flex;
   flex-wrap: wrap;
@@ -625,6 +645,14 @@ input[type="checkbox"] {
 .chips button[aria-pressed="true"] {
   background: var(--text);
   color: var(--background);
+}
+.only-ready {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-top: 18px;
+  cursor: pointer;
 }
 .results {
   margin-top: 18px;

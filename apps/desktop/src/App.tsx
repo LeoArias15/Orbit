@@ -21,11 +21,18 @@ export interface Playback {
   /** Segundo desde el que empieza. */
   start: number;
   language: string;
-  /** La fuente ya anuncia audio en ese idioma. */
-  spoken: boolean;
+  /** La elegida y sus repuestos, por si falla. */
+  options: PlaybackOption[];
+  /** Avisa de una fuente que no se pudo reproducir. */
+  reject: (source: PlayableSource) => void;
+}
+
+export interface PlaybackOption {
   source: PlayableSource;
   /** Subtítulos que vienen con la propia fuente. */
   subtitles: Subtitle[];
+  /** Ya anuncia audio en el idioma preferido. */
+  spoken: boolean;
 }
 
 export type View =
