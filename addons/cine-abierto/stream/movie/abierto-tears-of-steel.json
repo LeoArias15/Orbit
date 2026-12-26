@@ -1,0 +1,21 @@
+{
+  "streams": [
+    {
+      "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov",
+      "name": "720p",
+      "description": "Blender",
+      "subtitles": [
+        {
+          "id": "spa",
+          "lang": "spa",
+          "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-es.srt"
+        },
+        {
+          "id": "eng",
+          "lang": "eng",
+          "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt"
+        }
+      ]
+    }
+  ]
+}

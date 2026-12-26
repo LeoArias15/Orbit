@@ -1,0 +1,22 @@
+[package]
+name = "orbit"
+description = "Orbit: todo tu entretenimiento en un solo lugar"
+version.workspace = true
+edition.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+gdkwayland-sys = "0.19"
+gdkx11-sys = "0.19"
+gtk = "0.19"
+libloading = "0.8"
+log = "0.4"
+env_logger = "0.11"
+orbit-player = { path = "../../../crates/orbit-player" }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2", "gzip", "brotli", "charset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", features = [] }
+tauri-plugin-store = "2.5"

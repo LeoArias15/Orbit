@@ -1,0 +1,200 @@
+import type { z } from "zod";
+import {
+  type Catalog,
+  type Manifest,
+  type Meta,
+  type MetaPreview,
+  type Stream,
+  type Subtitle,
+  type Video,
+  catalogResponseSchema,
+  manifestSchema,
+  metaResponseSchema,
+  streamsResponseSchema,
+  subtitlesResponseSchema,
+} from "./schemas";
+import { type ExtraArgs, normalizeAddonUrl, resourceUrl } from "./urls";
+
+/** Descarga un JSON. Lo aporta cada aplicación. */
+export type FetchJson = (url: string) => Promise<unknown>;
+
+export interface Addon {
+  manifestUrl: string;
+  manifest: Manifest;
+}
+
+export interface AddonFailure {
+  addon: Addon;
+  message: string;
+}
+
+/** Lo que respondieron varios Add-ons: uno caído no tapa a los demás. */
+export interface Gathered<T> {
+  results: { addon: Addon; items: T[] }[];
+  failures: AddonFailure[];
+}
+
+/** Tamaño de página del formato de Stremio. */
+export const PAGE_SIZE = 100;
+
+export class AddonResponseError extends Error {}
+
+export function errorMessage(error: unknown): string {
+  if (typeof error === "string") return error;
+  return error instanceof Error ? error.message : "Error desconocido";
+}
+
+/** ¿Hay que preguntar a este Add-on por este contenido? */
+export function supports(
+  manifest: Manifest,
+  resource: string,
+  type: string,
+  id: string,
+): boolean {
+  return manifest.resources.some((entry) => {
+    if (entry.name !== resource) return false;
+    const types = entry.types ?? manifest.types;
+    const prefixes = entry.inherits ? manifest.idPrefixes : entry.idPrefixes;
+    return (
+      types.includes(type) &&
+      (!prefixes?.length || prefixes.some((prefix) => id.startsWith(prefix)))
+    );
+  });
+}
+
+function supportsExtra(catalog: Catalog, name: string): boolean {
+  return Boolean(
+    catalog.extra?.some((extra) => extra.name === name) ||
+      catalog.extraSupported?.includes(name),
+  );
+}
+
+/**
+ * Parámetros mínimos para pedir un catálogo, o `undefined` si no se puede
+ * recorrer, como los que solo sirven para buscar.
+ */
+function requiredArgs(catalog: Catalog): ExtraArgs | undefined {
+  const required = new Set([
+    ...(catalog.extra ?? []).filter((extra) => extra.isRequired).map((extra) => extra.name),
+    ...(catalog.extraRequired ?? []),
+  ]);
+  const args: ExtraArgs = {};
+  for (const name of required) {
+    const option = catalog.extra?.find((extra) => extra.name === name)?.options?.[0];
+    if (option === undefined) return undefined;
+    args[name] = option;
+  }
+  return args;
+}
+
+export function browsableCatalogs(manifest: Manifest): Catalog[] {
+  return manifest.catalogs.filter((catalog) => requiredArgs(catalog) !== undefined);
+}
+
+export class AddonClient {
+  constructor(private readonly fetchJson: FetchJson) {}
+
+  /** Lee el manifiesto de un enlace, sin instalar nada. */
+  async inspect(input: string): Promise<Addon> {
+    const manifestUrl = normalizeAddonUrl(input);
+    const manifest = await this.request(manifestUrl, manifestSchema);
+    return { manifestUrl, manifest };
+  }
+
+  async catalog(
+    addon: Addon,
+    catalog: Catalog,
+    skip = 0,
+  ): Promise<{ items: MetaPreview[]; hasMore: boolean }> {
+    const args = requiredArgs(catalog);
+    if (!args) throw new AddonResponseError("Este catálogo solo sirve para buscar.");
+    if (skip > 0) args.skip = skip;
+    const url = resourceUrl(addon.manifestUrl, "catalog", catalog.type, catalog.id, args);
+    const { metas } = await this.request(url, catalogResponseSchema);
+    return {
+      items: metas,
+      hasMore: supportsExtra(catalog, "skip") && metas.length >= PAGE_SIZE,
+    };
+  }
+
+  /** Ficha del primer Add-on, por orden de instalación, que la tenga. */
+  async meta(addons: Addon[], type: string, id: string): Promise<Meta | undefined> {
+    for (const addon of addons.filter((it) => supports(it.manifest, "meta", type, id))) {
+      try {
+        const url = resourceUrl(addon.manifestUrl, "meta", type, id);
+        return (await this.request(url, metaResponseSchema)).meta;
+      } catch {
+        // Otro Add-on puede tenerla.
+      }
+    }
+    return undefined;
+  }
+
+  streams(addons: Addon[], type: string, videoId: string): Promise<Gathered<Stream>> {
+    return this.gather(
+      addons,
+      "stream",
+      type,
+      videoId,
+      async (url) => (await this.request(url, streamsResponseSchema)).streams,
+    );
+  }
+
+  subtitles(addons: Addon[], type: string, videoId: string): Promise<Gathered<Subtitle>> {
+    return this.gather(
+      addons,
+      "subtitles",
+      type,
+      videoId,
+      async (url) => (await this.request(url, subtitlesResponseSchema)).subtitles,
+    );
+  }
+
+  private async gather<T>(
+    addons: Addon[],
+    resource: string,
+    type: string,
+    id: string,
+    load: (url: string) => Promise<T[]>,
+  ): Promise<Gathered<T>> {
+    const gathered: Gathered<T> = { results: [], failures: [] };
+    const asked = addons.filter((addon) => supports(addon.manifest, resource, type, id));
+    const answers = await Promise.allSettled(
+      asked.map((addon) => load(resourceUrl(addon.manifestUrl, resource, type, id))),
+    );
+    answers.forEach((answer, index) => {
+      const addon = asked[index]!;
+      if (answer.status === "fulfilled") {
+        gathered.results.push({ addon, items: answer.value });
+      } else {
+        gathered.failures.push({ addon, message: errorMessage(answer.reason) });
+      }
+    });
+    return gathered;
+  }
+
+  private async request<T extends z.ZodType>(url: string, schema: T): Promise<z.output<T>> {
+    const result = schema.safeParse(await this.fetchJson(url));
+    if (!result.success) {
+      throw new AddonResponseError("La respuesta no tiene el formato de un Add-on de Stremio.");
+    }
+    return result.data;
+  }
+}
+
+/** Una película no trae lista de videos: su único video es ella misma. */
+export function videosOf(meta: Meta): Video[] {
+  if (meta.videos.length > 0) return meta.videos;
+  return [
+    {
+      id: meta.id,
+      title: meta.name,
+      released: undefined,
+      season: undefined,
+      episode: undefined,
+      overview: undefined,
+      thumbnail: undefined,
+      streams: undefined,
+    },
+  ];
+}
