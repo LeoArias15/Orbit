@@ -2,14 +2,16 @@
 
 **Everything connected.** Un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
 
-Está en la fase 2. Ya instala Add-ons con formato de Stremio, busca en todos a la vez, elige la fuente que más le conviene a tu computadora y la reproduce si es de enlace directo. También recuerda por dónde ibas, tus calificaciones y tus listas. El plan completo está en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
+Está en la fase 2. Ya instala Add-ons con formato de Stremio, busca en todos a la vez, elige la fuente que más le conviene a tu computadora y la reproduce si es de enlace directo. También recuerda por dónde ibas, tus calificaciones y tus listas. Antes de ofrecer una fuente comprueba que abra, y si falla sigue con otra.
+
+Qué funciona hoy y qué no está en [docs/ESTADO.md](docs/ESTADO.md); el plan completo, en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
 
 Por ahora funciona solo en Ubuntu.
 
 ## Instalar
 
 ```bash
-sudo apt install ./Orbit_0.2.0_amd64.deb
+sudo apt install ./Orbit_0.3.0_amd64.deb
 ```
 
 Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».

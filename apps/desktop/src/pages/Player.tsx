@@ -8,7 +8,7 @@ import {
 } from "@orbit/addons";
 import { recordProgress } from "@orbit/library";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
-import type { Playback } from "../App";
+import type { Playback, PlaybackOption } from "../App";
 import { Icon } from "../components/Icon";
 import {
   type PlayerState,
@@ -51,12 +51,13 @@ export function Player(props: {
 }) {
   const { playback, addons, change, back } = props;
   const [state, setState] = useState({ ...loadingState, position: playback.start });
+  const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [menu, setMenu] = useState<"audio" | "subtitles">();
   const [target, setTarget] = useState<number>();
   const controlsVisible = useControlsVisible(state.paused || menu !== undefined);
-  const subtitles = useAddonSubtitles(playback, addons);
+  const subtitles = useAddonSubtitles(playback, playback.options[attempt]!, addons);
 
   /** Ejecuta una orden y muestra el error si falla. */
   const run = (action: Promise<unknown>) => {
@@ -68,12 +69,35 @@ export function Player(props: {
     let open = true;
     /** Lo último que se reprodujo de verdad. Los directos no tienen avance. */
     let watched: { position: number; duration: number } | undefined;
+    let current = 0;
+    /** Donde seguiría otra fuente si esta falla. */
+    let reached = playback.start;
+    let retrying = false;
     const saveProgress = () => {
       if (!watched) return;
       const { videoId, episode, title } = playback;
       const progress = { videoId, episode, ...watched };
       watched = undefined;
       change((library) => recordProgress(library, title, progress, new Date()));
+    };
+    const load = () => {
+      const { source } = playback.options[current]!;
+      return player.load(source, reached, trackLanguages(playback.language));
+    };
+    const tryNext = (message: string) => {
+      if (!open) return;
+      saveProgress();
+      playback.reject(playback.options[current]!.source);
+      if (current + 1 >= playback.options.length) {
+        setFailure(message);
+        return;
+      }
+      current += 1;
+      retrying = true;
+      setAttempt(current);
+      setState((state) => ({ ...state, status: "loading", position: reached, tracks: [] }));
+      setNotice("Esa fuente falló. Probando otra…");
+      load().catch((error) => tryNext(errorMessage(error)));
     };
     const saving = window.setInterval(saveProgress, SAVE_EVERY);
     const listening = player.onEvent((event) => {
@@ -83,18 +107,19 @@ export function Player(props: {
         setState(event.state);
         if (status === "ready" && duration) {
           watched = { position, duration };
+          reached = position;
           if (paused) saveProgress();
         }
-      } else if (event.type === "failed") setFailure(event.message);
+        if (status === "ready" && retrying) {
+          retrying = false;
+          setNotice(undefined);
+        }
+      } else if (event.type === "failed") tryNext(event.message);
       else back();
     });
     listening
-      .then(() => {
-        if (!open) return undefined;
-        const { source, start, language } = playback;
-        return player.load(source, start, trackLanguages(language));
-      })
-      .catch((error) => setFailure(errorMessage(error)));
+      .then(() => (open ? load() : undefined))
+      .catch((error) => tryNext(errorMessage(error)));
     return () => {
       open = false;
       window.clearInterval(saving);
@@ -105,7 +130,7 @@ export function Player(props: {
     };
   }, []);
 
-  useAutoSubtitle(state, playback, subtitles, (it) =>
+  useAutoSubtitle(state, playback, attempt, subtitles, (it) =>
     run(player.addSubtitle(it.url, it.title, it.language)),
   );
 
@@ -155,11 +180,13 @@ export function Player(props: {
       <div className="empty opaque">
         <h1>No se pudo reproducir</h1>
         <p className="muted">
-          La fuente no responde o su formato no es compatible. Prueba con otra.
+          {playback.options.length > 1
+            ? `Orbit probó ${playback.options.length} fuentes y ninguna funcionó.`
+            : "La fuente no responde o su formato no es compatible."}
         </p>
         <p className="muted small address">{failure}</p>
         <button type="button" className="primary" onClick={back}>
-          Elegir otra fuente
+          Volver a la ficha
         </button>
       </div>
     );
@@ -416,12 +443,15 @@ interface OfferedSubtitle {
 function useAutoSubtitle(
   { status, tracks }: PlayerState,
   playback: Playback,
+  attempt: number,
   offered: OfferedSubtitle[],
   add: (subtitle: OfferedSubtitle) => void,
 ) {
-  const settled = useRef(playback.spoken);
+  /** Último intento ya resuelto: cada fuente trae sus propias pistas. */
+  const settled = useRef<number>(undefined);
   useEffect(() => {
-    if (settled.current || status !== "ready") return;
+    if (playback.options[attempt]!.spoken) return;
+    if (settled.current === attempt || status !== "ready") return;
     const selected = tracks.filter((track) => track.selected);
     const covered = selected.some(
       ({ kind, language }) =>
@@ -429,21 +459,25 @@ function useAutoSubtitle(
         (kind === "audio" && language && baseLanguage(language) === playback.language),
     );
     const subtitle = offered.find((it) => baseLanguage(it.language) === playback.language);
-    if (covered) settled.current = true;
+    if (covered) settled.current = attempt;
     else if (subtitle) {
-      settled.current = true;
+      settled.current = attempt;
       add(subtitle);
     }
-  }, [status, tracks, offered]);
+  }, [status, tracks, offered, attempt]);
 }
 
 /** Subtítulos de la fuente y de los Add-ons, con un nombre distinto cada uno. */
-function useAddonSubtitles(playback: Playback, addons: Addon[]): OfferedSubtitle[] {
-  const [found, setFound] = useState<Subtitle[]>(playback.subtitles);
+function useAddonSubtitles(
+  playback: Playback,
+  option: PlaybackOption,
+  addons: Addon[],
+): OfferedSubtitle[] {
+  const [found, setFound] = useState<Subtitle[]>([]);
   useEffect(() => {
     let current = true;
     void addonClient.subtitles(addons, playback.title.type, playback.videoId).then(({ results }) => {
-      if (current) setFound([...playback.subtitles, ...results.flatMap(({ items }) => items)]);
+      if (current) setFound(results.flatMap(({ items }) => items));
     });
     return () => {
       current = false;
@@ -452,7 +486,7 @@ function useAddonSubtitles(playback: Playback, addons: Addon[]): OfferedSubtitle
 
   const repeated = new Map<string, number>();
   const known = new Set<string>();
-  return found.flatMap((subtitle) => {
+  return [...option.subtitles, ...found].flatMap((subtitle) => {
     const url = subtitleUrl(subtitle);
     if (!url || known.has(url)) return [];
     known.add(url);

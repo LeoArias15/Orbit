@@ -15,6 +15,13 @@ const unsupportedNames = {
   unknown: "con un formato desconocido",
 };
 
+const rejectedNames = {
+  unavailable: "que no responden",
+  denied: "que piden permiso para entrar",
+  protected: "con protección contra copia",
+  page: "que llevan a una página y no a un video",
+};
+
 /** Qué fuente eligió Orbit, por qué, y las demás para cambiarla a mano. */
 export function SourcePanel(props: {
   sources: Sources;
@@ -23,35 +30,33 @@ export function SourcePanel(props: {
   setLanguage: (language: string) => void;
 }) {
   const { sources, episode, language, setLanguage } = props;
-  const { status, ranked, selected, manual, select, unsupported, failures, device } = sources;
+  const { status, ranked, selected, manual, select, device, untested, busy } = sources;
   const [showAll, setShowAll] = useState(false);
 
-  const unsupportedList = [...unsupported]
-    .map(([kind, count]) => `${count} ${unsupportedNames[kind]}`)
-    .join(", ");
-  const errors = (
-    <>
-      {failures.map(({ addon, message }) => (
-        <p key={addon.manifestUrl} className="error small">
-          {addon.manifest.name}: {message}
-        </p>
-      ))}
-    </>
-  );
-
   if (status === "loading") {
-    return <p className="muted block">Buscando en tus Add-ons…</p>;
+    return <p className="muted block">Buscando fuentes y comprobando que abran…</p>;
   }
+  const more = untested > 0 && (
+    <button type="button" className="link" disabled={busy} onClick={sources.checkMore}>
+      {busy ? "Comprobando…" : `Comprobar más (quedan ${untested})`}
+    </button>
+  );
   if (!selected || !device) {
     return (
       <section className="panel sources">
-        <h2>{unsupportedList ? "No se puede ver en Orbit" : "Sin fuente todavía"}</h2>
+        <h2>No disponible en Orbit con tus Add-ons</h2>
         <p className="muted">
-          {unsupportedList
-            ? `Tus Add-ons solo tienen fuentes que Orbit no reproduce: ${unsupportedList}. Hace falta un Add-on que dé enlaces directos.`
-            : `Ninguno de tus Add-ons tiene un video para este ${episode ? "episodio" : "título"}.`}
+          {untested > 0
+            ? "Ninguna de las fuentes comprobadas abre."
+            : `Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este ${episode ? "episodio" : "título"}.`}
         </p>
-        {errors}
+        <div className="links">
+          {more}
+          <button type="button" className="link" disabled={busy} onClick={sources.retry}>
+            Volver a comprobar
+          </button>
+        </div>
+        <LeftOut sources={sources} />
       </section>
     );
   }
@@ -67,7 +72,7 @@ export function SourcePanel(props: {
         <div>
           <h2>{manual ? `Elegiste ${name}` : `Orbit eligió ${name}`}</h2>
           <p className="muted">
-            {[languageText(selected, language), selected.item.addonName]
+            {[languageText(selected, language), selected.item.addon.manifest.name]
               .filter(Boolean)
               .join(" · ")}
           </p>
@@ -130,11 +135,31 @@ export function SourcePanel(props: {
           )}
         </fieldset>
       )}
-      {unsupportedList && (
-        <p className="muted small">Hay otras fuentes que Orbit no reproduce: {unsupportedList}.</p>
-      )}
-      {errors}
+      {more}
+      <LeftOut sources={sources} />
     </section>
+  );
+}
+
+/** Lo que se dejó fuera y por qué. Cerrado: a la mayoría no le hace falta. */
+function LeftOut({ sources }: { sources: Sources }) {
+  const { unsupported, rejected, broken, failures } = sources;
+  const reasons = [
+    ...[...rejected].map(([reason, count]) => `${count} ${rejectedNames[reason]}`),
+    ...(broken > 0 ? [`${broken} que fallaron al reproducirlas`] : []),
+    ...[...unsupported].map(([kind, count]) => `${count} ${unsupportedNames[kind]}`),
+    ...failures.map(({ addon, message }) => `${addon.manifest.name} no respondió: ${message}`),
+  ];
+  if (reasons.length === 0) return null;
+  return (
+    <details className="muted small">
+      <summary>Fuentes que Orbit dejó fuera</summary>
+      <ul>
+        {reasons.map((reason) => (
+          <li key={reason}>{reason}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -162,7 +187,7 @@ function SourceOption(props: {
           {languageText(source, language)}
         </span>
         <span className="muted small">
-          {reasonText(source, language)} · {item.addonName}
+          {reasonText(source, language)} · {item.addon.manifest.name}
         </span>
         {details && (
           <span className="muted small one-line" title={details}>

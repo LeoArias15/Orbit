@@ -13,6 +13,7 @@ import {
   streamsResponseSchema,
   subtitlesResponseSchema,
 } from "./schemas";
+import { type TitleIdentity, imdbIdOf, isSameTitle } from "./sameTitle";
 import { type ExtraArgs, normalizeAddonUrl, resourceUrl } from "./urls";
 
 /** Descarga un JSON. Lo aporta cada aplicación. */
@@ -36,6 +37,9 @@ export interface Gathered<T> {
 
 /** Tamaño de página del formato de Stremio. */
 export const PAGE_SIZE = 100;
+
+/** Catálogos en los que se busca un mismo título, por Add-on. */
+const MATCH_CATALOGS = 3;
 
 export class AddonResponseError extends Error {}
 
@@ -153,6 +157,57 @@ export class AddonClient {
       videoId,
       async (url) => (await this.request(url, streamsResponseSchema)).streams,
     );
+  }
+
+  /**
+   * Fuentes de una película, también de los Add-ons que la conocen con otro
+   * identificador.
+   */
+  async movieStreams(addons: Addon[], title: TitleIdentity): Promise<Gathered<Stream>> {
+    const { type, id } = title;
+    const imdbId = imdbIdOf(title);
+    const direct = await Promise.all(
+      addons.map(async (addon) => {
+        // El identificador común sirve si el Add-on no entiende el propio.
+        const known = [id, imdbId].find(
+          (it) => it !== undefined && supports(addon.manifest, "stream", type, it),
+        );
+        const answer = known === undefined ? undefined : await this.streams([addon], type, known);
+        if (answer?.failures.length || answer?.results.some(({ items }) => items.length > 0)) {
+          return answer;
+        }
+        // Un Add-on sin prefijos acepta cualquier identificador, aunque no lo conozca.
+        const other = await this.findSame(addon, title);
+        return other && other.id !== known ? this.streams([addon], type, other.id) : answer;
+      }),
+    );
+    const answers = direct.filter((answer) => answer !== undefined);
+    return {
+      results: answers.flatMap(({ results }) => results),
+      failures: answers.flatMap(({ failures }) => failures),
+    };
+  }
+
+  /** El mismo título en los catálogos de un Add-on con identificadores propios. */
+  private async findSame(addon: Addon, title: TitleIdentity): Promise<MetaPreview | undefined> {
+    const { manifest } = addon;
+    if (!manifest.resources.some(({ name }) => name === "stream")) return undefined;
+    const searchable = new Set(searchableCatalogs(manifest));
+    const catalogs = manifest.catalogs
+      .filter((it) => it.type === title.type && (searchable.has(it) || requiredArgs(it)))
+      .slice(0, MATCH_CATALOGS);
+    const pages = await Promise.allSettled(
+      catalogs.map(async (it) =>
+        searchable.has(it)
+          ? this.search(addon, it, title.name)
+          : (await this.catalog(addon, it)).items,
+      ),
+    );
+    return pages
+      .flatMap((page) => (page.status === "fulfilled" ? page.value : []))
+      .find(
+        (it) => isSameTitle(it, title) && supports(manifest, "stream", it.type, it.id),
+      );
   }
 
   subtitles(addons: Addon[], type: string, videoId: string): Promise<Gathered<Subtitle>> {

@@ -30,11 +30,13 @@ Cada punto lleva su estado: **Aprobado** por Fabian, **Decisión técnica** toma
 | Historial | Una película a medias continúa donde se quedó. |
 | Calificaciones | Se califica un título y se puede cambiar después. |
 | Mejor fuente automática | Orbit elige según la pantalla, lo que el equipo decodifica, el idioma y la calidad, y explica por qué. |
+| Solo fuentes que abren | Orbit comprueba los enlaces antes de ofrecerlos y, si uno falla al reproducirlo, sigue con otro. |
+| Saber qué se puede ver | Buscar dice qué títulos se pueden ver y permite quedarse solo con esos. |
 | Diseño propio | Las pantallas siguen los bocetos aprobados. |
 
 ### Fuera de estas fases
 
-- **Torrents.** Los Add-ons que solo entregan torrents se instalan, pero sus fuentes aparecen como no compatibles. **Pendiente** decidir si algún día entran.
+- **Torrents.** Los Add-ons que solo entregan torrents se instalan, pero sus fuentes no se ofrecen. Lo acordado está en [ESTADO.md](ESTADO.md).
 - Videos de YouTube y enlaces que abren otra página.
 - Cuenta, sincronización con Trakt, Jellyfin y Plex (fase 3).
 - Formato propio de Add-ons y catálogo oficial (fase 4).
@@ -52,6 +54,22 @@ Cada punto lleva su estado: **Aprobado** por Fabian, **Decisión técnica** toma
 Los Add-ons describen sus fuentes con texto libre, así que Orbit lee lo que dicen de sí mismas. Si una miente o no dice nada, puede equivocarse: por eso la ficha explica el motivo y deja cambiarla a mano.
 
 Al reproducir, el audio y los subtítulos salen en ese idioma si existen.
+
+#### Cómo comprueba las fuentes
+
+**Aprobado** que Orbit deje de mostrar fuentes que no puede usar. Las reglas concretas son **decisión técnica**:
+
+- Abre el principio de cada enlace, de la mejor fuente a la peor, hasta reunir 4 que sirvan o haber abierto 12. Si quedan más, la ficha ofrece seguir.
+- Descarta los que no responden, los que piden permiso, los que tienen protección contra copia y los que llevan a una página. No intenta rodear nada.
+- No abre direcciones de la red de casa que dé un Add-on de fuera: esas se ofrecen sin comprobar.
+- Que un enlace abra no asegura que el video se reproduzca. Si falla, Orbit sigue con la siguiente fuente desde el mismo minuto, hasta 3 en total.
+- Los motivos quedan en la ficha, dentro de «Fuentes que Orbit dejó fuera».
+
+#### Cómo reconoce una misma película
+
+Un Add-on puede usar sus propios identificadores y no los de IMDb. Orbit las une si comparten identificador de IMDb o, cuando a alguna le falta, si coinciden el nombre y el año, con uno de margen. Solo se hace con películas.
+
+En Buscar, una serie se da por disponible según su primer episodio. Si un Add-on no responde, la tarjeta no afirma nada.
 
 ## Límite de contenido
 
@@ -94,4 +112,4 @@ crates/orbit-player: motor de reproducción (Rust sobre libmpv)
 ## Pendiente
 
 - Licencia del proyecto. libmpv es GPL o LGPL según cómo se compile (la de Ubuntu es GPL), y eso cuenta al elegir.
-- Torrents.
+- Torrents: ver [ESTADO.md](ESTADO.md).

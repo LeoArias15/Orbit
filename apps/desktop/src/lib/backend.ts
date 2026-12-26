@@ -1,12 +1,42 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AddonClient, type Device, type PlayableSource } from "@orbit/addons";
+import {
+  AddonClient,
+  type Device,
+  type PlayableSource,
+  type SourceCheck,
+  remember,
+} from "@orbit/addons";
 import { sampleAddonResponse } from "./sampleAddon";
 
-export const addonClient = new AddonClient(
-  async (url) => sampleAddonResponse(url) ?? invoke<unknown>("fetch_addon_json", { url }),
+/** Buscar y luego abrir la ficha pregunta lo mismo: se pide una sola vez. */
+const ANSWER_LIFE = 2 * 60_000;
+const CHECK_LIFE = 5 * 60_000;
+
+const fetchAnswer = remember(
+  async (url: string) =>
+    sampleAddonResponse(url) ?? invoke<unknown>("fetch_addon_json", { url }),
+  ANSWER_LIFE,
 );
+
+export const addonClient = new AddonClient(fetchAnswer);
+
+const check = remember(
+  (url: string, headers: PlayableSource["headers"], addonUrl: string) =>
+    invoke<SourceCheck>("check_source", { url, headers, addonUrl }),
+  CHECK_LIFE,
+);
+
+/** Abre el principio de una fuente para saber si es un video. */
+export const checkSource = ({ url, headers }: PlayableSource, addonUrl: string) =>
+  check(url, headers, addonUrl);
+
+/** Lo próximo que se pida vendrá de los Add-ons y no de la memoria. */
+export function forgetAnswers() {
+  fetchAnswer.forget();
+  check.forget();
+}
 
 export const libraryFile = {
   read: () => invoke<string | null>("read_library"),

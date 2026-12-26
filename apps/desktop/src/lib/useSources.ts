@@ -2,99 +2,117 @@ import {
   type Addon,
   type AddonFailure,
   type Device,
-  type Gathered,
   type PlayableSource,
   type Ranked,
-  type Stream,
-  type StreamKind,
+  type TitleIdentity,
   type Video,
-  playableSource,
+  type Working,
+  findWorking,
   rankSources,
   streamInfo,
-  streamKind,
 } from "@orbit/addons";
-import { useMemo, useState } from "react";
-import { addonClient, deviceInfo } from "./backend";
+import { useRef, useState } from "react";
+import { deviceInfo, forgetAnswers } from "./backend";
+import {
+  CHECK_LIMIT,
+  type PlayableStream,
+  type Unsupported,
+  checkStream,
+  gatherStreams,
+  splitStreams,
+} from "./sources";
 import { useAsync } from "./useAsync";
 
-export interface PlayableStream {
-  /** Nombre del Add-on que la ofrece. */
-  addonName: string;
-  stream: Stream;
-  source: PlayableSource;
-}
+/** Las que se reúnen para poder elegir y tener repuesto si una falla. */
+const WANTED = 4;
 
 export type RankedSource = Ranked<PlayableStream>;
 
 export interface Sources {
   status: "loading" | "done" | "failed";
-  /** De la mejor a la peor. */
+  /** Solo las que se pudieron abrir, de la mejor a la peor. */
   ranked: RankedSource[];
   selected: RankedSource | undefined;
   /** La persona eligió otra distinta de la automática. */
   manual: boolean;
   /** Sin argumento, vuelve a la automática. */
   select: (source?: RankedSource) => void;
-  unsupported: Map<Exclude<StreamKind, "direct">, number>;
+  /** Quita una que falló al reproducirla. */
+  reject: (source: PlayableSource) => void;
+  unsupported: Unsupported;
+  /** Las que no se pudieron abrir, por motivo. */
+  rejected: Working<unknown>["rejected"];
+  /** Las que fallaron al reproducirlas. */
+  broken: number;
+  untested: number;
+  checkMore: () => void;
+  /** Vuelve a preguntar y a comprobar todo. */
+  retry: () => void;
+  /** Hay una comprobación en marcha. */
+  busy: boolean;
   failures: AddonFailure[];
   device: Device | undefined;
 }
 
-/** Busca las fuentes de un video y elige la que más conviene en este equipo. */
+/** Busca las fuentes de un video, comprueba que abran y elige la mejor. */
 export function useSources(props: {
   addon: Addon | undefined;
   addons: Addon[];
-  type: string;
+  title: TitleIdentity;
   video: Video | undefined;
-  title: string;
   language: string;
 }): Sources {
-  const { addon, addons, type, video, title, language } = props;
-  const [chosen, setChosen] = useState<Stream>();
+  const { addon, addons, title, video, language } = props;
+  const [chosen, setChosen] = useState<string>();
+  const [broken, setBroken] = useState<string[]>([]);
+  const [rounds, setRounds] = useState(1);
+  const [tries, setTries] = useState(0);
 
   const found = useAsync(async () => {
     if (!video) return undefined;
-    // Si la ficha ya trae las fuentes, el formato pide no buscar más.
-    const origin = addon ?? addons[0];
-    const gathered: Promise<Gathered<Stream>> | Gathered<Stream> =
-      video.streams && origin
-        ? { results: [{ addon: origin, items: video.streams }], failures: [] }
-        : addonClient.streams(addons, type, video.id);
-    const [answers, device] = await Promise.all([gathered, deviceInfo()]);
-    return { gathered: answers, device };
-  }, [video]);
+    const [answers, device] = await Promise.all([
+      gatherStreams(addon, addons, title, video),
+      deviceInfo(),
+    ]);
+    const { playable, unsupported } = splitStreams(answers);
+    const sorted = rankSources(
+      playable.map((item) => ({ item, info: streamInfo(item.stream, title.name) })),
+      device,
+      language,
+    );
+    const working = await findWorking(sorted, ({ item }) => checkStream(item), {
+      wanted: WANTED * rounds,
+      limit: CHECK_LIMIT * rounds,
+    });
+    return { ...working, video, device, unsupported, failures: answers.failures };
+  }, [video, language, rounds, tries]);
 
-  const value = found.status === "done" ? found.value : undefined;
-  const { ranked, unsupported } = useMemo(() => {
-    const unsupported: Sources["unsupported"] = new Map();
-    const playable: { item: PlayableStream; info: ReturnType<typeof streamInfo> }[] = [];
-    for (const { addon, items } of value?.gathered.results ?? []) {
-      for (const stream of items) {
-        const source = playableSource(stream);
-        const kind = streamKind(stream);
-        if (source) {
-          const item = { addonName: addon.manifest.name, stream, source };
-          playable.push({ item, info: streamInfo(stream, title) });
-        } else if (kind !== "direct") {
-          unsupported.set(kind, (unsupported.get(kind) ?? 0) + 1);
-        }
-      }
-    }
-    return {
-      ranked: value ? rankSources(playable, value.device, language) : [],
-      unsupported,
-    };
-  }, [value, title, language]);
+  // Al cambiar de idioma o comprobar más, lo anterior sigue a la vista.
+  const latest = useRef<typeof found & { status: "done" }>(undefined);
+  if (found.status === "done") latest.current = found;
+  const value = latest.current?.value?.video === video ? latest.current?.value : undefined;
 
-  const manual = ranked.find(({ item }) => item.stream === chosen);
+  const ranked = (value?.items ?? []).filter(({ item }) => !broken.includes(item.source.url));
+  const manual = ranked.find(({ item }) => item.source.url === chosen);
   return {
-    status: found.status === "done" && !value ? "loading" : found.status,
+    status: value ? "done" : found.status === "failed" ? "failed" : "loading",
     ranked,
     selected: manual ?? ranked[0],
     manual: manual !== undefined && manual !== ranked[0],
-    select: (source) => setChosen(source?.item.stream),
-    unsupported,
-    failures: value?.gathered.failures ?? [],
+    select: (source) => setChosen(source?.item.source.url),
+    reject: ({ url }) => setBroken((urls) => [...urls, url]),
+    unsupported: value?.unsupported ?? new Map(),
+    rejected: value?.rejected ?? new Map(),
+    broken: (value?.items.length ?? 0) - ranked.length,
+    untested: value?.untested ?? 0,
+    checkMore: () => setRounds(rounds + 1),
+    retry: () => {
+      forgetAnswers();
+      setBroken([]);
+      setTries(tries + 1);
+    },
+    busy: found.status === "loading",
+    failures: value?.failures ?? [],
     device: value?.device,
   };
 }

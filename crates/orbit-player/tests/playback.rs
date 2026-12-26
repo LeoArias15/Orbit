@@ -44,6 +44,22 @@ fn sample() -> Vec<u8> {
     fs::read(video).unwrap()
 }
 
+/// Un video de 6 segundos partido en trozos, como lo entregan HLS y DASH.
+fn split(list: &str) {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("trozos");
+    fs::create_dir_all(&folder).unwrap();
+    let status = Command::new("ffmpeg")
+        .args(["-y", "-loglevel", "error"])
+        .args(["-f", "lavfi", "-i", "testsrc=size=320x180:rate=25"])
+        .args(["-f", "lavfi", "-i", "sine=440", "-t", "6"])
+        .args(["-c:v", "mpeg4", "-g", "25", "-c:a", "aac"])
+        .arg(list)
+        .current_dir(folder)
+        .status()
+        .expect("estas pruebas necesitan ffmpeg");
+    assert!(status.success());
+}
+
 struct Server {
     base: String,
     requests: Arc<Mutex<Vec<String>>>,
@@ -99,6 +115,17 @@ fn answer(mut stream: TcpStream, video: &[u8], log: &Mutex<Vec<String>>) {
             )
             .as_bytes(),
         ),
+        path if path.starts_with("/trozos/") => {
+            let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+            let body = fs::read(folder.join(&path[1..])).unwrap();
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            stream
+                .write_all(head.as_bytes())
+                .and_then(|()| stream.write_all(&body))
+        }
         _ => stream
             .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
     };
@@ -314,6 +341,24 @@ fn reports_a_broken_link_and_keeps_working() {
 
     player.stop().unwrap();
     wait_state(&events, "detenido", |state| state.status == Status::Idle);
+}
+
+#[test]
+fn plays_hls_and_dash() {
+    let server = Server::start(Vec::new());
+    for list in ["lista.m3u8", "lista.mpd"] {
+        split(list);
+        let (player, events) = player();
+        player
+            .load(&Source {
+                url: format!("{}/trozos/{list}", server.base),
+                ..Source::default()
+            })
+            .unwrap();
+        wait_state(&events, list, |state| {
+            state.status == Status::Ready && state.position > 0.5
+        });
+    }
 }
 
 #[test]

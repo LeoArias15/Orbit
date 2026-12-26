@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export interface PosterTitle {
   name: string;
@@ -21,10 +21,28 @@ export function Poster({ meta }: { meta: PosterTitle }) {
   );
 }
 
-export function TitleCard(props: { meta: PosterTitle; note?: ReactNode; onOpen: () => void }) {
-  const { meta, note, onOpen } = props;
+export function TitleCard(props: {
+  meta: PosterTitle;
+  note?: ReactNode;
+  onOpen: () => void;
+  /** La primera vez que la tarjeta queda a la vista. */
+  onSeen?: () => void;
+}) {
+  const { meta, note, onOpen, onSeen } = props;
+  const card = useRef<HTMLButtonElement>(null);
+  const seen = useRef(onSeen);
+  seen.current = onSeen;
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      seen.current?.();
+    });
+    observer.observe(card.current!);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <button type="button" className="card" onClick={onOpen}>
+    <button ref={card} type="button" className="card" onClick={onOpen}>
       <Poster meta={meta} />
       <span className="card-name">{meta.name}</span>
       {(note ?? meta.releaseInfo) && (

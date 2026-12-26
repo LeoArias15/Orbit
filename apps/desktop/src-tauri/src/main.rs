@@ -5,6 +5,7 @@ mod addon_http;
 mod commands;
 mod device;
 mod library_file;
+mod source_check;
 mod video;
 
 use std::sync::Arc;
@@ -22,6 +23,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             addon_http::fetch_addon_json,
             device::device_info,
+            source_check::check_source,
             library_file::read_library,
             library_file::write_library,
             commands::player_load,

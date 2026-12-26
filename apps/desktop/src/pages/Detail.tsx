@@ -1,10 +1,4 @@
-import {
-  type Addon,
-  type Meta,
-  type MetaPreview,
-  type Video,
-  videosOf,
-} from "@orbit/addons";
+import type { Addon, Meta, MetaPreview, Video } from "@orbit/addons";
 import {
   type Entry,
   type Library,
@@ -23,15 +17,17 @@ import { ListMenu } from "../components/ListMenu";
 import { Poster } from "../components/Poster";
 import { Rating } from "../components/Rating";
 import { SourcePanel } from "../components/SourcePanel";
-import { addonClient } from "../lib/backend";
 import { clock, episodeName, remaining, summary } from "../lib/format";
-import { toTitle } from "../lib/titles";
+import { loadMeta } from "../lib/sources";
+import { toTitle, videosInOrder } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
 import type { LibraryStore } from "../lib/useLibrary";
-import { type PlayableStream, useSources } from "../lib/useSources";
+import { useSources } from "../lib/useSources";
 
 /** Nombres del reparto que caben sin tapar lo demás. */
 const CAST_SIZE = 8;
+/** Fuentes que se intentan antes de rendirse, contando la elegida. */
+const ATTEMPTS = 3;
 
 export function Detail(props: {
   addon: Addon | undefined;
@@ -48,22 +44,11 @@ export function Detail(props: {
   const { addon, addons, preview, library, change, language, open } = props;
   const [picked, setPicked] = useState<Video>();
 
-  // La ficha de quien trajo el título tiene preferencia.
-  const found = useAsync(
-    () =>
-      addonClient.meta(
-        addon
-          ? [addon, ...addons.filter((it) => it.manifestUrl !== addon.manifestUrl)]
-          : addons,
-        preview.type,
-        preview.id,
-      ),
-    [preview],
-  );
+  const found = useAsync(() => loadMeta(addon, addons, preview), [preview]);
   const loaded = found.status !== "loading";
   const full = found.status === "done" ? found.value : undefined;
   const meta: Meta = useMemo(() => full ?? { ...preview, videos: [] }, [full, preview]);
-  const videos = useMemo(() => inOrder(videosOf(meta)), [meta]);
+  const videos = useMemo(() => videosInOrder(meta), [meta]);
   const hasEpisodes = meta.videos.length > 1;
 
   const title = toTitle(meta, addon);
@@ -75,11 +60,12 @@ export function Detail(props: {
   const viewing = video && viewingOf(entry, video.id);
   const resume = resumePoint(viewing);
 
-  const sources = useSources({ addon, addons, type: meta.type, video, title: meta.name, language });
+  const sources = useSources({ addon, addons, title: meta, video, language });
   const source = sources.selected;
 
-  const play = (stream: PlayableStream, spoken: boolean, start = 0) => {
-    if (!video) return;
+  const playSelected = (start = 0) => {
+    if (!video || !source) return;
+    const spares = sources.ranked.filter((it) => it !== source);
     open({
       page: "player",
       playback: {
@@ -88,14 +74,15 @@ export function Detail(props: {
         episode,
         start,
         language,
-        spoken,
-        source: stream.source,
-        subtitles: stream.stream.subtitles ?? [],
+        options: [source, ...spares].slice(0, ATTEMPTS).map(({ item, language }) => ({
+          source: item.source,
+          subtitles: item.stream.subtitles ?? [],
+          spoken: language === "audio",
+        })),
+        reject: sources.reject,
       },
     });
   };
-  const playSelected = (start?: number) =>
-    source && play(source.item, source.language === "audio", start);
 
   const autoplay = useRef(props.autoplay ?? false);
   useEffect(() => {
@@ -183,14 +170,6 @@ function playText(
   const number =
     hasEpisodes && season !== undefined && episode !== undefined ? ` T${season} E${episode}` : "";
   return resume === undefined ? `Ver${number || " ahora"}` : `Continuar${number} en ${clock(resume)}`;
-}
-
-/** Los especiales (temporada 0) y lo que no tiene temporada van al final. */
-function inOrder(videos: Video[]): Video[] {
-  const season = (video: Video) => video.season || Number.MAX_SAFE_INTEGER;
-  return videos.toSorted(
-    (a, b) => season(a) - season(b) || (a.episode ?? 0) - (b.episode ?? 0),
-  );
 }
 
 function Episodes(props: {

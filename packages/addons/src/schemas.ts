@@ -112,6 +112,8 @@ export const metaPreviewSchema = z.object({
   type: z.string().min(1),
   name: z.string().min(1),
   poster: text,
+  /** Identificador común a muchos Add-ons, aunque cada uno use el suyo. */
+  imdb_id: text,
   posterShape: z.enum(["poster", "square", "landscape"]).optional().catch(undefined),
   background: text,
   logo: text,
