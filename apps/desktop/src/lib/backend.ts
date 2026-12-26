@@ -1,0 +1,64 @@
+import { invoke } from "@tauri-apps/api/core";
+import { type UnlistenFn, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { AddonClient, type PlayableSource } from "@orbit/addons";
+import { sampleAddonResponse } from "./sampleAddon";
+
+export const addonClient = new AddonClient(
+  async (url) => sampleAddonResponse(url) ?? invoke<unknown>("fetch_addon_json", { url }),
+);
+
+/** Mismos nombres que en crates/orbit-player/src/state.rs. */
+export interface Track {
+  id: number;
+  kind: "video" | "audio" | "subtitle";
+  title: string | null;
+  language: string | null;
+  codec: string | null;
+  external: boolean;
+  selected: boolean;
+}
+
+export interface PlayerState {
+  status: "idle" | "loading" | "ready";
+  position: number;
+  duration: number | null;
+  paused: boolean;
+  buffering: boolean;
+  volume: number;
+  muted: boolean;
+  tracks: Track[];
+}
+
+export type PlayerEvent =
+  | { type: "state"; state: PlayerState }
+  | { type: "ended" }
+  | { type: "failed"; message: string };
+
+export const player = {
+  load: ({ url, headers }: PlayableSource) => invoke<void>("player_load", { url, headers }),
+  stop: () => invoke<void>("player_stop"),
+  setPaused: (paused: boolean) => invoke<void>("player_set_paused", { paused }),
+  seek: (seconds: number) => invoke<void>("player_seek", { seconds }),
+  setVolume: (volume: number) => invoke<void>("player_set_volume", { volume }),
+  setMuted: (muted: boolean) => invoke<void>("player_set_muted", { muted }),
+  setAudio: (id: number) => invoke<void>("player_set_audio", { id }),
+  setSubtitle: (id: number | null) => invoke<void>("player_set_subtitle", { id }),
+  addSubtitle: (url: string, title: string, language: string) =>
+    invoke<void>("player_add_subtitle", { url, title, language }),
+  onEvent: (handler: (event: PlayerEvent) => void): Promise<UnlistenFn> =>
+    listen<PlayerEvent>("player", ({ payload }) => handler(payload)),
+};
+
+export async function toggleFullscreen(): Promise<void> {
+  const window = getCurrentWindow();
+  await window.setFullscreen(!(await window.isFullscreen()));
+}
+
+/** Devuelve si la ventana estaba en pantalla completa. */
+export async function exitFullscreen(): Promise<boolean> {
+  const window = getCurrentWindow();
+  const wasFullscreen = await window.isFullscreen();
+  if (wasFullscreen) await window.setFullscreen(false);
+  return wasFullscreen;
+}

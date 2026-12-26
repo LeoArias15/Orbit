@@ -1,0 +1,44 @@
+import type { Stream, Subtitle } from "./schemas";
+
+export type StreamKind = "direct" | "torrent" | "youtube" | "external" | "unknown";
+
+export interface PlayableSource {
+  url: string;
+  headers: Record<string, string>;
+}
+
+function isWebUrl(value: string | undefined): value is string {
+  return value !== undefined && /^https?:\/\//i.test(value) && URL.canParse(value);
+}
+
+export function streamKind(stream: Stream): StreamKind {
+  if (stream.url?.startsWith("magnet:")) return "torrent";
+  if (isWebUrl(stream.url)) return "direct";
+  if (stream.infoHash) return "torrent";
+  if (stream.ytId) return "youtube";
+  if (stream.externalUrl) return "external";
+  return "unknown";
+}
+
+/** Lo que necesita el reproductor, o `undefined` si Orbit no puede con la fuente. */
+export function playableSource(stream: Stream): PlayableSource | undefined {
+  if (!isWebUrl(stream.url)) return undefined;
+  return {
+    url: stream.url,
+    headers: stream.behaviorHints?.proxyHeaders?.request ?? {},
+  };
+}
+
+/**
+ * Algunos Add-ons envuelven sus subtítulos en el servidor local de Stremio, que
+ * aquí no existe. Orbit usa la dirección original.
+ */
+export function subtitleUrl(subtitle: Subtitle): string | undefined {
+  if (!isWebUrl(subtitle.url)) return undefined;
+  const url = new URL(subtitle.url);
+  const isStremioServer =
+    url.port === "11470" && ["127.0.0.1", "localhost"].includes(url.hostname);
+  if (!isStremioServer) return subtitle.url;
+  const original = url.searchParams.get("from") ?? undefined;
+  return isWebUrl(original) ? original : undefined;
+}

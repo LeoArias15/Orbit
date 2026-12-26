@@ -1,0 +1,280 @@
+//! Reproduce un video real, creado con ffmpeg y servido por HTTP local.
+
+use std::fs;
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use orbit_player::{Player, PlayerEvent, PlayerState, Source, Status, TrackKind};
+
+const SUBTITLES: &str = "1\n00:00:00,000 --> 00:00:05,000\nHola\n";
+
+/// Un MKV de 20 segundos con video, dos audios y un subtítulo.
+fn sample() -> Vec<u8> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    let subtitles = folder.join(format!("{:?}.srt", thread::current().id()));
+    let video = subtitles.with_extension("mkv");
+    fs::write(&subtitles, SUBTITLES).unwrap();
+    let status = Command::new("ffmpeg")
+        .args(["-y", "-loglevel", "error"])
+        .args(["-f", "lavfi", "-i", "testsrc=size=320x180:rate=25"])
+        .args([
+            "-f", "lavfi", "-i", "sine=440", "-f", "lavfi", "-i", "sine=880", "-i",
+        ])
+        .arg(&subtitles)
+        .args([
+            "-map", "0", "-map", "1", "-map", "2", "-map", "3", "-t", "20",
+        ])
+        .args(["-c:v", "mpeg4", "-c:a", "aac", "-c:s", "srt"])
+        .args([
+            "-metadata:s:a:0",
+            "language=spa",
+            "-metadata:s:a:1",
+            "language=eng",
+        ])
+        .arg(&video)
+        .status()
+        .expect("estas pruebas necesitan ffmpeg");
+    assert!(status.success());
+    fs::read(video).unwrap()
+}
+
+struct Server {
+    base: String,
+    requests: Arc<Mutex<Vec<String>>>,
+}
+
+impl Server {
+    fn start(video: Vec<u8>) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let (log, video) = (Arc::clone(&requests), Arc::new(video));
+        thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let (log, video) = (Arc::clone(&log), Arc::clone(&video));
+                thread::spawn(move || answer(stream, &video, &log));
+            }
+        });
+        Self { base, requests }
+    }
+}
+
+fn answer(mut stream: TcpStream, video: &[u8], log: &Mutex<Vec<String>>) {
+    let request: String = BufReader::new(stream.try_clone().unwrap())
+        .lines()
+        .map_while(Result::ok)
+        .take_while(|line| !line.is_empty())
+        .map(|line| line + "\n")
+        .collect();
+    let start: usize = request
+        .lines()
+        .find_map(|line| line.strip_prefix("Range: bytes="))
+        .and_then(|range| range.split('-').next()?.parse().ok())
+        .unwrap_or(0);
+    let path = request.split(' ').nth(1).unwrap_or("").to_owned();
+    log.lock().unwrap().push(request);
+    let _ = match path.as_str() {
+        "/video.mkv" => {
+            let head = format!(
+                "HTTP/1.1 206 Partial Content\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nContent-Range: bytes {}-{}/{}\r\nConnection: close\r\n\r\n",
+                video.len() - start,
+                start,
+                video.len() - 1,
+                video.len()
+            );
+            stream
+                .write_all(head.as_bytes())
+                .and_then(|()| stream.write_all(&video[start..]))
+        }
+        "/es.srt" => stream.write_all(
+            format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{SUBTITLES}",
+                SUBTITLES.len()
+            )
+            .as_bytes(),
+        ),
+        _ => stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+    };
+}
+
+fn player() -> (Player, Receiver<PlayerEvent>) {
+    let (sender, events) = channel();
+    let sender = Mutex::new(sender);
+    let player = Player::headless(move |event| {
+        let _ = sender.lock().unwrap().send(event);
+    })
+    .unwrap();
+    (player, events)
+}
+
+fn wait_for(
+    events: &Receiver<PlayerEvent>,
+    what: &str,
+    accept: impl Fn(&PlayerEvent) -> bool,
+) -> PlayerEvent {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        match events.recv_timeout(left) {
+            Ok(event) if accept(&event) => return event,
+            Ok(_) => {}
+            Err(_) => panic!("no llegó: {what}"),
+        }
+    }
+}
+
+fn wait_state(
+    events: &Receiver<PlayerEvent>,
+    what: &str,
+    accept: impl Fn(&PlayerState) -> bool,
+) -> PlayerState {
+    let event = wait_for(
+        events,
+        what,
+        |event| matches!(event, PlayerEvent::State { state } if accept(state)),
+    );
+    match event {
+        PlayerEvent::State { state } => state,
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn plays_pauses_seeks_and_finishes() {
+    let server = Server::start(sample());
+    let (player, events) = player();
+    player
+        .load(&Source {
+            url: format!("{}/video.mkv", server.base),
+            headers: vec![("X-Orbit".into(), "uno, dos".into())],
+        })
+        .unwrap();
+
+    let state = wait_state(&events, "reproducción", |state| {
+        state.status == Status::Ready && state.position > 0.3 && state.duration.is_some()
+    });
+    assert!((state.duration.unwrap() - 20.0).abs() < 0.5);
+    let audio: Vec<_> = state
+        .tracks
+        .iter()
+        .filter(|track| track.kind == TrackKind::Audio)
+        .map(|track| track.language.as_deref())
+        .collect();
+    assert_eq!(audio, [Some("spa"), Some("eng")]);
+    assert!(server.requests.lock().unwrap()[0].contains("X-Orbit: uno, dos\n"));
+
+    player.set_paused(true).unwrap();
+    wait_state(&events, "pausa", |state| state.paused);
+    let before = player.state().position;
+    thread::sleep(Duration::from_millis(500));
+    assert!((player.state().position - before).abs() < 0.1);
+
+    player.seek(12.0).unwrap();
+    wait_state(&events, "salto", |state| {
+        (state.position - 12.0).abs() < 0.2
+    });
+
+    player.set_volume(35.0).unwrap();
+    wait_state(&events, "volumen", |state| {
+        (state.volume - 35.0).abs() < 0.1
+    });
+
+    player.seek(19.0).unwrap();
+    player.set_paused(false).unwrap();
+    wait_for(&events, "final", |event| *event == PlayerEvent::Ended);
+    assert_eq!(player.state().status, Status::Idle);
+}
+
+#[test]
+fn changes_audio_and_subtitles() {
+    let server = Server::start(sample());
+    let (player, events) = player();
+    player
+        .load(&Source {
+            url: format!("{}/video.mkv", server.base),
+            ..Source::default()
+        })
+        .unwrap();
+    wait_state(&events, "reproducción", |state| {
+        state.status == Status::Ready
+    });
+
+    let selected = |state: &PlayerState, kind| {
+        state
+            .tracks
+            .iter()
+            .find(|track| track.kind == kind && track.selected)
+            .map(|track| track.id)
+    };
+    player.set_audio_track(2).unwrap();
+    wait_state(&events, "segundo audio", |state| {
+        selected(state, TrackKind::Audio) == Some(2)
+    });
+    player.set_subtitle_track(Some(1)).unwrap();
+    wait_state(&events, "subtítulo", |state| {
+        selected(state, TrackKind::Subtitle) == Some(1)
+    });
+    player.set_subtitle_track(None).unwrap();
+    wait_state(&events, "sin subtítulos", |state| {
+        selected(state, TrackKind::Subtitle).is_none()
+    });
+    player
+        .add_subtitle(&format!("{}/es.srt", server.base), "Español", "spa")
+        .unwrap();
+    wait_state(&events, "subtítulo externo", |state| {
+        state.tracks.iter().any(|track| {
+            track.external && track.selected && track.title.as_deref() == Some("Español")
+        })
+    });
+    assert!(player
+        .add_subtitle(&format!("{}/falta.srt", server.base), "", "")
+        .is_err());
+}
+
+#[test]
+fn reports_a_broken_link_and_keeps_working() {
+    let server = Server::start(sample());
+    let (player, events) = player();
+    player
+        .load(&Source {
+            url: format!("{}/no-existe.mkv", server.base),
+            ..Source::default()
+        })
+        .unwrap();
+    wait_for(
+        &events,
+        "error",
+        |event| matches!(event, PlayerEvent::Failed { message } if !message.is_empty()),
+    );
+
+    player
+        .load(&Source {
+            url: format!("{}/video.mkv", server.base),
+            ..Source::default()
+        })
+        .unwrap();
+    wait_state(&events, "reproducción", |state| {
+        state.status == Status::Ready
+    });
+
+    player.stop().unwrap();
+    wait_state(&events, "detenido", |state| state.status == Status::Idle);
+}
+
+#[test]
+fn never_opens_local_files() {
+    let (player, _events) = player();
+    let source = Source {
+        url: "file:///etc/hostname".into(),
+        ..Source::default()
+    };
+    assert!(player.load(&source).is_err());
+    assert!(player.add_subtitle("/etc/hostname", "", "").is_err());
+}

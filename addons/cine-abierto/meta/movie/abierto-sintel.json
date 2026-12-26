@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "id": "abierto-sintel",
+    "type": "movie",
+    "name": "Sintel",
+    "releaseInfo": "2010",
+    "runtime": "15 min",
+    "director": [
+      "Colin Levy"
+    ],
+    "genres": [
+      "Animación",
+      "Fantasía"
+    ],
+    "description": "Una joven busca al dragón que crió de pequeño. En inglés, con subtítulos en español. © Blender Foundation, durian.blender.org, CC BY 3.0.",
+    "poster": "https://archive.org/services/img/Sintel"
+  }
+}

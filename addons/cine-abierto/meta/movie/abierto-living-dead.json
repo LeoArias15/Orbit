@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "id": "abierto-living-dead",
+    "type": "movie",
+    "name": "La noche de los muertos vivientes",
+    "releaseInfo": "1968",
+    "runtime": "96 min",
+    "director": [
+      "George A. Romero"
+    ],
+    "genres": [
+      "Terror"
+    ],
+    "description": "Un grupo de desconocidos se refugia en una granja mientras los muertos vuelven a la vida. En inglés. Dominio público en Estados Unidos.",
+    "poster": "https://archive.org/services/img/night_of_the_living_dead_dvd"
+  }
+}

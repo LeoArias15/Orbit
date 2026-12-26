@@ -1,0 +1,49 @@
+#[cfg(not(target_os = "linux"))]
+compile_error!("Orbit solo funciona en Linux por ahora");
+
+mod addon_http;
+mod commands;
+mod video;
+
+use std::sync::Arc;
+
+use orbit_player::{Player, PlayerEvent};
+use tauri::{Emitter, Manager};
+
+fn main() {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_store::Builder::new().build())
+        .manage(addon_http::client())
+        .invoke_handler(tauri::generate_handler![
+            addon_http::fetch_addon_json,
+            commands::player_load,
+            commands::player_stop,
+            commands::player_set_paused,
+            commands::player_seek,
+            commands::player_set_volume,
+            commands::player_set_muted,
+            commands::player_set_audio,
+            commands::player_set_subtitle,
+            commands::player_add_subtitle,
+        ])
+        .setup(|app| {
+            let window = app.get_webview_window("main").ok_or("falta la ventana")?;
+            let keep_awake = video::KeepAwake::new(&window)?;
+            let handle = app.handle().clone();
+            let player = Arc::new(Player::new(move |event| {
+                if let PlayerEvent::State { state } = &event {
+                    keep_awake.follow(state);
+                }
+                if let Err(error) = handle.emit("player", &event) {
+                    log::error!("no se pudo avisar a la interfaz: {error}");
+                }
+            })?);
+            video::attach(&window, Arc::clone(&player))?;
+            app.manage(player);
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("Orbit no pudo arrancar");
+}
