@@ -253,7 +253,10 @@ fn starts_where_it_was_left_in_the_preferred_language() {
     // La posición no pasa por cero, que borraría el avance guardado.
     let mut positions = Vec::new();
     loop {
-        let state = wait_state(&events, "reproducción", |_| true);
+        // Antes de cargar llegan los avisos del arranque, con el volumen inicial.
+        let state = wait_state(&events, "reproducción", |state| {
+            state.status != Status::Idle
+        });
         positions.push(state.position);
         if state.status == Status::Ready && state.position > 12.2 {
             break;
