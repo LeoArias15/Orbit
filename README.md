@@ -1,0 +1,55 @@
+# Orbit
+
+**Everything connected.** Un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
+
+Está en la fase 1. Ya instala Add-ons con formato de Stremio, muestra su catálogo y reproduce sus videos de enlace directo. El plan completo está en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
+
+Por ahora funciona solo en Ubuntu.
+
+## Instalar
+
+```bash
+sudo apt install ./Orbit_0.1.0_amd64.deb
+```
+
+Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
+
+## Teclas del reproductor
+
+| Tecla | Acción |
+| --- | --- |
+| Espacio o K | Pausar y seguir |
+| ← → | Retroceder o avanzar 10 segundos |
+| ↑ ↓ | Volumen |
+| M | Silenciar |
+| F o doble clic | Pantalla completa |
+| Esc | Salir de pantalla completa o volver |
+
+## Desarrollo
+
+Hacen falta Node 22 o posterior, pnpm, Rust estable y estos paquetes:
+
+```bash
+sudo apt install build-essential pkg-config ffmpeg libmpv-dev libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
+```
+
+| Orden | Qué hace |
+| --- | --- |
+| `pnpm install` | Instala las dependencias |
+| `pnpm dev` | Abre Orbit en modo de desarrollo |
+| `pnpm build` | Crea el instalador en `target/release/bundle/deb/` |
+| `pnpm typecheck && pnpm test` | Comprueba la parte de TypeScript |
+| `cargo test --workspace` | Comprueba la parte de Rust, con videos reales creados por ffmpeg |
+| `pnpm addon:prueba` | Sirve el Add-on de prueba en `http://127.0.0.1:7000/manifest.json` |
+
+Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
+
+| Carpeta | Contenido |
+| --- | --- |
+| `apps/desktop` | Interfaz (React) y aplicación de escritorio (`src-tauri`) |
+| `crates/orbit-player` | Motor de reproducción en Rust |
+| `packages/addons` | Formato de Add-ons de Stremio |
+| `addons/cine-abierto` | Add-on de prueba |
+| `brand` | Logo, icono y colores |
+
+En una máquina sin tarjeta de video, el video puede verse negro por un fallo del controlador llvmpipe que también afecta a mpv solo. Con `GALLIUM_DRIVER=softpipe` se ve bien, aunque muy lento.
