@@ -35,6 +35,6 @@ Aparte de ese acuerdo, Claude, que escribe el código, ha dicho que no construir
 
 - Que Fabian pruebe la 0.3.0 con sus Add-ons.
 - Confirmar en su computadora que el video se ve fluido y que la pantalla no se apaga.
-- Sus comentarios sobre el diseño de las pantallas.
+- El diseño nuevo de las pantallas: Fabian pidió acercarlo a Apple TV y se están rehaciendo los bocetos.
 
 Después toca la evaluación que pidió Fabian. No hay otra línea de desarrollo abierta.
