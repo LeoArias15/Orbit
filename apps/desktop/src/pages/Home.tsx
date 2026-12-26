@@ -1,6 +1,6 @@
 import { type Addon, type Catalog, type MetaPreview, browsableCatalogs } from "@orbit/addons";
 import { type Entry, type Library, entryOf, setSaved, startedEntries } from "@orbit/library";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Open } from "../App";
 import { Carousel } from "../components/Carousel";
 import { Icon } from "../components/Icon";
@@ -19,6 +19,8 @@ const ROW_SIZE = 20;
 const FEATURED_SIZE = 5;
 /** Destacados que se toman de lo que quedó a medias. */
 const FEATURED_STARTED = 2;
+/** Tiempo que dura cada destacado: da para leer su descripción. */
+const FEATURED_TIME = 8000;
 
 interface HomeProps {
   addons: Addon[];
@@ -84,6 +86,9 @@ interface Slide {
 function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined }) {
   const { addons, library, change, open, started, row } = props;
   const [chosen, setChosen] = useState<string>();
+  /** Alguien lo está usando: que no cambie bajo su mano. */
+  const [held, setHeld] = useState(false);
+  const section = useRef<HTMLElement>(null);
   const { known, check } = useAvailability(addons);
   const page = useAsync(
     async () => (row ? (await addonClient.catalog(row.addon, row.catalog)).items : []),
@@ -102,9 +107,18 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
   const slide = slides.find(({ preview }) => titleKey(preview) === chosen) ?? slides[0];
   const art: Art = slide ? artOf(slide.preview) : {};
   useAnnouncedArt(art);
+  const next = slides[(slides.indexOf(slide!) + 1) % slides.length];
+  const nextKey = next && titleKey(next.preview);
+  // El siguiente se prepara antes, para que su imagen y su botón ya estén.
   useEffect(() => {
-    if (slide?.addon && !slide.entry) check(slide.addon, slide.preview);
-  }, [slide && titleKey(slide.preview)]);
+    for (const it of [slide, next]) {
+      if (it?.addon && !it.entry) check(it.addon, it.preview);
+    }
+    const image = next && artOf(next.preview).wide;
+    if (image) new Image().src = image;
+  }, [slide && titleKey(slide.preview), nextKey]);
+  const turning = !held && slides.length > 1;
+  useTurns(section, turning, nextKey, () => setChosen(nextKey));
   if (!slide) return <div className="featured" data-scene />;
 
   const { preview, addon, entry } = slide;
@@ -113,7 +127,17 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
   const view = { page: "detail" as const, addon, preview };
   const saved = entryOf(library, preview)?.savedAt !== undefined;
   return (
-    <section className="featured" aria-label="Destacados" data-scene>
+    <section
+      ref={section}
+      className="featured"
+      aria-label="Destacados"
+      data-scene
+      // Solo cuenta señalar el texto o los botones: el ratón suele descansar en la imagen.
+      onPointerOver={({ target }) => setHeld(isControl(target))}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={({ target }) => setHeld(target.matches(":focus-visible"))}
+      onBlur={() => setHeld(false)}
+    >
       <Backdrop art={art} />
       <div className="featured-text" key={titleKey(preview)}>
         <h1>{preview.name}</h1>
@@ -171,6 +195,40 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
       )}
     </section>
   );
+}
+
+const isControl = (target: EventTarget) =>
+  target instanceof Element && target.closest(".featured-text, .picker") !== null;
+
+/** Llama a `turn` cada cierto tiempo, mientras `section` esté a la vista. */
+function useTurns(
+  section: RefObject<HTMLElement | null>,
+  active: boolean,
+  /** Al cambiar, el tiempo empieza de nuevo. */
+  step: string | undefined,
+  turn: () => void,
+) {
+  const [visible, setVisible] = useState(false);
+  const latest = useRef(turn);
+  latest.current = turn;
+  const present = step !== undefined;
+  useEffect(() => {
+    if (!section.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => setVisible(entries.at(-1)!.isIntersecting),
+      { threshold: 0.5 },
+    );
+    observer.observe(section.current);
+    return () => observer.disconnect();
+  }, [present]);
+  useEffect(() => {
+    if (!active || !visible) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) latest.current();
+    }, FEATURED_TIME);
+    return () => window.clearInterval(timer);
+  }, [active, visible, step]);
 }
 
 function Started({ entry, addons, open }: { entry: Entry; addons: Addon[]; open: Open }) {

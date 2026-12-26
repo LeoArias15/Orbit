@@ -26,13 +26,30 @@ export function useAnnouncedArt({ wide, poster }: Art) {
   useEffect(() => announce(image), [announce, image]);
 }
 
+interface Layer {
+  id: number;
+  image: string;
+}
+
+/** La imagen y la anterior, que se queda debajo mientras la nueva aparece. */
+function useLayers(image: string | undefined): Layer[] {
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const last = layers.at(-1);
+  if (last?.image === image) return layers;
+  const next = image ? [...layers.slice(-1), { id: (last?.id ?? 0) + 1, image }] : [];
+  setLayers(next);
+  return next;
+}
+
 /** Imagen desenfocada que llena su caja. */
 export function Blurred({ image }: { image: string | undefined }) {
+  return useLayers(image).map((layer) => <BlurredLayer key={layer.id} image={layer.image} />);
+}
+
+function BlurredLayer({ image }: { image: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    setReady(false);
-    if (!image) return;
     let current = true;
     const loader = new Image();
     loader.onload = () => {
@@ -52,10 +69,19 @@ export function Blurred({ image }: { image: string | undefined }) {
 export function Backdrop({ art }: { art: Art }) {
   const [broken, setBroken] = useState<string>();
   const wide = art.wide === broken ? undefined : art.wide;
+  const layers = useLayers(wide);
   return (
     <div className="backdrop" aria-hidden="true">
       {wide ? (
-        <img key={wide} src={wide} alt="" onError={() => setBroken(wide)} />
+        layers.map(({ id, image }) => (
+          <img
+            key={id}
+            src={image}
+            alt=""
+            onLoad={({ currentTarget }) => (currentTarget.dataset.ready = "")}
+            onError={() => setBroken(image)}
+          />
+        ))
       ) : (
         <Blurred image={art.poster} />
       )}

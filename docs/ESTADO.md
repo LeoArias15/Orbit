@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-26 de diciembre de 2026, versión 0.4.0. Fase 2 en curso.
+26 de diciembre de 2026, versión 0.4.1. Fase 2 en curso.
 
 ## Qué funciona hoy
 
@@ -9,7 +9,7 @@
 - Los subtítulos que ofrecen los Add-ons, con su tamaño y su retraso ajustables durante el video.
 - Cambiar de fuente sin salir del video. Si la conexión se corta antes del final, Orbit sigue con otra.
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
-- El diseño nuevo de vidrio y carruseles, con ratón o con las flechas del teclado.
+- El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. Los destacados de Inicio cambian solos cada 8 segundos y se detienen mientras se usan.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 
 ## Qué no se reproduce
@@ -37,8 +37,7 @@ Aparte de ese acuerdo, Claude, que escribe el código, ha dicho que no construir
 
 ## Para cerrar la fase 2
 
-- Que Fabian pruebe la 0.4.0 con sus Add-ons.
+- Que Fabian pruebe la 0.4.1 con sus Add-ons.
 - Confirmar en su computadora que el video se ve fluido y que la pantalla no se apaga.
-- Que Fabian vea el diseño nuevo en su pantalla y diga qué cambiar.
 
 Después toca la evaluación que pidió Fabian. No hay otra línea de desarrollo abierta.
