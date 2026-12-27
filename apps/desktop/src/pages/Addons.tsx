@@ -3,9 +3,11 @@ import { type FormEvent, useState } from "react";
 import { Icon } from "../components/Icon";
 import { P2pPanel } from "../components/P2pPanel";
 import { Ambient, type Art, Glass } from "../components/Scene";
+import { UpdateCheck } from "../components/UpdateNotice";
 import { addonClient } from "../lib/backend";
 import { SAMPLE_ADDON_URL } from "../lib/sampleAddon";
 import type { InstalledAddons } from "../lib/useAddons";
+import type { Updates } from "../lib/useUpdates";
 
 const resourceNames: Record<string, string> = {
   catalog: "Catálogo",
@@ -19,7 +21,8 @@ function provides({ manifest }: Addon): string {
   return [...new Set(names)].join(", ");
 }
 
-export function Addons({ installed, art }: { installed: InstalledAddons; art: Art }) {
+export function Addons(props: { installed: InstalledAddons; updates: Updates; art: Art }) {
+  const { installed, updates, art } = props;
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -155,6 +158,7 @@ export function Addons({ installed, art }: { installed: InstalledAddons; art: Ar
       <p className="hint muted">
         Los Add-ons los hace la comunidad, no Orbit. Instala solo los de gente en la que confíes.
       </p>
+      <UpdateCheck updates={updates} />
     </>
   );
 }

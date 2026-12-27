@@ -9,6 +9,7 @@ mod links;
 mod p2p;
 mod source_check;
 mod tmdb;
+mod updates;
 mod video;
 
 use std::sync::Arc;
@@ -31,6 +32,7 @@ fn main() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .manage(addon_http::client())
         .manage(library_file::WriteLock::default())
+        .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
             addon_http::fetch_addon_json,
             device::device_info,
@@ -40,6 +42,9 @@ fn main() {
             links::open_link,
             tmdb::tmdb_ready,
             tmdb::tmdb_get,
+            updates::update_check,
+            updates::update_install,
+            updates::update_restart,
             p2p::p2p_overview,
             p2p::p2p_configure,
             p2p::p2p_open,
@@ -71,6 +76,7 @@ fn main() {
             })?);
             video::attach(&window, Arc::clone(&player))?;
             app.manage(player);
+            updates::clean(app.handle());
             app.manage(p2p::P2p::new(app.handle())?);
             Ok(())
         })

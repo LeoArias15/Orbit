@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.8.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.9.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -16,6 +16,7 @@
 - La ficha toma los colores de la portada.
 - Al terminar un episodio, el punto azul cuenta 10 segundos y empieza el siguiente. En los créditos se puede saltar antes. Los especiales y lo que no se ha estrenado no cuentan.
 - Quitar un título de «Seguir viendo» sin borrar su historial.
+- Actualizaciones desde la app: Orbit busca versiones nuevas al abrirse y cada 3 horas, avisa en la barra y las instala con un clic y la contraseña del sistema. La primera que lo trae, la 0.9.0, se instala a mano.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 
 ## Qué no se reproduce

@@ -34,13 +34,24 @@ jobs:
       - run: pnpm test
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-      - run: cargo test --package orbit-player --package orbit-p2p --locked
+      - run: cargo test --package orbit-player --package orbit-p2p --package orbit --locked
       - name: Instalador
         run: pnpm build
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      # Solo lo que ya está en main se firma: Orbit no instala nada sin esta firma.
+      - name: Firma
+        if: github.event_name == 'push'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          pnpm --filter @orbit/desktop tauri signer sign --password "" --app-version "$version" \
+            "$PWD/target/release/bundle/deb/Orbit_${version}_amd64.deb"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: orbit-deb
-          path: target/release/bundle/deb/*.deb
+          path: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/deb/*.deb.sig
           if-no-files-found: error

@@ -11,8 +11,10 @@ Por ahora funciona solo en Ubuntu.
 ## Instalar
 
 ```bash
-sudo apt install ./Orbit_0.8.0_amd64.deb
+sudo apt install ./Orbit_0.9.0_amd64.deb
 ```
+
+Desde la 0.9.0, Orbit avisa cuando hay una versión nueva y la instala desde la propia app.
 
 Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
 

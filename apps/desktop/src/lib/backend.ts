@@ -1,4 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
@@ -51,6 +52,26 @@ export const openLink = (url: string) => invoke<void>("open_link", { url });
 
 /** Si esta versión trae la clave de TMDB. */
 export const platformsReady = () => invoke<boolean>("tmdb_ready");
+
+/** Mismos nombres que en apps/desktop/src-tauri/src/updates.rs. */
+export interface Update {
+  version: string;
+  /** Novedades, en Markdown. */
+  notes: string;
+  bytes: number;
+}
+
+export type UpdateProgress = { step: "downloading"; percent: number } | { step: "installing" };
+
+export const updates = {
+  current: getVersion,
+  /** La versión más nueva, si no es la que está abierta. */
+  check: () => invoke<Update | null>("update_check"),
+  /** Descarga, comprueba la firma y pide la contraseña del sistema. */
+  install: (follow: (progress: UpdateProgress) => void) =>
+    invoke<void>("update_install", { onProgress: new Channel<UpdateProgress>(follow) }),
+  restart: () => invoke<void>("update_restart"),
+};
 
 /** Lo próximo que se pida vendrá de los Add-ons y no de la memoria. */
 export function forgetAnswers() {

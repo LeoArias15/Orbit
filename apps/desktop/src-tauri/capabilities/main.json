@@ -3,6 +3,7 @@
   "identifier": "main",
   "windows": ["main"],
   "permissions": [
+    "core:app:allow-version",
     "core:event:default",
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",

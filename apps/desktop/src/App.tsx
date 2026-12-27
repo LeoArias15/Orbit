@@ -12,12 +12,14 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import { Icon, Logo } from "./components/Icon";
 import { ArtContext, Frost } from "./components/Scene";
 import { Thumb } from "./components/Thumb";
+import { UpdateButton } from "./components/UpdateNotice";
 import { followArrowKeys } from "./lib/arrowKeys";
 import { artOf } from "./lib/titles";
 import { useAddons } from "./lib/useAddons";
 import { useLanguage } from "./lib/useLanguage";
 import { useLibrary } from "./lib/useLibrary";
 import type { RankedSource } from "./lib/useSources";
+import { useUpdates } from "./lib/useUpdates";
 import { Addons } from "./pages/Addons";
 import { CatalogPage } from "./pages/CatalogPage";
 import { Detail } from "./pages/Detail";
@@ -86,6 +88,7 @@ const sections = [
 export function App() {
   const installed = useAddons();
   const store = useLibrary();
+  const updates = useUpdates();
   const [language, setLanguage] = useLanguage();
   const [stack, setStack] = useState<View[]>([{ page: "home" }]);
   const open: Open = (view) => setStack((views) => [...views, view]);
@@ -140,7 +143,7 @@ export function App() {
           <LibraryPage addons={addons} library={library} change={change} art={art} open={open} />
         );
       case "addons":
-        return <Addons installed={installed} art={art} />;
+        return <Addons installed={installed} updates={updates} art={art} />;
       case "catalog":
         return <CatalogPage {...view} art={art} open={open} back={back} />;
       case "platform":
@@ -181,6 +184,7 @@ export function App() {
               {name}
             </button>
           ))}
+          <UpdateButton updates={updates} />
         </nav>
       )}
       {/* Las pantallas anteriores siguen montadas: al volver están como se dejaron. */}

@@ -113,6 +113,13 @@ crates/orbit-p2p: películas por P2P, en un proceso aparte (Rust)
 
 **Fuera de Orbit, los enlaces exactos salen de los Add-ons.** TMDB dice en qué plataforma está un título, pero no da el enlace: solo su propia página. Si ningún Add-on lo trae, Orbit abre el buscador de la plataforma y lo dice. Esos enlaces nunca cuentan como fuente.
 
+**Las actualizaciones salen de las versiones publicadas en GitHub.** Orbit pregunta por la última al abrirse y cada 3 horas. No descarga ni instala nada hasta que la persona lo pide, y espera su clic para reiniciar.
+
+- El instalador va firmado (minisign, con `tauri signer`). La llave pública está en `apps/desktop/src-tauri/actualizaciones.pub`. La privada está en la computadora de Fabian y en el secreto `TAURI_SIGNING_PRIVATE_KEY` de GitHub, que solo firma lo que ya está en `main`.
+- Orbit comprueba la firma y que el paquete sea la versión anunciada antes de pedir permiso al sistema. La contraseña la pide Ubuntu con `pkexec`: Orbit no la ve.
+- Cada versión publicada lleva dos archivos, `Orbit_X_amd64.deb` y `Orbit_X_amd64.deb.sig`. Sin el segundo, Orbit no la ofrece.
+- Sin la llave privada, las copias instaladas no aceptan más actualizaciones: habría que instalar a mano una versión con una llave nueva.
+
 ### Seguridad
 
 - De un Add-on solo se aceptan datos, nunca código.
