@@ -34,9 +34,38 @@ pub struct Limits {
     pub disk_bytes: u64,
 }
 
+/// Un torrent que se quiere ver, tal como lo trae un Add-on.
+///
+/// Solo el hash es obligatorio. Si el Add-on dice qué archivo es
+/// (`file_index`, o su nombre en `filename`), se reproduce ese; si no,
+/// el video más grande del torrent. Los `trackers` son los que el
+/// Add-on anuncia para encontrar a quien lo comparte, además de la DHT.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Open {
+    pub info_hash: String,
+    #[serde(default)]
+    pub file_index: Option<usize>,
+    #[serde(default)]
+    pub filename: Option<String>,
+    #[serde(default)]
+    pub trackers: Vec<String>,
+}
+
+impl Open {
+    pub fn new(info_hash: impl AsRef<str>) -> Self {
+        Self {
+            info_hash: info_hash.as_ref().to_owned(),
+            file_index: None,
+            filename: None,
+            trackers: Vec::new(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Request {
-    info_hash: String,
+    #[serde(flatten)]
+    open: Open,
     folder: PathBuf,
     limits: Limits,
 }
@@ -55,7 +84,7 @@ impl Playback {
     /// esperar la respuesta, el proceso se cierra.
     pub async fn start(
         program: &Path,
-        info_hash: &str,
+        open: &Open,
         folder: &Path,
         limits: Limits,
     ) -> Result<Self, String> {
@@ -72,7 +101,7 @@ impl Playback {
         let folder = folder.to_owned();
         fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
         let request = Request {
-            info_hash: info_hash.to_owned(),
+            open: open.clone(),
             folder: folder.clone(),
             limits,
         };
@@ -159,7 +188,7 @@ pub fn run_process() -> anyhow::Result<()> {
 async fn attend(request: &Request) -> anyhow::Result<()> {
     let started = Engine::start(
         &Catalogue::load(),
-        &request.info_hash,
+        &request.open,
         &request.folder,
         request.limits,
         Network::Public,
