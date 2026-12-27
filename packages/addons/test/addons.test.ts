@@ -18,6 +18,7 @@ import {
   subtitleUrl,
   supports,
   torrentHash,
+  torrentSource,
   videosOf,
 } from "../src";
 
@@ -213,7 +214,7 @@ describe("fichas y fuentes", () => {
     expect(playableSource(parsed) !== undefined).toBe(kind === "direct");
   });
 
-  it("solo ofrece páginas web seguras, y nunca torrents", () => {
+  it("solo ofrece páginas web seguras, y nunca un torrent como página", () => {
     const page = (stream: object) => webPage(streamSchema.parse(stream));
     expect(page({ externalUrl: "https://www.netflix.com/title/1" })).toBe(
       "https://www.netflix.com/title/1",
@@ -245,15 +246,44 @@ describe("fichas y fuentes", () => {
 describe("torrents", () => {
   const hash = "08ada5a7a6183aae1e09d831df6748d566095a10";
   const hashOf = (fields: object) => torrentHash(streamSchema.parse(fields));
+  const torrentOf = (fields: object) => torrentSource(streamSchema.parse(fields));
 
-  it("lee el hash para buscarlo entre los comprobados", () => {
+  it("lee el hash, venga en hexadecimal o en base32", () => {
     expect(hashOf({ infoHash: hash.toUpperCase() })).toBe(hash);
     expect(hashOf({ url: `magnet:?dn=Sintel&xt=urn:btih:${hash}&tr=udp://x` })).toBe(hash);
+    expect(hashOf({ infoHash: "BCW2LJ5GDA5K4HQJ3AY56Z2I2VTASWQQ" })).toBe(hash);
+  });
+
+  it("conserva el archivo y los trackers que dice el Add-on", () => {
+    expect(
+      torrentOf({
+        infoHash: hash,
+        fileIdx: 3,
+        sources: [
+          "tracker:udp://tracker.example.org:1337/announce",
+          "dht:" + hash,
+          "tracker:udp://tracker.example.org:1337/announce",
+          "tracker:file:///etc/passwd",
+        ],
+        behaviorHints: { filename: "episodio-03.mkv" },
+      }),
+    ).toEqual({
+      infoHash: hash,
+      fileIdx: 3,
+      filename: "episodio-03.mkv",
+      trackers: ["udp://tracker.example.org:1337/announce"],
+    });
+    expect(
+      torrentOf({
+        url: `magnet:?xt=urn:btih:${hash}&tr=${encodeURIComponent("udp://tracker.example.org:1337/announce")}`,
+      })?.trackers,
+    ).toEqual(["udp://tracker.example.org:1337/announce"]);
   });
 
   it("no toma por torrent un enlace directo ni un magnet a medias", () => {
     expect(hashOf({ url: "https://example.org/a.mp4", infoHash: hash })).toBeUndefined();
     expect(hashOf({ url: `magnet:?xt=urn:btih:${hash}ff` })).toBeUndefined();
+    expect(hashOf({ infoHash: "abc" })).toBeUndefined();
     expect(hashOf({ externalUrl: "https://example.org" })).toBeUndefined();
   });
 });
