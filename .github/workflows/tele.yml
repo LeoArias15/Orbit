@@ -1,0 +1,66 @@
+name: App para la tele
+
+on:
+  pull_request:
+    paths: &rutas
+      - apps/tv/**
+      - apps/desktop/**
+      - "!apps/desktop/src-tauri/**"
+      - packages/**
+      - addons/**
+      - pnpm-lock.yaml
+      - .github/workflows/tele.yml
+  push:
+    branches: [main]
+    paths: *rutas
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: pnpm install --frozen-lockfile
+      # Solo lo que ya está en main se firma. Android no actualiza Orbit sin esta firma.
+      - name: Llave
+        if: github.event_name == 'push'
+        env:
+          KEYSTORE: ${{ secrets.ORBIT_TV_KEYSTORE }}
+          PASSWORD: ${{ secrets.ORBIT_TV_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "::error::Falta el secreto ORBIT_TV_KEYSTORE"; exit 1; fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/orbit-tv.p12"
+          echo "ORBIT_TV_KEYSTORE=$RUNNER_TEMP/orbit-tv.p12" >> "$GITHUB_ENV"
+          echo "ORBIT_TV_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+      - name: Pruebas y APK
+        working-directory: apps/tv
+        run: ./gradlew testDebugUnitTest lintRelease assembleRelease
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      - name: Nombre del APK
+        run: cp apps/tv/app/build/outputs/apk/release/app-release*.apk Orbit-TV.apk
+      - name: Borrar la llave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/orbit-tv.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbit-tv
+          path: Orbit-TV.apk
+          if-no-files-found: error

@@ -136,6 +136,15 @@ export interface FollowedShow {
 /** Deja anotado de qué avisar cuando Orbit está cerrado. */
 export const saveFollowed = (shows: FollowedShow[]) => invoke<void>("save_followed", { shows });
 
+/** Cierra Orbit. Solo en la tele, donde no hay ventana con su botón. */
+export const exitApp = () => invoke<void>("exit_app");
+
+/** Avisa a la tele de si se está en un campo de texto, para que OK abra el teclado. */
+/** Pulsaron OK sobre un campo de texto. */
+export const onKeyboard = (handler: () => void): Promise<UnlistenFn> => listen("keyboard", handler);
+
+export const setTyping = (typing: boolean) => invoke<void>("set_typing", { typing });
+
 export const libraryFile = {
   read: () => invoke<string | null>("read_library"),
   write: (json: string) => invoke<void>("write_library", { json }),

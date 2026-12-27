@@ -20,6 +20,8 @@ import {
   player,
   toggleFullscreen,
 } from "../lib/backend";
+import { type Direction, moveFocus, pressChoice } from "../lib/arrowKeys";
+import { ON_TV } from "../lib/device";
 import { errorText } from "../lib/errorText";
 import { clock, languageName, savedEpisode } from "../lib/format";
 import { localeTag, t, translateError } from "../lib/i18n";
@@ -31,7 +33,7 @@ import { useMediaControls } from "../lib/useMediaControls";
 import type { RankedSource } from "../lib/useSources";
 import { TvPlayer } from "./TvPlayer";
 
-const HIDE_CONTROLS_AFTER = 3000;
+const HIDE_CONTROLS_AFTER = ON_TV ? 5000 : 3000;
 const VOLUME_STEP = 5;
 const SAVE_EVERY = 10_000;
 /** Fuentes que se intentan seguidas antes de rendirse. */
@@ -44,6 +46,11 @@ const END_MARGIN = 60;
 /** Con menos que esto por delante, saltar la entrada ya no sirve. */
 const INTRO_MARGIN = 2;
 const DELAY_STEP = 0.5;
+/** Con el control remoto se salta al soltar el botón, no en cada pulsación. */
+const SEEK_WAIT = 450;
+/** Pulsaciones seguidas a partir de las que se avanza más de prisa. */
+const SEEK_FASTER_EVERY = 6;
+const SEEK_FASTEST = 6;
 /** Altura de los subtítulos para que la barra no los tape. */
 const ABOVE_CONTROLS = 84;
 
@@ -135,7 +142,7 @@ function VideoPlayer(props: VideoPlayerProps) {
   const [notice, setNotice] = useState<string>();
   const [menu, setMenu] = useState<"audio" | "subtitles" | "source" | "tv">();
   const [target, setTarget] = useState<number>();
-  const controlsVisible = useControlsVisible(state.paused || menu !== undefined);
+  const [controlsVisible, hideControls] = useControlsVisible(state.paused || menu !== undefined);
   const [ended, setEnded] = useState(false);
   const next = useMemo(
     () => followingVideo(playback.series.videos, playback.videoId, new Date()),
@@ -279,7 +286,11 @@ function VideoPlayer(props: VideoPlayerProps) {
     if (state.muted) run(player.setMuted(false));
   };
   const leave = async () => {
-    if (menu) setMenu(undefined);
+    if (menu) {
+      setMenu(undefined);
+      // Se vuelve al botón que lo abrió.
+      if (ON_TV) document.querySelector<HTMLElement>(".player [aria-expanded='true']")?.focus();
+    } else if (ON_TV && controlsVisible && !state.paused && !ended) hideControls();
     else if (!(await exitFullscreen())) back();
   };
 
@@ -317,9 +328,89 @@ function VideoPlayer(props: VideoPlayerProps) {
   };
   const latestShortcuts = useRef(shortcuts);
   latestShortcuts.current = shortcuts;
+
+  /** Adónde se va con el control remoto mientras se siguen pulsando las flechas. */
+  const jump = useRef<{ target: number; presses: number; timer: number }>(undefined);
+  useEffect(() => () => window.clearTimeout(jump.current?.timer), []);
+  const nudge = (way: 1 | -1) => {
+    if (state.duration === null) return;
+    const { target: from, presses, timer } = jump.current ?? {
+      target: state.position,
+      presses: 0,
+      timer: 0,
+    };
+    window.clearTimeout(timer);
+    const speed = Math.min(SEEK_FASTEST, 1 + Math.floor(presses / SEEK_FASTER_EVERY));
+    const to = Math.min(Math.max(0, from + way * seekStep * speed), state.duration);
+    setTarget(to);
+    jump.current = {
+      target: to,
+      presses: presses + 1,
+      timer: window.setTimeout(() => {
+        jump.current = undefined;
+        setTarget(undefined);
+        setState((current) => ({ ...current, position: to }));
+        run(player.seek(to));
+      }, SEEK_WAIT),
+    };
+  };
+
+  /** Las teclas del control remoto. Devuelve si ya hizo algo con esta. */
+  const onRemote = (event: KeyboardEvent): boolean => {
+    const screen = document.querySelector(".player");
+    if (!screen) return false;
+    if (pressChoice(event)) return true;
+    const way = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : undefined;
+    const active = document.activeElement;
+    const slider = screen.querySelector<HTMLElement>("input[type='range']");
+    if (!menu && way && (!controlsVisible || active === slider)) {
+      slider?.focus();
+      nudge(way);
+      return true;
+    }
+    if (event.key.startsWith("Arrow")) {
+      const area = screen.querySelector(".menu") ?? screen;
+      // Con los controles ocultos, la primera pulsación solo los enseña.
+      if (controlsVisible) moveFocus(event.key as Direction, area);
+      return true;
+    }
+    if (event.key !== "Enter" || (active instanceof HTMLButtonElement && screen.contains(active))) {
+      return false;
+    }
+    togglePause();
+    return true;
+  };
+  const latestOnRemote = useRef(onRemote);
+  latestOnRemote.current = onRemote;
+  /** «Saltar intro» y «Siguiente capítulo» se pulsan con OK aunque no haya controles. */
+  const offers = (inIntro || (next !== undefined && credits)) && !menu;
+  useEffect(() => {
+    if (!ON_TV || menu) return;
+    const screen = document.querySelector(".player");
+    const active = document.activeElement;
+    const offer = screen?.querySelector<HTMLElement>(".next-up");
+    if (!controlsVisible) {
+      if (offer) offer.focus();
+      else if (active instanceof HTMLElement) active.blur();
+    } else if (!screen?.contains(active)) {
+      (offer ?? screen?.querySelector<HTMLElement>(".play"))?.focus();
+    }
+  }, [controlsVisible, offers, menu]);
+  // Un menú se abre con lo elegido enfocado.
+  useEffect(() => {
+    if (!ON_TV || !menu) return;
+    const panel = document.querySelector(".player .menu");
+    panel
+      ?.querySelector<HTMLElement>("[aria-pressed='true'], input:checked, button, input")
+      ?.focus();
+  }, [menu]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (ON_TV && latestOnRemote.current(event)) {
+        event.preventDefault();
+        return;
+      }
       // La barra espaciadora ya pulsa el botón que tenga el foco.
       if (event.key === " " && event.target instanceof HTMLButtonElement) return;
       const shortcut = latestShortcuts.current[event.key];
@@ -327,8 +418,9 @@ function VideoPlayer(props: VideoPlayerProps) {
       event.preventDefault();
       shortcut();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    // En la tele va primero: lo que hace una flecha depende de si se veían los controles.
+    window.addEventListener("keydown", onKeyDown, ON_TV);
+    return () => window.removeEventListener("keydown", onKeyDown, ON_TV);
   }, []);
 
   if (failure !== undefined) {
@@ -341,7 +433,7 @@ function VideoPlayer(props: VideoPlayerProps) {
             : t("La fuente no responde o su formato no es compatible.")}
         </p>
         <p className="muted small address">{failure}</p>
-        <button type="button" className="primary" onClick={back}>
+        <button type="button" className="primary" autoFocus onClick={back}>
           {t("Volver a la ficha")}
         </button>
       </div>
@@ -388,9 +480,16 @@ function VideoPlayer(props: VideoPlayerProps) {
         </p>
       )}
       <header className="player-top">
-        <button type="button" className="round large smoked" aria-label={t("Volver")} onClick={back}>
-          <Icon name="back" size={26} />
-        </button>
+        {!ON_TV && (
+          <button
+            type="button"
+            className="round large smoked"
+            aria-label={t("Volver")}
+            onClick={back}
+          >
+            <Icon name="back" size={26} />
+          </button>
+        )}
         <h1 className="smoked">
           {[playback.title.name, savedEpisode(playback.episode)].filter(Boolean).join(" · ")}
         </h1>
@@ -567,22 +666,27 @@ function VideoPlayer(props: VideoPlayerProps) {
           }}
         />
         <span className="time">{state.duration === null ? "–" : clock(state.duration)}</span>
-        <button
-          type="button"
-          className="round"
-          aria-label={state.muted ? t("Activar el sonido") : t("Silenciar")}
-          onClick={() => run(player.setMuted(!state.muted))}
-        >
-          <Icon name={state.muted || state.volume === 0 ? "muted" : "volume"} />
-        </button>
-        <div className="volume">
-          <Slider
-            label={t("Volumen")}
-            value={state.muted ? 0 : state.volume}
-            max={100}
-            onChange={changeVolume}
-          />
-        </div>
+        {/* El volumen de la tele es el de su control. */}
+        {!ON_TV && (
+          <>
+            <button
+              type="button"
+              className="round"
+              aria-label={state.muted ? t("Activar el sonido") : t("Silenciar")}
+              onClick={() => run(player.setMuted(!state.muted))}
+            >
+              <Icon name={state.muted || state.volume === 0 ? "muted" : "volume"} />
+            </button>
+            <div className="volume">
+              <Slider
+                label={t("Volumen")}
+                value={state.muted ? 0 : state.volume}
+                max={100}
+                onChange={changeVolume}
+              />
+            </div>
+          </>
+        )}
         <button
           type="button"
           className="round"
@@ -603,34 +707,43 @@ function VideoPlayer(props: VideoPlayerProps) {
         >
           <Icon name="subtitles" />
         </button>
-        <button
-          type="button"
-          className="round"
-          aria-label={t("Enviar a la tele")}
-          aria-expanded={menu === "tv"}
-          onClick={() => setMenu(menu === "tv" ? undefined : "tv")}
-        >
-          <Icon name="tv" />
-        </button>
-        <button
-          type="button"
-          className="round"
-          aria-label={t("Pantalla completa")}
-          onClick={() => run(toggleFullscreen())}
-        >
-          <Icon name="fullscreen" />
-        </button>
+        {!ON_TV && (
+          <>
+            <button
+              type="button"
+              className="round"
+              aria-label={t("Enviar a la tele")}
+              aria-expanded={menu === "tv"}
+              onClick={() => setMenu(menu === "tv" ? undefined : "tv")}
+            >
+              <Icon name="tv" />
+            </button>
+            <button
+              type="button"
+              className="round"
+              aria-label={t("Pantalla completa")}
+              onClick={() => run(toggleFullscreen())}
+            >
+              <Icon name="fullscreen" />
+            </button>
+          </>
+        )}
       </footer>
     </div>
   );
 }
 
-/** Muestra los controles al mover el ratón y los oculta tras un rato quieto. */
-function useControlsVisible(keep: boolean): boolean {
+/**
+ * Muestra los controles al mover el ratón o pulsar una tecla y los oculta tras un
+ * rato quieto, o antes con lo segundo que devuelve.
+ */
+function useControlsVisible(keep: boolean): [visible: boolean, hide: () => void] {
   const [active, setActive] = useState(true);
   useEffect(() => {
     let timer: number;
-    const wake = () => {
+    const wake = (event?: Event) => {
+      // Atrás los oculta: no debe volver a mostrarlos.
+      if (ON_TV && event instanceof KeyboardEvent && event.key === "Escape") return;
       setActive(true);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setActive(false), HIDE_CONTROLS_AFTER);
@@ -644,7 +757,7 @@ function useControlsVisible(keep: boolean): boolean {
       window.removeEventListener("keydown", wake);
     };
   }, []);
-  return active || keep;
+  return [active || keep, () => setActive(false)];
 }
 
 /**

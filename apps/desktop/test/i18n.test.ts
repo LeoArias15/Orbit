@@ -8,18 +8,18 @@ import { pt } from "../src/lib/i18n/pt";
 const root = join(import.meta.dirname, "../../..");
 const slots = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 
-/** Los mensajes que Rust puede enseñar a la persona: están entre comillas y acaban en punto. */
-function rustMessages(folder: string): string[] {
+/** Los mensajes que Rust o Kotlin pueden enseñar: están entre comillas y acaban en punto. */
+function nativeMessages(folder: string): string[] {
   return readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith(".rs"))
+    .filter((file) => /\.(rs|kt)$/.test(file))
     .flatMap((file) => {
       const code = readFileSync(join(root, folder, file), "utf8").split("#[cfg(test)]")[0]!;
       return [...code.matchAll(/"([A-ZÁÉÍÓÚ¿][^"\n]* [^"\n]*\.)"/g)].map((found) => found[1]!);
     })
     .map((text) => {
-      // `{}` de Rust es un hueco sin nombre: se compara por la posición.
+      // `{}` de Rust y `$x` de Kotlin son huecos: se comparan por la posición.
       let slot = 0;
-      return text.replace(/\{\w*\}/g, () => `{${slot++}}`);
+      return text.replace(/\{\w*\}|\$\w+|\$\{[^}]*\}/g, () => `{${slot++}}`);
     });
 }
 
@@ -41,11 +41,13 @@ describe("traducciones", () => {
     }
   });
 
-  it("incluyen todos los errores que escribe Rust", () => {
+  it("incluyen todos los errores que escriben Rust y Kotlin", () => {
     const known = new Set(Object.keys(en).map(unnamed));
-    const rust = [...rustMessages("apps/desktop/src-tauri/src"), ...rustMessages("crates")];
+    const rust = [...nativeMessages("apps/desktop/src-tauri/src"), ...nativeMessages("crates")];
+    const kotlin = nativeMessages("apps/tv/app/src/main");
     expect(rust.length).toBeGreaterThan(30);
-    expect(rust.filter((text) => !known.has(text))).toEqual([]);
+    expect(kotlin.length).toBeGreaterThan(20);
+    expect([...rust, ...kotlin].filter((text) => !known.has(text))).toEqual([]);
   });
 
   it("traducen un texto, un plural y un error ya rellenado", () => {

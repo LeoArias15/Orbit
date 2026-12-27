@@ -1,4 +1,6 @@
-type Direction = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+import { ON_TV } from "./device";
+
+export type Direction = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
 const FOCUSABLE =
   "button:enabled, input:enabled, summary, a[href], select:enabled, [tabindex='0']";
@@ -31,45 +33,94 @@ function cost(from: DOMRect, to: DOMRect, direction: Direction): number {
   return Math.max(0, forward) + aside * SIDE_COST + center * 0.2;
 }
 
+/** Lo que se tocó al final, por si desaparece con el foco puesto. */
+let lastPlace: DOMRect | undefined;
+
+const middle = ({ left, top, width, height }: DOMRect) => [left + width / 2, top + height / 2] as const;
+
+function nearest(places: HTMLElement[], place: DOMRect): HTMLElement | undefined {
+  const [x, y] = middle(place);
+  const away = (element: HTMLElement) => {
+    const [left, top] = middle(element.getBoundingClientRect());
+    return Math.hypot(left - x, top - y);
+  };
+  return places.toSorted((a, b) => away(a) - away(b))[0];
+}
+
+/** Lleva el foco a lo más cercano en esa dirección, sin salir de `area`. */
+export function moveFocus(direction: Direction, area: ParentNode = document): void {
+  const active = document.activeElement;
+  const places = [...area.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (element) => element !== active && element.getClientRects().length > 0,
+  );
+  if (!active || active === document.body || !area.contains(active)) {
+    const inPage = places.filter((element) => element.closest("main, .floating"));
+    (lastPlace && active === document.body ? nearest(inPage, lastPlace) : inPage[0])?.focus();
+    return;
+  }
+  const from = active.getBoundingClientRect();
+  let best: HTMLElement | undefined;
+  let least = Infinity;
+  for (const element of places) {
+    const price = cost(from, element.getBoundingClientRect(), direction);
+    if (price < least) [best, least] = [element, price];
+  }
+  if (!best) return;
+  best.focus({ preventScroll: true });
+  if (ON_TV && best.closest(".featured, .detail-text, .nav")) {
+    // Lo de arriba se ve entero, con su título.
+    document.querySelector("main:not([hidden])")?.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  // Un carrusel se desliza solo al recibir el foco: aquí solo se sube o se baja.
+  const page = best.closest(".carousel-view") && best.closest(".main");
+  if (page) {
+    const { top, height } = best.getBoundingClientRect();
+    page.scrollBy({ top: top + height / 2 - page.clientHeight / 2, behavior: "smooth" });
+  } else best.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+/** Enter no marca por sí solo las casillas ni las opciones. */
+export function pressChoice(event: KeyboardEvent): boolean {
+  const { activeElement: active } = document;
+  if (event.key !== "Enter" || !(active instanceof HTMLInputElement)) return false;
+  if (active.type !== "radio" && active.type !== "checkbox") return false;
+  active.click();
+  return true;
+}
+
 /** Mueve el foco con las flechas, como en una tele. Devuelve cómo quitarlo. */
 export function followArrowKeys(): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     const active = document.activeElement;
-    // Los menús abiertos y el reproductor tienen sus propias teclas.
-    if (document.querySelector(".floating, .player")) return;
-    if (event.key === "Enter" && active instanceof HTMLInputElement) {
-      if (active.type === "radio" || active.type === "checkbox") active.click();
-      return;
-    }
-    if (!event.key.startsWith("Arrow")) return;
+    // El reproductor y las listas desplegables tienen sus propias teclas.
+    if (document.querySelector(".player")) return;
+    const popup = [...document.querySelectorAll(".floating")].at(-1);
+    if (popup?.querySelector("[role='listbox'], [role='menu']")) return;
+    if (pressChoice(event) || !event.key.startsWith("Arrow")) return;
     const direction = event.key as Direction;
     if (isText(active) && (direction === "ArrowLeft" || direction === "ArrowRight")) return;
-
-    const places = [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-      (element) => element !== active && element.getClientRects().length > 0,
-    );
     event.preventDefault();
-    if (!active || active === document.body) {
-      places.find((element) => element.closest("main"))?.focus();
-      return;
-    }
-    const from = active.getBoundingClientRect();
-    let best: HTMLElement | undefined;
-    let least = Infinity;
-    for (const element of places) {
-      const price = cost(from, element.getBoundingClientRect(), direction);
-      if (price < least) [best, least] = [element, price];
-    }
-    if (!best) return;
-    best.focus({ preventScroll: true });
-    // Un carrusel se desliza solo al recibir el foco: aquí solo se sube o se baja.
-    const page = best.closest(".carousel-view") && best.closest(".main");
-    if (page) {
-      const { top, height } = best.getBoundingClientRect();
-      page.scrollBy({ top: top + height / 2 - page.clientHeight / 2, behavior: "smooth" });
-    } else best.scrollIntoView({ block: "center", behavior: "smooth" });
+    moveFocus(direction, popup);
+  };
+  const recover = (place: DOMRect) => {
+    const { activeElement } = document;
+    if (activeElement && activeElement !== document.body) return;
+    if (!document.hasFocus() || document.querySelector(".floating, .player")) return;
+    const places = [...document.querySelectorAll<HTMLElement>("main:not([hidden]) :enabled")];
+    nearest(places.filter((it) => it.matches(FOCUSABLE) && it.getClientRects().length > 0), place)?.focus();
+  };
+  const remember = ({ target }: FocusEvent) => {
+    if (!(target instanceof HTMLElement)) return;
+    lastPlace = target.getBoundingClientRect();
+    // En la tele siempre hay algo elegido, también si lo que se pulsó desaparece.
+    if (ON_TV) setTimeout(recover, 200, lastPlace);
   };
   window.addEventListener("keydown", onKeyDown);
-  return () => window.removeEventListener("keydown", onKeyDown);
+  window.addEventListener("focusout", remember);
+  return () => {
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("focusout", remember);
+  };
 }

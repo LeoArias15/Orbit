@@ -20,6 +20,7 @@ import { Ambient, type Art } from "../components/Scene";
 import { Segments } from "../components/Segments";
 import { TmdbCredit } from "../components/TmdbCredit";
 import { addonClient, platforms, platformsReady } from "../lib/backend";
+import { ON_TV } from "../lib/device";
 import { summary } from "../lib/format";
 import { type Label, localeTag, t } from "../lib/i18n";
 import { type Availability, availability } from "../lib/sources";
@@ -214,7 +215,11 @@ export function TonightPage(props: {
       )}
       {found.status === "done" && (
         <p className="muted small block">
-          {t("Orbit elige aquí, en tu computadora, con tus calificaciones y tu historial.")}
+          {t(
+            ON_TV
+              ? "Orbit elige aquí, en tu tele, con tus calificaciones y tu historial."
+              : "Orbit elige aquí, en tu computadora, con tus calificaciones y tu historial.",
+          )}
         </p>
       )}
       {found.status === "done" && found.value.tmdb && <TmdbCredit />}

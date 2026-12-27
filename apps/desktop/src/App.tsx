@@ -23,6 +23,7 @@ import { useFollowed } from "./lib/useFollowed";
 import { useLanguage } from "./lib/useLanguage";
 import { useLibrary } from "./lib/useLibrary";
 import type { RankedSource } from "./lib/useSources";
+import { useRemote } from "./lib/useRemote";
 import { useUpdates } from "./lib/useUpdates";
 import { Addons } from "./pages/Addons";
 import { CalendarPage } from "./pages/CalendarPage";
@@ -123,11 +124,19 @@ export function App() {
     [],
   );
   useEffect(followArrowKeys, []);
+  const goBack = useRemote({
+    depth: stack.length,
+    page: stack.at(-1)!.page,
+    back,
+    goHome: () => setStack([{ page: "home" }]),
+  });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // Con un menú abierto, Escape solo lo cierra. El reproductor tiene el suyo.
       if (event.key !== "Escape" || document.querySelector(".floating, .player, .up-next")) return;
-      back();
+      // El navegador de la tele, si no, quita el foco.
+      event.preventDefault();
+      goBack.current();
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);

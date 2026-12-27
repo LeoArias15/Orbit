@@ -23,6 +23,7 @@ import { Poster, TitleCard } from "../components/Poster";
 import { Ring } from "../components/Ring";
 import { Ambient, type Art } from "../components/Scene";
 import { Segments } from "../components/Segments";
+import { TEXT_FIELD } from "../lib/device";
 import { clock, dayName, genreName, remaining, savedEpisode } from "../lib/format";
 import { plural, t } from "../lib/i18n";
 import { savedTitleView } from "../lib/titles";
@@ -239,6 +240,7 @@ function ListPage(props: PageProps & { list: List; back: () => void }) {
       ) : (
         <form className="form-row" onSubmit={rename}>
           <input
+            {...TEXT_FIELD}
             aria-label={t("Nombre de la lista")}
             value={name}
             onChange={(event) => setName(event.target.value)}

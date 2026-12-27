@@ -1,0 +1,14 @@
+/* Lo que cambia en la tele. Todo lo demás es de styles.css. */
+:root {
+  /* Muchas teles recortan un poco los bordes. */
+  --side: 56px;
+  --top: 104px;
+}
+/* Las filas se recorren con las flechas del control. */
+.carousel > header > .round {
+  display: none;
+}
+/* Para volver está el botón Atrás del control. */
+.back {
+  display: none;
+}

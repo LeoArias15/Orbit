@@ -1,6 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { type Library, type Title, createList, keyOf, setListed } from "@orbit/library";
 import { type FormEvent, useState } from "react";
+import { TEXT_FIELD } from "../lib/device";
 import { plural, t } from "../lib/i18n";
 import type { LibraryStore } from "../lib/useLibrary";
 import { Icon } from "./Icon";
@@ -46,6 +47,7 @@ export function ListMenu(props: {
             ))}
             <form className="popup-form" onSubmit={create}>
               <input
+                {...TEXT_FIELD}
                 aria-label={t("Nombre de la lista nueva")}
                 placeholder={t("Lista nueva")}
                 value={name}

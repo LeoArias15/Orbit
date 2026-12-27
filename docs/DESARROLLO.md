@@ -22,6 +22,7 @@ Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
 | Carpeta | Contenido |
 | --- | --- |
 | `apps/desktop` | Interfaz (React) y aplicación de escritorio (`src-tauri`) |
+| `apps/tv` | Aplicación para Android TV. Ver [TELE.md](TELE.md) |
 | `crates/orbit-player` | Motor de reproducción en Rust |
 | `crates/orbit-p2p` | Módulo P2P y su catálogo de obras comprobadas |
 | `packages/addons` | Formato de Add-ons de Stremio y elección de la mejor fuente |

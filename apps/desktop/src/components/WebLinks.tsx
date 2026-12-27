@@ -2,6 +2,7 @@ import type { Meta } from "@orbit/addons";
 import { platformOf, searchUrl } from "@orbit/platforms";
 import { useState } from "react";
 import { openLink, platforms, platformsReady } from "../lib/backend";
+import { ON_TV } from "../lib/device";
 import { errorText } from "../lib/errorText";
 import type { WebLink } from "../lib/sources";
 import { countryName } from "../lib/format";
@@ -68,7 +69,11 @@ export function WebLinks({ meta, links, art }: { meta: Meta; links: WebLink[]; a
     <Glass art={art} className="panel">
       <h2>{t("Fuera de Orbit")}</h2>
       <p className="muted small">
-        {t("Se abre en tu navegador, con tu cuenta de cada sitio.")}
+        {t(
+          ON_TV
+            ? "Se abre en la app de cada sitio, si tu tele la tiene."
+            : "Se abre en tu navegador, con tu cuenta de cada sitio.",
+        )}
         {searches.length > 0 &&
           country &&
           ` ${t("Disponibilidad en {country}: JustWatch, a través de TMDB.", {

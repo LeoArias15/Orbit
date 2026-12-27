@@ -54,6 +54,17 @@ Las películas del catálogo y sus autores están en [P2P.md](P2P.md).
 
 El video lo reproduce [libmpv](https://mpv.io), que es GPL o LGPL según cómo se compile. Orbit usa la de Ubuntu, que se instala aparte.
 
+## App para la tele
+
+| Pieza | Para qué | Licencia |
+| --- | --- | --- |
+| [Media3 ExoPlayer](https://github.com/androidx/media) | Reproduce el video | Apache 2.0 |
+| [Decodificador de Jellyfin](https://github.com/jellyfin/jellyfin-androidx-media), con [FFmpeg](https://ffmpeg.org) | El sonido que la tele no entienda | GPL-3.0 |
+| [OkHttp](https://github.com/square/okhttp) | Descargas | Apache 2.0 |
+| AndroidX y corrutinas de Kotlin | Partes de Android | Apache 2.0 |
+
+La licencia Apache 2.0 es compatible con la GPL 3.
+
 ## Licencias
 
 Orbit es GPL-3.0 o posterior. El 27 de diciembre de 2026 se revisó la licencia que declara cada dependencia que se compila en Linux: son MIT, Apache 2.0, BSD, ISC, Zlib, Unicode, MPL 2.0, LGPL 2.1 y OFL, todas compatibles con la GPL 3. Cada una conserva la suya. Para repetir la revisión: `cargo metadata` y `pnpm licenses list --prod`.

@@ -1,3 +1,4 @@
+import { ON_TV } from "./device";
 import type { Ranked, StreamInfo, Verdict } from "@orbit/addons";
 import { languageWord } from "./format";
 import { type Label, t } from "./i18n";
@@ -25,7 +26,7 @@ const reasons: Record<Exclude<Verdict, "noLanguage">, Label> = {
   unknownQuality: "No dice qué calidad tiene",
   recorded: "Grabada en el cine",
   wrongColors: "Dolby Vision: se vería con otros colores",
-  tooHeavy: "Se trabaría en tu computadora",
+  tooHeavy: ON_TV ? "Se trabaría en tu tele" : "Se trabaría en tu computadora",
 };
 
 export function reasonText({ verdict }: Ranked<unknown>, preferred: string): string {

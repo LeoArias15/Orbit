@@ -9,7 +9,7 @@
 
 ![Inicio de Orbit, con una película destacada y la fila de plataformas](docs/capturas/inicio.webp)
 
-Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta a los Add-ons que instalaste, elige la mejor fuente para tu computadora y la reproduce ahí mismo. También puedes describir lo que quieres, como «carros en Tokio». Entiende los Add-ons con formato de Stremio.
+Orbit es una aplicación para Ubuntu, con una versión para Android TV. Buscas algo, Orbit pregunta a los Add-ons que instalaste, elige la mejor fuente para tu computadora y la reproduce ahí mismo. También puedes describir lo que quieres, como «carros en Tokio». Entiende los Add-ons con formato de Stremio.
 
 ## Qué hace
 
@@ -40,7 +40,12 @@ Las capturas son de la aplicación real con datos de muestra. Las portadas se di
 sudo apt install ./Orbit_*_amd64.deb
 ```
 
-Por ahora Orbit funciona solo en Ubuntu.
+### En Android TV
+
+1. Instala **Downloader** desde la tienda de la tele y dale permiso para instalar apps desconocidas.
+2. Escribe en Downloader la dirección del archivo `Orbit-TV.apk`, que está en la [página de versiones](https://github.com/LeoArias15/Orbit/releases), en la más reciente que diga «Orbit TV».
+
+La tele guarda su propia biblioteca y sus propios Add-ons. Lo que cambia frente a la de escritorio está en [docs/TELE.md](docs/TELE.md).
 
 ## Actualizar
 

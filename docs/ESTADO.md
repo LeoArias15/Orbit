@@ -30,6 +30,10 @@
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 - La interfaz en español, inglés o portugués, a elección en Ajustes, junto con el idioma para ver y el país. Los títulos y sinopsis de TMDB salen en el idioma elegido; lo que escriben los Add-ons, en el suyo. Las traducciones están en apps/desktop/src/lib/i18n. Las novedades de cada versión siguen en español.
 
+## Orbit para la tele
+
+La misma interfaz en Android TV y Google TV, con el control remoto y otro reproductor. Va con su propia versión, la 0.1.0. Cómo está hecha, qué no tiene y cómo se publica: [TELE.md](TELE.md).
+
 ## Qué no se reproduce
 
 - Los torrents que no están en el catálogo comprobado, y por tanto los de Torrentio.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orbit</string>
+    <string name="old_webview">Tu tele necesita una versión más nueva de «Android System WebView» para abrir Orbit. Se actualiza en la tienda de apps.</string>
+    <string name="open_store">Abrir la tienda</string>
+</resources>

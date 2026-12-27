@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es" data-device="tv">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Se dibuja a 1200 de ancho y la tele lo amplía: así el texto se lee desde lejos. -->
+    <meta name="viewport" content="width=1200" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' http: https: data:; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Orbit</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/tv/main.tsx"></script>
+  </body>
+</html>

@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { P2pPanel } from "../components/P2pPanel";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { addonClient } from "../lib/backend";
+import { ON_TV, TEXT_FIELD } from "../lib/device";
 import { errorText } from "../lib/errorText";
 import { type Label, rich, t } from "../lib/i18n";
 import { SAMPLE_ADDON_URL } from "../lib/sampleAddon";
@@ -71,6 +72,7 @@ export function Addons(props: { installed: InstalledAddons; art: Art }) {
         <Glass art={art} className="link-field">
           <Icon name="link" size={24} />
           <input
+            {...TEXT_FIELD}
             aria-label={t("Enlace del Add-on")}
             value={link}
             onChange={(event) => setLink(event.target.value)}
@@ -82,7 +84,8 @@ export function Addons(props: { installed: InstalledAddons; art: Art }) {
             {t("Buscar")}
           </button>
         </Glass>
-        <p className="hint">{t("Funciona con Add-ons en formato de Stremio.")}</p>
+        <p className="hint">{t("Funciona con Add-ons en formato de Stremio.")}
+          {ON_TV && ` ${t("Es más fácil escribirlo con el control remoto de Google en tu celular.")}`}</p>
         {(error ?? installed.error) && (
           <p className="error hint" role="alert">
             {error ?? installed.error}
@@ -159,7 +162,8 @@ export function Addons(props: { installed: InstalledAddons; art: Art }) {
           })}
         </p>
       )}
-      <P2pPanel art={art} />
+      {/* El módulo P2P es solo de la app de escritorio. */}
+      {!ON_TV && <P2pPanel art={art} />}
       <p className="hint muted">
         {t("Los Add-ons los hace la comunidad, no Orbit. Instala solo los de gente en la que confíes.")}
       </p>

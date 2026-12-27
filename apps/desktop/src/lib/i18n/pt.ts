@@ -627,4 +627,38 @@ export const pt: Record<Message, string> = {
   "No se pudo preparar el video para la tele.": "Não foi possível preparar o vídeo para a TV.",
   "La tele no pudo abrir su reproductor.": "A TV não conseguiu abrir o player.",
   "Se dejó de reproducir en la tele.": "A reprodução parou na TV.",
+
+  // La app para la tele
+  "Tu tele es de {size} y la reproduce sin trabas.":
+    "Sua TV é de {size} e reproduz sem travar.",
+  "Tu tele es de {size}. Puede trabarse.":
+    "Sua TV é de {size}. Pode travar.",
+  "Se trabaría en tu tele":
+    "Travaria na sua TV",
+  "Se abre en la app de cada sitio, si tu tele la tiene.":
+    "Abre no app de cada site, se a sua TV tiver.",
+  "Es más fácil escribirlo con el control remoto de Google en tu celular.":
+    "É mais fácil digitar com o controle remoto do Google no celular.",
+  "Orbit elige aquí, en tu tele, con tus calificaciones y tu historial.":
+    "O Orbit escolhe aqui, na sua TV, com suas avaliações e seu histórico.",
+  "Confirma la instalación en la ventana de tu tele.":
+    "Confirme a instalação na janela da sua TV.",
+  "Esta tele no tiene con qué abrir esa página.":
+    "Esta TV não tem como abrir essa página.",
+  "El módulo P2P no está en la tele.":
+    "O módulo P2P não está disponível na TV.",
+  "La instalación se canceló.":
+    "A instalação foi cancelada.",
+  "Tu tele no instaló la actualización.":
+    "Sua TV não instalou a atualização.",
+  "Permite a Orbit instalar apps en los ajustes de tu tele e inténtalo de nuevo.":
+    "Permita que o Orbit instale apps nos ajustes da TV e tente de novo.",
+  "La dirección del video no es válida.":
+    "O endereço do vídeo não é válido.",
+  "La tele no pudo abrir este formato de video.":
+    "A TV não conseguiu abrir este formato de vídeo.",
+  "No se pudo cargar el video.":
+    "Não foi possível carregar o vídeo.",
+  "No se pudo cargar el subtítulo.":
+    "Não foi possível carregar a legenda.",
 };

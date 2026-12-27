@@ -14,6 +14,7 @@ import { RelatedTitles } from "../components/RelatedTitles";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { Segments } from "../components/Segments";
 import { addonClient, platforms, platformsReady } from "../lib/backend";
+import { TEXT_FIELD } from "../lib/device";
 import { errorText } from "../lib/errorText";
 import { typeName } from "../lib/format";
 import { plural, t } from "../lib/i18n";
@@ -112,6 +113,7 @@ export function Search(props: {
       <Glass art={art} className="search">
         <Icon name="search" size={28} />
         <input
+          {...TEXT_FIELD}
           id="search"
           aria-label={t("Busca por título o describe lo que quieres ver")}
           placeholder={t("Un título, o algo como «carros en Tokio»")}

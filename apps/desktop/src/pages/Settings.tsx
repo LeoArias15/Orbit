@@ -11,6 +11,7 @@ import { Stepper } from "../components/Stepper";
 import { TmdbCredit } from "../components/TmdbCredit";
 import { UpdateCheck } from "../components/UpdateNotice";
 import { platforms, platformsReady } from "../lib/backend";
+import { ON_TV } from "../lib/device";
 import { languageName } from "../lib/format";
 import { LOCALES, type Locale, getLocale, localeTag, setLocale, t } from "../lib/i18n";
 import { useCalm } from "../lib/calm";
@@ -95,8 +96,8 @@ export function Settings(props: {
         >
           <Switch label={t("Menos animaciones")} checked={calm} onChange={setCalm} />
         </Setting>
-        {/* Las películas se identifican con TMDB. */}
-        {countries.status === "done" && countries.value.length > 0 && (
+        {/* Las películas se identifican con TMDB. En la tele no hay archivo que escoger. */}
+        {!ON_TV && countries.status === "done" && countries.value.length > 0 && (
           <Setting
             name="Letterboxd"
             detail={t("Trae tus películas vistas, tus calificaciones y tu lista por ver.")}
@@ -155,16 +156,18 @@ export function Settings(props: {
             onChange={(seekStep) => change({ seekStep })}
           />
         </Setting>
-        <Setting
-          name={t("Usar la tarjeta gráfica")}
-          detail={t("Gasta menos batería. Apágalo si algún video se ve mal.")}
-        >
-          <Switch
-            label={t("Usar la tarjeta gráfica")}
-            checked={playback.hardware}
-            onChange={(hardware) => change({ hardware })}
-          />
-        </Setting>
+        {!ON_TV && (
+          <Setting
+            name={t("Usar la tarjeta gráfica")}
+            detail={t("Gasta menos batería. Apágalo si algún video se ve mal.")}
+          >
+            <Switch
+              label={t("Usar la tarjeta gráfica")}
+              checked={playback.hardware}
+              onChange={(hardware) => change({ hardware })}
+            />
+          </Setting>
+        )}
       </Glass>
       <h2 className="settings-title">{t("Subtítulos")}</h2>
       <Glass art={art} className="panel settings">
@@ -208,9 +211,10 @@ export function Settings(props: {
             value={String(playback.subtitleOutline)}
             options={[
               { value: "0", name: t("Sin contorno") },
-              { value: "1.5", name: t("Delgado") },
+              // El reproductor de la tele no deja escoger el grosor.
+              ...(ON_TV ? [] : [{ value: "1.5", name: t("Delgado") }]),
               { value: "3", name: t("Normal") },
-              { value: "4.5", name: t("Grueso") },
+              ...(ON_TV ? [] : [{ value: "4.5", name: t("Grueso") }]),
             ]}
             onChange={(value) => change({ subtitleOutline: Number(value) })}
           />
@@ -255,15 +259,19 @@ export function Settings(props: {
       <Glass art={art} className="panel settings">
         <DataSettings library={library} change={changeLibrary} />
       </Glass>
-      <h2 className="settings-title">{t("Atajos del reproductor")}</h2>
-      <Glass art={art} className="panel settings shortcuts">
-        <Shortcut keys={[t("Espacio"), "K"]} does={t("Pausar y seguir")} />
-        <Shortcut keys={["←", "→"]} does={t("Atrasar y adelantar")} />
-        <Shortcut keys={["↑", "↓"]} does={t("Subir y bajar el volumen")} />
-        <Shortcut keys={["M"]} does={t("Silenciar")} />
-        <Shortcut keys={["F"]} does={t("Pantalla completa")} />
-        <Shortcut keys={["Esc"]} does={t("Salir")} />
-      </Glass>
+      {!ON_TV && (
+        <>
+          <h2 className="settings-title">{t("Atajos del reproductor")}</h2>
+          <Glass art={art} className="panel settings shortcuts">
+            <Shortcut keys={[t("Espacio"), "K"]} does={t("Pausar y seguir")} />
+            <Shortcut keys={["←", "→"]} does={t("Atrasar y adelantar")} />
+            <Shortcut keys={["↑", "↓"]} does={t("Subir y bajar el volumen")} />
+            <Shortcut keys={["M"]} does={t("Silenciar")} />
+            <Shortcut keys={["F"]} does={t("Pantalla completa")} />
+            <Shortcut keys={["Esc"]} does={t("Salir")} />
+          </Glass>
+        </>
+      )}
       <h2 className="settings-title">{t("Acerca de")}</h2>
       <Glass art={art} className="panel settings">
         <Setting

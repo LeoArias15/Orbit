@@ -622,6 +622,40 @@ export const en = {
   "No se pudo preparar el video para la tele.": "Couldn't prepare the video for the TV.",
   "La tele no pudo abrir su reproductor.": "The TV couldn't open its player.",
   "Se dejó de reproducir en la tele.": "It stopped playing on the TV.",
+
+  // La app para la tele
+  "Tu tele es de {size} y la reproduce sin trabas.":
+    "Your TV is {size} and plays it smoothly.",
+  "Tu tele es de {size}. Puede trabarse.":
+    "Your TV is {size}. It may stutter.",
+  "Se trabaría en tu tele":
+    "It would stutter on your TV",
+  "Se abre en la app de cada sitio, si tu tele la tiene.":
+    "Opens in each site's app, if your TV has it.",
+  "Es más fácil escribirlo con el control remoto de Google en tu celular.":
+    "It's easier to type it with Google's remote on your phone.",
+  "Orbit elige aquí, en tu tele, con tus calificaciones y tu historial.":
+    "Orbit chooses right here, on your TV, using your ratings and history.",
+  "Confirma la instalación en la ventana de tu tele.":
+    "Confirm the installation in your TV's window.",
+  "Esta tele no tiene con qué abrir esa página.":
+    "This TV has nothing to open that page with.",
+  "El módulo P2P no está en la tele.":
+    "The P2P module isn't available on TV.",
+  "La instalación se canceló.":
+    "The installation was cancelled.",
+  "Tu tele no instaló la actualización.":
+    "Your TV didn't install the update.",
+  "Permite a Orbit instalar apps en los ajustes de tu tele e inténtalo de nuevo.":
+    "Allow Orbit to install apps in your TV's settings and try again.",
+  "La dirección del video no es válida.":
+    "The video address isn't valid.",
+  "La tele no pudo abrir este formato de video.":
+    "The TV couldn't open this video format.",
+  "No se pudo cargar el video.":
+    "The video couldn't be loaded.",
+  "No se pudo cargar el subtítulo.":
+    "The subtitles couldn't be loaded.",
 } as const satisfies Record<string, string>;
 
 /** Todo lo que Orbit sabe decir. */

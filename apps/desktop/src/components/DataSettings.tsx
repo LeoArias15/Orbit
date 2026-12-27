@@ -6,6 +6,7 @@ import {
 } from "@orbit/library";
 import { type ChangeEvent, useRef, useState } from "react";
 import { libraryFile } from "../lib/backend";
+import { ON_TV } from "../lib/device";
 import { errorText } from "../lib/errorText";
 import { plural, t } from "../lib/i18n";
 import type { LibraryStore } from "../lib/useLibrary";
@@ -78,39 +79,44 @@ export function DataSettings({
 
   return (
     <>
-      <Setting
-        name={t("Copia de tu biblioteca")}
-        detail={t(
-          "Guarda en Descargas lo que sigues, lo visto, tus calificaciones y tus listas.",
-        )}
-      >
-        <button
-          type="button"
-          className="secondary glass"
-          onClick={() => void save()}
-        >
-          {t("Guardar copia")}
-        </button>
-      </Setting>
-      <Setting
-        name={t("Restaurar una copia")}
-        detail={t("Cambia tu biblioteca por la de la copia.")}
-      >
-        <input
-          ref={picker}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onChange={pick}
-        />
-        <button
-          type="button"
-          className="secondary glass"
-          onClick={() => picker.current?.click()}
-        >
-          {t("Elegir archivo")}
-        </button>
-      </Setting>
+      {/* La tele no trae con qué abrir ni guardar archivos. */}
+      {!ON_TV && (
+        <>
+          <Setting
+            name={t("Copia de tu biblioteca")}
+            detail={t(
+              "Guarda en Descargas lo que sigues, lo visto, tus calificaciones y tus listas.",
+            )}
+          >
+            <button
+              type="button"
+              className="secondary glass"
+              onClick={() => void save()}
+            >
+              {t("Guardar copia")}
+            </button>
+          </Setting>
+          <Setting
+            name={t("Restaurar una copia")}
+            detail={t("Cambia tu biblioteca por la de la copia.")}
+          >
+            <input
+              ref={picker}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={pick}
+            />
+            <button
+              type="button"
+              className="secondary glass"
+              onClick={() => picker.current?.click()}
+            >
+              {t("Elegir archivo")}
+            </button>
+          </Setting>
+        </>
+      )}
       <Setting
         name={t("Borrar el historial")}
         detail={t(

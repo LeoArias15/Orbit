@@ -1,5 +1,6 @@
 import { type Device, LANGUAGES, playsSmoothly } from "@orbit/addons";
 import { useState } from "react";
+import { ON_TV } from "../lib/device";
 import { fileSize, languageName } from "../lib/format";
 import { t, translateError } from "../lib/i18n";
 import { languageText, qualityName, reasonText } from "../lib/sourceText";
@@ -127,11 +128,21 @@ export function SourcePanel(props: {
 
 function whyText({ info }: RankedSource, device: Device): string {
   const { width, height } = device.screen;
+  const smooth = playsSmoothly(info, device);
+  const size = `${width} × ${height}`;
+  if (ON_TV) {
+    return t(
+      smooth
+        ? "Tu tele es de {size} y la reproduce sin trabas."
+        : "Tu tele es de {size}. Puede trabarse.",
+      { size },
+    );
+  }
   return t(
-    playsSmoothly(info, device)
+    smooth
       ? "Tu pantalla es de {size}. Tu computadora la reproduce sin trabas."
       : "Tu pantalla es de {size}. Puede trabarse en tu computadora.",
-    { size: `${width} × ${height}` },
+    { size },
   );
 }
 

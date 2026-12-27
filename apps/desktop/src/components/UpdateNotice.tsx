@@ -1,6 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { useState } from "react";
 import { updates as backend } from "../lib/backend";
+import { ON_TV } from "../lib/device";
 import { errorText } from "../lib/errorText";
 import { fileSize } from "../lib/format";
 import { t } from "../lib/i18n";
@@ -87,7 +88,11 @@ function Notice({ updates }: { updates: Updates }) {
           <p className="small">
             {stage.step === "downloading"
               ? t("Descargando. Puedes seguir usando Orbit.")
-              : t("Instalando. Tu sistema te pide la contraseña.")}
+              : t(
+                  ON_TV
+                    ? "Confirma la instalación en la ventana de tu tele."
+                    : "Instalando. Tu sistema te pide la contraseña.",
+                )}
           </p>
         </div>
       )}
