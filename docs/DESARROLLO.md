@@ -17,6 +17,8 @@ sudo apt install build-essential pkg-config ffmpeg libmpv-dev libwebkit2gtk-4.1-
 
 Las plataformas necesitan una clave de TMDB al compilar: `TMDB_API_KEY=… pnpm build`. Sin ella, Orbit funciona igual y no las muestra. En GitHub está guardada como secreto del repositorio; nunca va en el código.
 
+`python3 scripts/fluidez/medir.py` abre el Orbit instalado con datos de prueba, lo recorre solo y dice si algo se traba. Con `--orbit` mide otra copia, para comparar antes y después.
+
 Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
 
 | Carpeta | Contenido |

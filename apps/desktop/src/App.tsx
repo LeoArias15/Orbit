@@ -272,7 +272,7 @@ export function App() {
         <main
           key={`${index}-${view.page}`}
           className={view.page === "player" ? "screen" : "screen main"}
-          hidden={index !== stack.length - 1}
+          data-covered={index !== stack.length - 1 || undefined}
           ref={index === stack.length - 1 ? screen : undefined}
           onScroll={({ currentTarget }) => setScrolled(currentTarget.scrollTop > NEAR_TOP)}
         >

@@ -47,7 +47,7 @@ export function followArrowKeys(): () => void {
     if (isText(active) && (direction === "ArrowLeft" || direction === "ArrowRight")) return;
 
     const places = [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-      (element) => element !== active && element.getClientRects().length > 0,
+      (element) => element !== active && element.checkVisibility({ visibilityProperty: true }),
     );
     event.preventDefault();
     if (!active || active === document.body) {
