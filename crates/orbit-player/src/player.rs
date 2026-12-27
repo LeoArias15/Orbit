@@ -25,6 +25,22 @@ pub struct Source {
     pub start: f64,
     /// Códigos de idioma preferidos para el audio y los subtítulos.
     pub languages: Vec<String>,
+    /// Los de los subtítulos. Vacío si son los mismos que los del audio.
+    pub subtitle_languages: Vec<String>,
+}
+
+/// Lo que cada quien ajusta a su gusto.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Options {
+    /// Decodificar con la tarjeta gráfica cuando se puede.
+    pub hardware: bool,
+    /// Color de la letra, como `#RRGGBB`.
+    pub subtitle_color: String,
+    /// Grosor del contorno. El normal de mpv es 3.
+    pub subtitle_outline: f64,
+    /// Opacidad de la caja negra detrás del texto, de 0 (sin caja) a 1.
+    pub subtitle_background: f64,
 }
 
 struct Shared {
@@ -137,7 +153,12 @@ impl Player {
         handle.set_property("sid", "auto")?;
         let languages = source.languages.join(",");
         handle.set_property("alang", &languages)?;
-        handle.set_property("slang", &languages)?;
+        let subtitles = if source.subtitle_languages.is_empty() {
+            languages
+        } else {
+            source.subtitle_languages.join(",")
+        };
+        handle.set_property("slang", &subtitles)?;
         let start = source.start.max(0.0);
         handle.set_property("start", &format!("{start:.3}"))?;
         handle.set_property("pause", "no")?;
@@ -208,6 +229,29 @@ impl Player {
         self.shared.handle.set_property("sub-scale", &scale)
     }
 
+    /// Se queda puesto para los videos siguientes.
+    pub fn configure(&self, options: &Options) -> Result<()> {
+        let handle = &self.shared.handle;
+        let hardware = if options.hardware { "auto-safe" } else { "no" };
+        handle.set_property("hwdec", hardware)?;
+        let color = hex_color(&options.subtitle_color).unwrap_or("#FFFFFF");
+        handle.set_property("sub-color", color)?;
+        let outline = format!("{:.1}", options.subtitle_outline.clamp(0.0, 10.0));
+        handle.set_property("sub-border-size", &outline)?;
+        // mpv dibuja una caja en cuanto el color de fondo deja de ser transparente.
+        let alpha = (options.subtitle_background.clamp(0.0, 1.0) * 255.0).round() as u8;
+        handle.set_property("sub-back-color", &format!("#{alpha:02X}000000"))?;
+        // Desde mpv 0.38 la caja hay que pedirla. Las versiones de antes no
+        // conocen la opción.
+        let style = if alpha > 0 {
+            "background-box"
+        } else {
+            "outline-and-shadow"
+        };
+        let _ = handle.set_property("sub-border-style", style);
+        Ok(())
+    }
+
     /// Altura de los subtítulos, donde 100 es el borde de abajo.
     pub fn set_subtitle_position(&self, percent: u32) -> Result<()> {
         self.shared
@@ -252,6 +296,11 @@ fn web_url(text: &str) -> Result<Url> {
         "http" | "https" if url.has_host() => Ok(url),
         _ => Err(Error::InvalidUrl),
     }
+}
+
+fn hex_color(text: &str) -> Option<&str> {
+    let digits = text.strip_prefix('#')?;
+    (digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit())).then_some(text)
 }
 
 fn header_field(name: &str, value: &str) -> Result<String> {

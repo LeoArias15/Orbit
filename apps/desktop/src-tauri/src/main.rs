@@ -50,6 +50,7 @@ fn main() {
             p2p::p2p_open,
             p2p::p2p_close,
             commands::player_load,
+            commands::player_configure,
             commands::player_stop,
             commands::player_set_paused,
             commands::player_seek,

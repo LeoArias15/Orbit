@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use orbit_player::{Player, Source};
+use orbit_player::{Options, Player, Source};
 use tauri::State;
 
 type PlayerState<'a> = State<'a, Arc<Player>>;
@@ -21,13 +21,20 @@ pub fn player_load(
     headers: HashMap<String, String>,
     start: f64,
     languages: Vec<String>,
+    subtitle_languages: Vec<String>,
 ) -> CommandResult {
     reply(player.load(&Source {
         url,
         headers: headers.into_iter().collect(),
         start,
         languages,
+        subtitle_languages,
     }))
+}
+
+#[tauri::command(async)]
+pub fn player_configure(player: PlayerState<'_>, options: Options) -> CommandResult {
+    reply(player.configure(&options))
 }
 
 #[tauri::command(async)]

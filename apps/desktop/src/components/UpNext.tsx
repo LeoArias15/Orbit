@@ -4,17 +4,16 @@ import type { Playback } from "../App";
 import { player } from "../lib/backend";
 import { episodeName } from "../lib/format";
 import { t } from "../lib/i18n";
+import { usePlayback } from "../lib/playback";
 import { useSources } from "../lib/useSources";
 import { Icon } from "./Icon";
 import { Orbit } from "./Orbit";
 import { Poster } from "./Poster";
 import { Aura } from "./Scene";
 
-const SECONDS = 10;
-
 /**
  * El episodio que sigue. Mientras el punto da la vuelta se busca su fuente, y al
- * completarla empieza solo.
+ * completarla empieza solo. Si se apagó en Ajustes, espera a que lo pidan.
  */
 export function UpNext(props: {
   playback: Playback;
@@ -26,6 +25,7 @@ export function UpNext(props: {
   const { playback, video, addons, go, back } = props;
   const { title, language, series } = playback;
   const [due, setDue] = useState(false);
+  const [{ autoNext, nextSeconds }] = usePlayback();
   const sources = useSources({
     addon: series.addon,
     addons,
@@ -66,12 +66,12 @@ export function UpNext(props: {
             posterShape: "landscape",
           }}
         />
-        {!missing && !due && (
+        {autoNext && !missing && !due && (
           <Orbit
             width={400}
             height={225}
             radius={28}
-            seconds={SECONDS}
+            seconds={nextSeconds}
             paused={false}
             onLap={() => setDue(true)}
           />

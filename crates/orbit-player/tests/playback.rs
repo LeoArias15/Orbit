@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use orbit_player::{Player, PlayerEvent, PlayerState, Source, Status, TrackKind};
+use orbit_player::{Options, Player, PlayerEvent, PlayerState, Source, Status, TrackKind};
 
 const SUBTITLES: &str = "1\n00:00:00,000 --> 00:00:05,000\nHola\n";
 
@@ -273,6 +273,21 @@ fn changes_audio_and_subtitles() {
     }
     for percent in [84, 100, 900] {
         player.set_subtitle_position(percent).unwrap();
+    }
+}
+
+#[test]
+fn accepts_every_look_offered_in_the_settings() {
+    let (player, _events) = player();
+    for (hardware, outline, background) in [(true, 0.0, 0.0), (false, 4.5, 0.9)] {
+        player
+            .configure(&Options {
+                hardware,
+                subtitle_color: "#FFE45C".into(),
+                subtitle_outline: outline,
+                subtitle_background: background,
+            })
+            .unwrap();
     }
 }
 

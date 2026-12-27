@@ -10,6 +10,7 @@ import { followingVideo, inCredits, recordProgress } from "@orbit/library";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Playback } from "../App";
 import { Icon, Logo } from "../components/Icon";
+import { Stepper } from "../components/Stepper";
 import { UpNext } from "../components/UpNext";
 import { SourceOptions, sourceName } from "../components/SourcePanel";
 import {
@@ -23,11 +24,11 @@ import {
 import { errorText } from "../lib/errorText";
 import { clock, languageName, savedEpisode } from "../lib/format";
 import { localeTag, t, translateError } from "../lib/i18n";
+import { resizeSubtitles, usePlayback } from "../lib/playback";
 import type { LibraryStore } from "../lib/useLibrary";
 import type { RankedSource } from "../lib/useSources";
 
 const HIDE_CONTROLS_AFTER = 3000;
-const SEEK_STEP = 10;
 const VOLUME_STEP = 5;
 const SAVE_EVERY = 10_000;
 /** Fuentes que se intentan seguidas antes de rendirse. */
@@ -38,7 +39,6 @@ const ATTEMPTS = 3;
  */
 const END_MARGIN = 60;
 const DELAY_STEP = 0.5;
-const SIZE_STEP = 0.1;
 /** Altura de los subtítulos para que la barra no los tape. */
 const ABOVE_CONTROLS = 84;
 
@@ -79,7 +79,9 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
   const [current, setCurrent] = useState(playback.selected);
   const [failed, setFailed] = useState<string[]>([]);
   const [subtitleDelay, setSubtitleDelay] = useState(0);
-  const [subtitleSize, setSubtitleSize] = useState(1);
+  const [settings, changeSettings] = usePlayback();
+  const { seekStep, subtitleSize } = settings;
+  const subtitleLanguage = settings.subtitleLanguage ?? playback.language;
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [menu, setMenu] = useState<"audio" | "subtitles" | "source">();
@@ -112,7 +114,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
     /** Lo último que se reprodujo de verdad. Los directos no tienen avance. */
     let watched: { position: number; duration: number } | undefined;
     // El motor recuerda el tamaño del video anterior.
-    void player.setSubtitleScale(1);
+    void player.setSubtitleScale(settings.subtitleSize);
     let source = playback.selected;
     const failed: string[] = [];
     /** Fallos seguidos, sin que nada llegara a verse. */
@@ -132,7 +134,13 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
       setState((state) => ({ ...state, status: "loading", position: reached, tracks: [] }));
       setSubtitleDelay(0);
       void player.setSubtitleDelay(0);
-      return player.load(source.item.source, reached, trackLanguages(playback.language));
+      return player.load(
+        source.item.source,
+        reached,
+        trackLanguages(playback.language),
+        trackLanguages(subtitleLanguage),
+        settings,
+      );
     };
     /** Un fallo de la fuente anterior no cuenta si ya se eligió otra. */
     const start = () => {
@@ -202,7 +210,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
     };
   }, []);
 
-  useAutoSubtitle(state, playback.language, current, subtitles, (it) =>
+  useAutoSubtitle(state, playback.language, subtitleLanguage, current, subtitles, (it) =>
     run(player.addSubtitle(it.url, it.title, it.language)),
   );
 
@@ -223,8 +231,8 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
   const shortcuts: Record<string, () => void> = {
     " ": togglePause,
     k: togglePause,
-    ArrowLeft: () => seekTo(state.position - SEEK_STEP),
-    ArrowRight: () => seekTo(state.position + SEEK_STEP),
+    ArrowLeft: () => seekTo(state.position - seekStep),
+    ArrowRight: () => seekTo(state.position + seekStep),
     ArrowUp: () => changeVolume(state.volume + VOLUME_STEP),
     ArrowDown: () => changeVolume(state.volume - VOLUME_STEP),
     m: () => run(player.setMuted(!state.muted)),
@@ -406,8 +414,8 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
                 less={t("Letra más pequeña")}
                 more={t("Letra más grande")}
                 step={(way) => {
-                  const size = Math.min(3, Math.max(0.5, subtitleSize + way * SIZE_STEP));
-                  setSubtitleSize(size);
+                  const size = resizeSubtitles(subtitleSize, way);
+                  changeSettings({ subtitleSize: size });
                   run(player.setSubtitleScale(size));
                 }}
               />
@@ -439,16 +447,16 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
-          aria-label={t("Retroceder 10 segundos")}
-          onClick={() => seekTo(state.position - SEEK_STEP)}
+          aria-label={t("Retroceder {seconds} segundos", { seconds: seekStep })}
+          onClick={() => seekTo(state.position - seekStep)}
         >
           <Icon name="rewind" />
         </button>
         <button
           type="button"
           className="round"
-          aria-label={t("Avanzar 10 segundos")}
-          onClick={() => seekTo(state.position + SEEK_STEP)}
+          aria-label={t("Avanzar {seconds} segundos", { seconds: seekStep })}
+          onClick={() => seekTo(state.position + seekStep)}
         >
           <Icon name="forward" />
         </button>
@@ -514,28 +522,6 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
   );
 }
 
-function Stepper(props: {
-  name: string;
-  value: string;
-  less: string;
-  more: string;
-  step: (way: 1 | -1) => void;
-}) {
-  const { name, value, less, more, step } = props;
-  return (
-    <div className="stepper">
-      <span className="grow">{name}</span>
-      <button type="button" className="round" aria-label={less} onClick={() => step(-1)}>
-        <Icon name="minus" size={20} />
-      </button>
-      <span className="time">{value}</span>
-      <button type="button" className="round" aria-label={more} onClick={() => step(1)}>
-        <Icon name="plus" size={20} />
-      </button>
-    </div>
-  );
-}
-
 function Slider(props: {
   label: string;
   value: number;
@@ -596,6 +582,7 @@ interface OfferedSubtitle {
 function useAutoSubtitle(
   { status, tracks }: PlayerState,
   preferred: string,
+  subtitlePreferred: string,
   current: RankedSource,
   offered: OfferedSubtitle[],
   add: (subtitle: OfferedSubtitle) => void,
@@ -611,7 +598,7 @@ function useAutoSubtitle(
         kind === "subtitle" ||
         (kind === "audio" && language && baseLanguage(language) === preferred),
     );
-    const subtitle = offered.find((it) => baseLanguage(it.language) === preferred);
+    const subtitle = offered.find((it) => baseLanguage(it.language) === subtitlePreferred);
     if (covered) settled.current = url;
     else if (subtitle) {
       settled.current = url;

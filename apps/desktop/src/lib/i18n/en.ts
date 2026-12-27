@@ -44,7 +44,6 @@ export const en = {
   "Las plataformas y sus catálogos son los de este país.":
     "Platforms and their catalogs are the ones in this country.",
   "Elige tu país": "Choose your country",
-  "Idioma para ver": "Viewing language",
   "Orbit prefiere las fuentes con audio o subtítulos en este idioma.":
     "Orbit prefers sources with audio or subtitles in this language.",
   "Lo que escriben los Add-ons, como sus catálogos y descripciones, sale en el idioma que use cada uno.":
@@ -235,8 +234,6 @@ export const en = {
   "Retrasar los subtítulos": "Show subtitles later",
   Reproducir: "Play",
   Pausar: "Pause",
-  "Retroceder 10 segundos": "Back 10 seconds",
-  "Avanzar 10 segundos": "Forward 10 seconds",
   Avance: "Progress",
   "Activar el sonido": "Unmute",
   Silenciar: "Mute",
@@ -501,6 +498,44 @@ export const en = {
   "El sistema no pudo pedir tu contraseña.": "The system couldn't ask for your password.",
   "El sistema no pudo instalar la actualización. Inténtalo de nuevo en unos minutos.":
     "The system couldn't install the update. Try again in a few minutes.",
+
+  // Reproductor y subtítulos
+  "General": "General",
+  "Reproductor": "Player",
+  "Idioma del audio": "Audio language",
+  "Siguiente capítulo automático": "Autoplay next episode",
+  "Al terminar un capítulo, el que sigue empieza solo.": "When an episode ends, the next one starts by itself.",
+  "Espera antes del siguiente": "Wait before the next one",
+  "Para alcanzar a cancelarlo.": "So you have time to cancel it.",
+  "Saltos al adelantar y atrasar": "Skip length",
+  "Lo que avanzan las flechas y los botones del reproductor.": "How far the arrow keys and player buttons jump.",
+  "Usar la tarjeta gráfica": "Use the graphics card",
+  "Gasta menos batería. Apágalo si algún video se ve mal.": "Uses less battery. Turn it off if a video looks wrong.",
+  "Idioma de los subtítulos": "Subtitle language",
+  "Los que Orbit pone cuando el audio está en otro idioma.": "The ones Orbit turns on when the audio is in another language.",
+  "Igual que el audio": "Same as audio",
+  "También se cambia mientras ves un video.": "You can also change it while watching a video.",
+  "Color": "Color",
+  "El de la letra.": "The text color.",
+  "Blanco": "White",
+  "Amarillo": "Yellow",
+  "Celeste": "Light blue",
+  "Verde": "Green",
+  "Contorno": "Outline",
+  "El borde oscuro de cada letra.": "The dark edge around each letter.",
+  "Sin contorno": "No outline",
+  "Delgado": "Thin",
+  "Normal": "Normal",
+  "Grueso": "Thick",
+  "Fondo": "Background",
+  "Una caja oscura detrás del texto.": "A dark box behind the text.",
+  "Sin fondo": "No background",
+  "Translúcido": "Translucent",
+  "Oscuro": "Dark",
+  "{seconds} segundos": "{seconds} seconds",
+  "Así se verán los subtítulos.": "This is how subtitles will look.",
+  "Retroceder {seconds} segundos": "Back {seconds} seconds",
+  "Avanzar {seconds} segundos": "Forward {seconds} seconds",
 } as const satisfies Record<string, string>;
 
 /** Todo lo que Orbit sabe decir. */

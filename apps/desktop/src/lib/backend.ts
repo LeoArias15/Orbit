@@ -167,15 +167,37 @@ export type PlayerEvent =
   | { type: "ended" }
   | { type: "failed"; message: string };
 
+export interface PlayerOptions {
+  hardware: boolean;
+  subtitleColor: string;
+  subtitleOutline: number;
+  subtitleBackground: number;
+}
+
 /** Cambia con cada orden de abrir o parar: abrir por P2P tarda, y puede quedar vieja. */
 let turn = 0;
 
 export const player = {
-  load: async (source: PlayableSource, start: number, languages: string[]) => {
+  load: async (
+    source: PlayableSource,
+    start: number,
+    languages: string[],
+    subtitleLanguages: string[],
+    options: PlayerOptions,
+  ) => {
     const mine = ++turn;
     const url = await webUrl(source);
     if (mine !== turn) return;
-    await invoke<void>("player_load", { url, headers: source.headers, start, languages });
+    // Un ajuste que mpv no acepte no debe impedir ver el video.
+    await invoke<void>("player_configure", { options }).catch(console.error);
+    if (mine !== turn) return;
+    await invoke<void>("player_load", {
+      url,
+      headers: source.headers,
+      start,
+      languages,
+      subtitleLanguages,
+    });
   },
   stop: async () => {
     turn += 1;

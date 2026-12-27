@@ -2411,3 +2411,27 @@ h3 {
 .nav button.nav-settings {
   padding: 0 14px;
 }
+.settings-title {
+  margin: 28px 0 10px;
+}
+.setting .switch {
+  flex: none;
+}
+.setting .stepper {
+  flex: none;
+  padding-left: 0;
+}
+.subtitle-preview {
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #33506b, #7a5a4a);
+  text-align: center;
+}
+.subtitle-preview span {
+  padding: 2px 8px;
+  font-weight: 600;
+  paint-order: stroke fill;
+}

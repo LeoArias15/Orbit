@@ -9,7 +9,7 @@ mod player;
 mod render;
 mod state;
 
-pub use player::{Player, Source};
+pub use player::{Options, Player, Source};
 pub use render::{NativeDisplay, RenderContext};
 pub use state::{PlayerEvent, PlayerState, Status, Track, TrackKind};
 
