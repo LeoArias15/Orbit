@@ -12,8 +12,8 @@ import { type Art, Glass } from "./Scene";
 const VISIBLE = 4;
 
 const unsupportedNames = {
-  torrent: "{count} por torrent, sin autor ni licencia comprobados",
-  p2pOff: "{count} por torrent con licencia comprobada: se ven si activas P2P en Add-ons",
+  torrent: "{count} por torrent en un formato que Orbit no reconoce",
+  p2pOff: "{count} por torrent: se ven si activas P2P en Add-ons",
   youtube: "{count} de YouTube",
   external: "{count} que abren otra página",
   unknown: "{count} con un formato desconocido",
@@ -61,9 +61,7 @@ export function SourcePanel(props: {
             : unsupported.has("p2pOff")
               ? t("Se puede ver por P2P, que está apagado. Actívalo en Add-ons.")
               : unsupported.has("torrent")
-                ? t(
-                    "Tus Add-ons solo tienen torrents, y nadie ha comprobado su autor ni su licencia. Orbit no los reproduce.",
-                  )
+                ? t("Tus Add-ons solo tienen torrents en un formato que Orbit no reconoce.")
                 : t(
                     episode
                       ? "Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este episodio."
@@ -203,7 +201,9 @@ export function SourceOptions(props: {
               <span className={`muted small ${item.work ? "" : "one-line"}`}>
                 {item.work
                   ? `P2P · ${item.work.author} · ${item.work.license}`
-                  : item.addon.manifest.name}
+                  : item.torrent
+                    ? `P2P · ${item.addon.manifest.name}`
+                    : item.addon.manifest.name}
               </span>
             </span>
           </label>
