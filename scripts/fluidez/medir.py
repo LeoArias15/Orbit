@@ -117,9 +117,11 @@ def usage(root):
             for task in os.listdir(f"/proc/{pid}/task"):
                 stat = Path(f"/proc/{pid}/task/{task}/stat").read_text()
                 name = stat[stat.index("(") + 1:stat.rindex(")")]
+                if name.startswith("llvmpipe"):
+                    name = "sin tarjeta"
                 fields = stat.rsplit(")", 1)[1].split()
                 if task == str(pid):
-                    name = "ventana" if pid == root else f"página {name[-6:]}"
+                    name = "ventana" if pid == root else "página" if name.startswith("WebKitWeb") else name
                 seconds = (int(fields[11]) + int(fields[12])) / TICKS
                 threads[name] = threads.get(name, 0) + seconds
             for file in os.listdir(f"/proc/{pid}/fdinfo"):
@@ -150,8 +152,20 @@ def main():
     options.add_argument("--video", default=VIDEO)
     options.add_argument("--datos", help="dirección que da los datos de prueba, sin internet")
     options.add_argument("--json", help="archivo donde guardar también los números")
+    options.add_argument("--corto", action="store_true", help="solo el recorrido por las listas")
+    options.add_argument("--estilo", action="append", metavar="NOMBRE=CSS",
+                         help="mide también con este CSS añadido; se puede repetir")
+    options.add_argument("--vueltas", type=int, default=1)
     args = options.parse_args()
 
+    styles = [(args.nombre, "")] + [tuple(it.split("=", 1)) for it in args.estilo or []]
+    results = [{"nombre": name, "vuelta": turn, "tramos": measure(args, name, css)}
+               for turn in range(args.vueltas) for name, css in styles]
+    if args.json:
+        Path(args.json).write_text(json.dumps(results, indent=1))
+
+
+def measure(args, name, css):
     folder = Path(tempfile.mkdtemp(prefix="orbit-fluidez-"))
     library = folder / "inyectar.so"
     subprocess.run(["gcc", "-shared", "-fPIC", "-O1", "-o", library, HERE / "inyectar.c", "-ldl"],
@@ -160,12 +174,15 @@ def main():
     profile = folder / "data" / "io.github.leoarias15.orbit"
     profile.mkdir(parents=True)
     settings = {"language": "es", "country": "MX", "notifyEpisodes": False, "notifyUpdates": False}
-    for name, content in [("addons.json", {"addons": data["addons"]}),
+    for file, content in [("addons.json", {"addons": data["addons"]}),
                           ("library.json", data["lib"]), ("settings.json", settings)]:
-        (profile / name).write_text(json.dumps(content))
+        (profile / file).write_text(json.dumps(content))
+    walk = folder / "recorrido.js"
+    wanted = json.dumps({"style": css, "short": args.corto})
+    walk.write_text(f"globalThis.ORBIT_PRUEBA = {wanted};\n{(HERE / 'recorrido.js').read_text()}")
     environment = {
         **os.environ,
-        "LD_PRELOAD": str(library), "ORBIT_RECORRIDO": str(HERE / "recorrido.js"),
+        "LD_PRELOAD": str(library), "ORBIT_RECORRIDO": str(walk),
         "XDG_DATA_HOME": str(folder / "data"), "XDG_CACHE_HOME": str(folder / "cache"),
         "XDG_CONFIG_HOME": str(folder / "config"),
     }
@@ -193,7 +210,7 @@ def main():
                 if video["imagenes"]:
                     message["video"] = {**video, "por_segundo": video["imagenes"] / seconds}
                 results.append(message)
-                show(args.nombre, message)
+                show(name, message)
             elif message["event"] == "error":
                 print("Error:", message["error"], file=sys.stderr)
             else:
@@ -207,8 +224,7 @@ def main():
         orbit.wait()
         time.sleep(1)
         shutil.rmtree(folder, ignore_errors=True)
-    if args.json:
-        Path(args.json).write_text(json.dumps(results, indent=1))
+    return results
 
 
 def show(label, result):

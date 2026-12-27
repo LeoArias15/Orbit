@@ -69,7 +69,14 @@
     return error === undefined;
   }
 
+  /** Lo que pide medir.py. */
+  const { style, short } = globalThis.ORBIT_PRUEBA ?? {};
+
   async function walk() {
+    // El ratón que descansa sobre la ventana cambiaría los números de una vez a otra.
+    const sheet = document.createElement("style");
+    sheet.textContent = `* { pointer-events: none !important; } ${style ?? ""}`;
+    document.head.append(sheet);
     const opened = await measure("abrir", async () => {
       await until(() => screen() && find(".carousel .card img"));
       await wait(3000);
@@ -101,6 +108,7 @@
       await wait(1200);
     });
     await measure("bajar todo", () => scroll(2500, 2000));
+    if (short) return;
     section(0);
     await wait(2000);
     await measure("ficha", async () => {
