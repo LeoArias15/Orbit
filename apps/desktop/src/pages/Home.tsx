@@ -1,3 +1,4 @@
+import { useCalm } from "../lib/calm";
 import { type Addon, type Catalog, type MetaPreview, browsableCatalogs } from "@orbit/addons";
 import {
   type Entry,
@@ -137,6 +138,7 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
   const [chosen, setChosen] = useState<string>();
   /** Alguien lo está usando: que no cambie bajo su mano. */
   const [held, setHeld] = useState(false);
+  const [calm] = useCalm();
   const section = useRef<HTMLElement>(null);
   const { known, check } = useAvailability(addons);
   const page = useAsync(
@@ -249,7 +251,7 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
                     height={94}
                     radius={17}
                     seconds={FEATURED_SECONDS}
-                    paused={held || !visible}
+                    paused={calm || held || !visible}
                     onLap={() => setChosen(nextKey)}
                   />
                 )}

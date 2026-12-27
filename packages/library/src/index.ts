@@ -197,6 +197,14 @@ export function forgetViewings(library: Library, title: Title): Library {
   return changeEntry(library, title, (entry) => ({ ...entry, viewings: [] }));
 }
 
+/** Borra todo lo visto. Lo guardado, las calificaciones y las listas se quedan. */
+export function clearHistory(library: Library): Library {
+  return viewedEntries(library).reduce(
+    (current, { title }) => forgetViewings(current, title),
+    library,
+  );
+}
+
 export function viewingOf(entry: Entry | undefined, videoId: string): Viewing | undefined {
   return entry?.viewings.find((viewing) => viewing.videoId === videoId);
 }

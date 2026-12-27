@@ -1,18 +1,25 @@
 import { LANGUAGES } from "@orbit/addons";
-import type { ReactNode } from "react";
 import type { Open } from "../App";
+import type { Library } from "@orbit/library";
 import { Choice } from "../components/Choice";
 import { CountryChoice } from "../components/CountryChoice";
+import { DataSettings } from "../components/DataSettings";
+import { PlatformChooser } from "../components/PlatformRow";
 import { Ambient, type Art, Glass } from "../components/Scene";
+import { Setting, Switch } from "../components/Setting";
 import { Stepper } from "../components/Stepper";
+import { TmdbCredit } from "../components/TmdbCredit";
 import { UpdateCheck } from "../components/UpdateNotice";
 import { platforms, platformsReady } from "../lib/backend";
 import { languageName } from "../lib/format";
 import { LOCALES, type Locale, getLocale, localeTag, setLocale, t } from "../lib/i18n";
+import { useCalm } from "../lib/calm";
 import { useNotices } from "../lib/notices";
 import { SEEK_STEPS, WAITS, resizeSubtitles, usePlayback, type PlaybackSettings } from "../lib/playback";
 import { useAsync } from "../lib/useAsync";
 import { useCountry } from "../lib/useCountry";
+import { useHiddenPlatforms } from "../lib/useHiddenPlatforms";
+import type { LibraryStore } from "../lib/useLibrary";
 import type { Updates } from "../lib/useUpdates";
 
 /** Valor de «los subtítulos en el idioma del audio». */
@@ -24,16 +31,24 @@ export function Settings(props: {
   updates: Updates;
   art: Art;
   open: Open;
+  library: Library;
+  change: LibraryStore["change"];
 }) {
-  const { language, setLanguage, updates, art, open } = props;
+  const { language, setLanguage, updates, art, open, library, change: changeLibrary } = props;
   const [country, chooseCountry] = useCountry();
   const [playback, change] = usePlayback();
   const [notices, changeNotice] = useNotices();
+  const [calm, setCalm] = useCalm();
+  const { hidden, setShown } = useHiddenPlatforms();
   const languages = LANGUAGES.map((code) => ({ value: code, name: languageName(code) }));
   // Sin la clave de TMDB no hay plataformas, y el país no cambia nada.
   const countries = useAsync(
     async () => ((await platformsReady()) ? await platforms.countries() : []),
     [],
+  );
+  const available = useAsync(
+    async () => (country && (await platformsReady()) ? platforms.list(country) : []),
+    [country],
   );
   return (
     <>
@@ -61,6 +76,25 @@ export function Settings(props: {
             <CountryChoice countries={countries.value} value={country} onChange={chooseCountry} />
           </Setting>
         )}
+        {available.status === "done" && available.value.length > 0 && (
+          <Setting
+            name={t("Plataformas en Inicio")}
+            detail={t("Las que quieres ver en la pantalla de Inicio.")}
+          >
+            <PlatformChooser
+              all={available.value}
+              hidden={hidden}
+              setShown={setShown}
+              className="secondary glass"
+            />
+          </Setting>
+        )}
+        <Setting
+          name={t("Menos animaciones")}
+          detail={t("Orbit se mueve menos y va más ligero.")}
+        >
+          <Switch label={t("Menos animaciones")} checked={calm} onChange={setCalm} />
+        </Setting>
         {/* Las películas se identifican con TMDB. */}
         {countries.status === "done" && countries.value.length > 0 && (
           <Setting
@@ -217,38 +251,34 @@ export function Settings(props: {
           />
         </Setting>
       </Glass>
+      <h2 className="settings-title">{t("Tus datos")}</h2>
+      <Glass art={art} className="panel settings">
+        <DataSettings library={library} change={changeLibrary} />
+      </Glass>
+      <h2 className="settings-title">{t("Atajos del reproductor")}</h2>
+      <Glass art={art} className="panel settings shortcuts">
+        <Shortcut keys={[t("Espacio"), "K"]} does={t("Pausar y seguir")} />
+        <Shortcut keys={["←", "→"]} does={t("Atrasar y adelantar")} />
+        <Shortcut keys={["↑", "↓"]} does={t("Subir y bajar el volumen")} />
+        <Shortcut keys={["M"]} does={t("Silenciar")} />
+        <Shortcut keys={["F"]} does={t("Pantalla completa")} />
+        <Shortcut keys={["Esc"]} does={t("Salir")} />
+      </Glass>
+      <h2 className="settings-title">{t("Acerca de")}</h2>
+      <Glass art={art} className="panel settings">
+        <Setting
+          name="Orbit"
+          detail={t("Software libre, con licencia GPL-3.0 o posterior.")}
+        />
+        <UpdateCheck updates={updates} />
+        {countries.status === "done" && countries.value.length > 0 && <TmdbCredit />}
+      </Glass>
       <p className="hint muted">
         {t(
           "Lo que escriben los Add-ons, como sus catálogos y descripciones, sale en el idioma que use cada uno.",
         )}
       </p>
-      <UpdateCheck updates={updates} />
     </>
-  );
-}
-
-function Setting(props: { name: string; detail: string; children: ReactNode }) {
-  return (
-    <div className="setting">
-      <div>
-        <h2>{props.name}</h2>
-        <p className="muted small">{props.detail}</p>
-      </div>
-      {props.children}
-    </div>
-  );
-}
-
-function Switch(props: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
-  return (
-    <input
-      type="checkbox"
-      role="switch"
-      className="switch"
-      aria-label={props.label}
-      checked={props.checked}
-      onChange={(event) => props.onChange(event.target.checked)}
-    />
   );
 }
 
@@ -287,5 +317,18 @@ function SubtitlePreview(props: PlaybackSettings) {
         {t("Así se verán los subtítulos.")}
       </span>
     </div>
+  );
+}
+
+function Shortcut({ keys, does }: { keys: string[]; does: string }) {
+  return (
+    <p className="setting">
+      <span>{does}</span>
+      <span>
+        {keys.map((key) => (
+          <kbd key={key}>{key}</kbd>
+        ))}
+      </span>
+    </p>
   );
 }
