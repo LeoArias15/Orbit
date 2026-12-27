@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export * from "./calendar";
 export * from "./genres";
+export * from "./letterboxd";
 export * from "./suggest";
 export * from "./year";
 
@@ -34,6 +35,8 @@ const viewingSchema = z.object({
   duration: z.number().positive(),
   finished: z.boolean(),
   at: date,
+  /** Se vio fuera de Orbit y no se sabe cuándo: `at` es cuando se anotó. */
+  undated: z.boolean().optional(),
 });
 
 const entrySchema = z.object({
@@ -108,7 +111,7 @@ function prune(library: Library): Library {
   };
 }
 
-function changeEntry(library: Library, title: Title, change: (entry: Entry) => Entry): Library {
+export function changeEntry(library: Library, title: Title, change: (entry: Entry) => Entry): Library {
   const key = keyOf(title);
   const entry = library.entries[key] ?? { title, viewings: [] };
   return prune({

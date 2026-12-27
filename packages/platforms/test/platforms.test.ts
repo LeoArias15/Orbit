@@ -127,6 +127,27 @@ describe("Platforms", () => {
     expect(asked).toHaveLength(before);
   });
 
+  it("encuentra una película por su nombre en inglés, y si hay duda no la da", async () => {
+    const results = [
+      { id: 1, title: "Roma", release_date: "1972-03-16" },
+      { id: 2, title: "Roma", release_date: "2018-08-25" },
+      { id: 3, title: "Roma, ciudad", release_date: "2018-01-01" },
+      { id: 4, title: "Dogs", original_title: "Perros", release_date: "2000-06-16" },
+    ];
+    const platforms = new Platforms(async (path) =>
+      path === "search/movie"
+        ? { results }
+        : { id: 2, title: "Roma", imdb_id: "tt6155172", runtime: 135, genres: [{ id: 18 }] },
+    );
+    expect(await platforms.film("Roma", 2018)).toMatchObject({
+      title: { id: "tt6155172", type: "movie", name: "Roma", genres: ["Drama"] },
+      minutes: 135,
+    });
+    expect(await platforms.film("perros", 2001)).toBeDefined();
+    expect(await platforms.film("Roma")).toBeUndefined();
+    expect(await platforms.film("Roma", 1990)).toBeUndefined();
+  });
+
   it("busca el identificador de IMDb, y sin él deja el título igual", async () => {
     const { platforms } = client();
     const movie = { id: "tmdb:7", type: "movie", name: "Uno" } as never;

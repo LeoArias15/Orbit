@@ -81,6 +81,8 @@ fn is_allowed(path: &str) -> bool {
         ["watch", "providers", kind] | ["discover", kind] => is_kind(kind),
         [kind, id, "external_ids"] => is_kind(kind) && is_number(id),
         [kind, id, "watch", "providers"] => is_kind(kind) && is_number(id),
+        ["search", "movie"] => true,
+        ["movie", id] => is_number(id),
         ["find", id] => id.strip_prefix("tt").is_some_and(is_number),
         _ => false,
     }
@@ -107,12 +109,15 @@ mod tests {
             "movie/550/external_ids",
             "tv/1399/watch/providers",
             "find/tt0137523",
+            "search/movie",
+            "movie/550",
         ] {
             assert!(is_allowed(path), "{path}");
         }
         for path in [
             "account",
-            "movie/550",
+            "tv/550",
+            "movie/..",
             "movie/../external_ids",
             "discover/movie?x=1",
             "movie//external_ids",

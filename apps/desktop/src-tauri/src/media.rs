@@ -124,10 +124,14 @@ async fn serve(
         let position = Time::from_micros(micros(state.position));
         player.set_position(position);
         player.set_can_seek(duration.is_some()).await?;
-        player.set_metadata(metadata(video.as_ref(), duration)).await?;
+        player
+            .set_metadata(metadata(video.as_ref(), duration))
+            .await?;
         player.set_volume(state.volume / 100.0).await?;
         let open = video.is_some() && state.status != Status::Idle;
-        player.set_playback_status(status(open, state.paused)).await?;
+        player
+            .set_playback_status(status(open, state.paused))
+            .await?;
         let playing = state.status == Status::Ready && !state.paused && !state.buffering;
         if clock.jumped(state.position, playing, Instant::now()) {
             player.seeked(position).await?;
@@ -197,7 +201,10 @@ fn metadata(video: Option<&Video>, duration: Option<f64>) -> Metadata {
         None => metadata.set_title(Some(&video.title)),
     }
     // La imagen la dan los Add-ons, y la abre el escritorio: que sea de la web.
-    let image = video.image.as_ref().filter(|image| image.starts_with("https://"));
+    let image = video
+        .image
+        .as_ref()
+        .filter(|image| image.starts_with("https://"));
     metadata.set_art_url(image.map(String::as_str));
     metadata
 }
@@ -247,7 +254,10 @@ mod tests {
 
     #[test]
     fn shows_the_episode_above_its_series() {
-        let shown = metadata(Some(&video(Some("El origen"), "https://a.org/p.jpg")), Some(2.5));
+        let shown = metadata(
+            Some(&video(Some("El origen"), "https://a.org/p.jpg")),
+            Some(2.5),
+        );
         assert_eq!(shown.title(), Some("El origen"));
         assert_eq!(shown.artist(), Some(vec!["Cosmos".into()]));
         assert_eq!(shown.length(), Some(Time::from_millis(2500)));

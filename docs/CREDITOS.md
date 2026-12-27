@@ -20,6 +20,7 @@ No se usa nada de `stremio-web`, que es GPL-2.0, ni la parte de Stremio que repr
 | [embla-carousel-wheel-gestures](https://github.com/xiel/embla-carousel-wheel-gestures) | Carruseles con el panel táctil | MIT |
 | [Base UI](https://github.com/mui/base-ui) | Menús y listas desplegables | MIT |
 | [Lucide](https://github.com/lucide-icons/lucide) | Iconos | ISC |
+| [fflate](https://github.com/101arrowz/fflate) | Abre el .zip de Letterboxd | MIT |
 | Outfit y Figtree | Letra | SIL OFL 1.1 |
 
 ## Datos de plataformas

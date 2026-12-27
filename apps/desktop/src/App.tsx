@@ -28,6 +28,7 @@ import { CalendarPage } from "./pages/CalendarPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { Detail } from "./pages/Detail";
 import { Home } from "./pages/Home";
+import { ImportPage } from "./pages/ImportPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { PlatformPage } from "./pages/PlatformPage";
 import { Player } from "./pages/Player";
@@ -74,6 +75,7 @@ export type View =
   | { page: "tonight" }
   | { page: "year" }
   | { page: "settings" }
+  | { page: "import" }
   | { page: "catalog"; addon: Addon; catalog: Catalog }
   /** `from` es el sitio de la tarjeta que se abrió: la página crece desde ahí. */
   | { page: "platform"; platform: Platform; from: DOMRect }
@@ -169,7 +171,22 @@ export function App() {
         return <Addons installed={installed} art={art} />;
       case "settings":
         return (
-          <Settings language={language} setLanguage={setLanguage} updates={updates} art={art} />
+          <Settings
+            language={language}
+            setLanguage={setLanguage}
+            updates={updates}
+            art={art}
+            open={open}
+          />
+        );
+      case "import":
+        return (
+          <ImportPage
+            change={change}
+            art={art}
+            back={back}
+            goToLibrary={() => setStack([{ page: "library" }])}
+          />
         );
       case "calendar":
         return (

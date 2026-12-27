@@ -224,6 +224,27 @@ export const pt: Record<Message, string> = {
   "La fuente no responde o su formato no es compatible.":
     "A fonte não responde ou o formato não é compatível.",
   "Volver a la ficha": "Voltar aos detalhes",
+  "Importar": "Importar",
+  "Importar de Letterboxd": "Importar do Letterboxd",
+  "Trae tus películas vistas, tus calificaciones y tu lista por ver.":
+    "Traga seus filmes vistos, suas notas e sua lista para ver.",
+  "En Letterboxd, entra en Settings, Data, y pulsa «Export your data».":
+    "No Letterboxd, entre em Settings, Data, e escolha “Export your data”.",
+  "Abrir esa página": "Abrir essa página",
+  "Elige aquí el archivo .zip que se descargó. No hace falta abrirlo.":
+    "Escolha aqui o arquivo .zip que foi baixado. Não é preciso abri-lo.",
+  "Elegir archivo": "Escolher arquivo",
+  "Lo que ya tienes en Orbit no cambia. A TMDB solo se le pregunta el nombre y el año de cada película.":
+    "O que você já tem no Orbit não muda. Ao TMDB só se pergunta o nome e o ano de cada filme.",
+  "Buscando tus películas: {done} de {total}": "Procurando seus filmes: {done} de {total}",
+  "Si sales de esta pantalla, no se importa nada.": "Se você sair desta tela, nada é importado.",
+  "{count} película está en tu biblioteca": "{count} filme está na sua biblioteca",
+  "{count} películas están en tu biblioteca": "{count} filmes estão na sua biblioteca",
+  "{count} no se encontró": "{count} não foi encontrado",
+  "{count} no se encontraron": "{count} não foram encontrados",
+  "Ver mi biblioteca": "Ver minha biblioteca",
+  "Ese archivo no es una exportación de Letterboxd, o está vacía.":
+    "Esse arquivo não é uma exportação do Letterboxd, ou está vazio.",
   "Saltar intro": "Pular abertura",
   "Siguiente capítulo": "Próximo episódio",
   "Siguiente capítulo de {title}": "Próximo episódio de {title}",

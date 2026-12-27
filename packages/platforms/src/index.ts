@@ -166,6 +166,7 @@ const titleSchema = z
   .object({
     id: z.number(),
     title: text,
+    original_title: text,
     name: text,
     overview: text,
     poster_path: text,
@@ -177,6 +178,11 @@ const titleSchema = z
   })
   .transform((it) => ({ ...it, name: it.title ?? it.name }));
 const pageSchema = z.object({ results: z.array(titleSchema) });
+const detailsSchema = z.object({
+  imdb_id: text,
+  runtime: z.number().optional().catch(undefined),
+  genres: z.array(z.object({ id: z.number() })).default([]).catch([]),
+});
 const idsSchema = z.object({ imdb_id: text });
 const foundSchema = z.object({
   movie_results: z.array(z.object({ id: z.number(), overview: text })),
@@ -222,6 +228,9 @@ function read<T extends z.ZodType>(schema: T, answer: unknown): z.output<T> {
 }
 
 const isImdb = (id: string) => /^tt\d+$/.test(id);
+
+/** Letterboxd toma de TMDB sus películas, con el título en inglés. */
+const LETTERBOXD_LANGUAGE = "en-US";
 
 const plain = (name: string) => name.toLowerCase().replace(/\s+/g, "");
 
@@ -350,6 +359,43 @@ export class Platforms {
       if (!found || found.overview) return found?.overview;
     }
     return undefined;
+  }
+
+  /**
+   * Una película por su nombre en inglés y su año, con el identificador de IMDb y
+   * en el idioma de la persona. Si hay duda, no da ninguna.
+   */
+  async film(name: string, year?: number): Promise<{ title: MetaPreview; minutes?: number } | undefined> {
+    const id =
+      (year && (await this.searchFilm(name, year, { primary_release_year: String(year) }))) ||
+      (await this.searchFilm(name, year, {}));
+    if (!id) return undefined;
+    const answer = await this.fetchTmdb(`movie/${id}`, { language: this.language });
+    const { imdb_id, runtime, genres } = read(detailsSchema, answer);
+    const it = read(titleSchema, { ...(answer as object), genre_ids: genres.map(({ id }) => id) });
+    const title = toPreview(it, it.name ?? name, "movie");
+    return {
+      title: imdb_id ? { ...title, id: imdb_id, imdb_id } : title,
+      ...(runtime && { minutes: runtime }),
+    };
+  }
+
+  private async searchFilm(name: string, year: number | undefined, params: Record<string, string>) {
+    const answer = await this.fetchTmdb("search/movie", {
+      query: name,
+      include_adult: "false",
+      language: LETTERBOXD_LANGUAGE,
+      ...params,
+    });
+    const same = read(pageSchema, answer).results.filter(
+      (it) =>
+        [it.name, it.original_title].some((other) => other && plain(other) === plain(name)) &&
+        // La fecha puede ser la de otro país.
+        (!year || Math.abs(Number(it.release_date?.slice(0, 4)) - year) <= 1),
+    );
+    const exact = same.filter((it) => it.release_date?.startsWith(String(year)));
+    const [found, another] = exact.length > 0 ? exact : same;
+    return another && !year ? undefined : found?.id;
   }
 
   private async find(type: TitleType, imdbId: string, language: string) {
