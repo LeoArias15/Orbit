@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Playback } from "../App";
 import { player } from "../lib/backend";
 import { episodeName } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useSources } from "../lib/useSources";
 import { Icon } from "./Icon";
 import { Orbit } from "./Orbit";
@@ -76,9 +77,9 @@ export function UpNext(props: {
           />
         )}
       </span>
-      <p className="muted">Siguiente capítulo de {title.name}</p>
+      <p className="muted">{t("Siguiente capítulo de {title}", { title: title.name })}</p>
       <h1>{episode}</h1>
-      {missing && <p role="status">Orbit no encontró una fuente que funcione.</p>}
+      {missing && <p role="status">{t("Orbit no encontró una fuente que funcione.")}</p>}
       <div className="actions">
         {!missing && (
           <button
@@ -89,11 +90,11 @@ export function UpNext(props: {
             onClick={() => setDue(true)}
           >
             <Icon name="play" size={20} />
-            {due ? "Buscando la mejor fuente…" : "Ver ahora"}
+            {due ? t("Buscando la mejor fuente…") : t("Ver ahora")}
           </button>
         )}
         <button type="button" className="secondary glass" autoFocus={missing} onClick={back}>
-          Volver a la ficha
+          {t("Volver a la ficha")}
         </button>
       </div>
     </div>

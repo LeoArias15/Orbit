@@ -1,9 +1,11 @@
-import { type Meta, errorMessage } from "@orbit/addons";
+import type { Meta } from "@orbit/addons";
 import { platformOf, searchUrl } from "@orbit/platforms";
 import { useState } from "react";
 import { openLink, platforms, platformsReady } from "../lib/backend";
+import { errorText } from "../lib/errorText";
 import type { WebLink } from "../lib/sources";
 import { countryName } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useAsync } from "../lib/useAsync";
 import { useCountry } from "../lib/useCountry";
 import { Icon } from "./Icon";
@@ -38,7 +40,7 @@ export function WebLinks({ meta, links, art }: { meta: Meta; links: WebLink[]; a
     const platform = platformOf(url);
     const detail = `${addon.manifest.name} · ${domainOf(url)}`;
     if (platform && !exact.has(platform.id)) {
-      exact.set(platform.id, { name: `Ver en ${platform.name}`, detail, url });
+      exact.set(platform.id, { name: t("Ver en {platform}", { platform: platform.name }), detail, url });
     } else {
       others.push({ name: label ?? domainOf(url), detail, url });
     }
@@ -47,11 +49,12 @@ export function WebLinks({ meta, links, art }: { meta: Meta; links: WebLink[]; a
     if (exact.has(platform.id)) return [];
     const search = searchUrl(platform.id, name);
     if (search) {
-      const detail = "Abre su buscador con el título";
-      return [{ name: `Buscar en ${platform.name}`, detail, url: search }];
+      const detail = t("Abre su buscador con el título");
+      const label = t("Buscar en {platform}", { platform: platform.name });
+      return [{ name: label, detail, url: search }];
     }
     return offered?.url
-      ? [{ name: platform.name, detail: "Enlace en la página de TMDB", url: offered.url }]
+      ? [{ name: platform.name, detail: t("Enlace en la página de TMDB"), url: offered.url }]
       : [];
   });
   const watch = [...exact.values(), ...searches];
@@ -59,21 +62,23 @@ export function WebLinks({ meta, links, art }: { meta: Meta; links: WebLink[]; a
 
   const open = (url: string) => {
     setError(undefined);
-    openLink(url).catch((reason) => setError(errorMessage(reason)));
+    openLink(url).catch((reason) => setError(errorText(reason)));
   };
   return (
     <Glass art={art} className="panel">
-      <h2>Fuera de Orbit</h2>
+      <h2>{t("Fuera de Orbit")}</h2>
       <p className="muted small">
-        Se abre en tu navegador, con tu cuenta de cada sitio.
+        {t("Se abre en tu navegador, con tu cuenta de cada sitio.")}
         {searches.length > 0 &&
           country &&
-          ` Disponibilidad en ${countryName(country)}: JustWatch, a través de TMDB.`}
+          ` ${t("Disponibilidad en {country}: JustWatch, a través de TMDB.", {
+            country: countryName(country),
+          })}`}
       </p>
       {watch.length > 0 && <Exits exits={watch} open={open} />}
       {others.length > 0 && (
         <>
-          <h3>Enlaces de tus Add-ons</h3>
+          <h3>{t("Enlaces de tus Add-ons")}</h3>
           <Exits exits={others} open={open} />
         </>
       )}

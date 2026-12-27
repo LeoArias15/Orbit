@@ -1,8 +1,9 @@
 import { Popover } from "@base-ui/react/popover";
-import { errorMessage } from "@orbit/addons";
 import { useState } from "react";
 import { updates as backend } from "../lib/backend";
+import { errorText } from "../lib/errorText";
 import { fileSize } from "../lib/format";
+import { t } from "../lib/i18n";
 import type { Updates } from "../lib/useUpdates";
 
 /** Botón de la barra que aparece cuando hay una versión nueva, con su aviso. */
@@ -14,10 +15,10 @@ export function UpdateButton({ updates }: { updates: Updates }) {
       <Popover.Trigger className="update-button">
         <span className="update-dot" aria-hidden="true" />
         {stage.step === "installed"
-          ? "Reiniciar"
+          ? t("Reiniciar")
           : stage.step === "pending"
-            ? "Actualizar"
-            : "Actualizando"}
+            ? t("Actualizar")
+            : t("Actualizando")}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="floating" sideOffset={14} align="end">
@@ -37,14 +38,14 @@ function Notice({ updates }: { updates: Updates }) {
   if (stage.step === "installed") {
     return (
       <>
-        <Popover.Title>Orbit {update.version} está instalada</Popover.Title>
-        <p className="muted">Reinicia Orbit para empezar a usarla.</p>
+        <Popover.Title>{t("Orbit {version} está instalada", { version: update.version })}</Popover.Title>
+        <p className="muted">{t("Reinicia Orbit para empezar a usarla.")}</p>
         <div className="update-actions">
           <button type="button" className="primary" onClick={() => void backend.restart()}>
-            Reiniciar Orbit
+            {t("Reiniciar Orbit")}
           </button>
           <button type="button" className="secondary plain" onClick={() => setOpen(false)}>
-            Después
+            {t("Después")}
           </button>
         </div>
       </>
@@ -52,9 +53,14 @@ function Notice({ updates }: { updates: Updates }) {
   }
   return (
     <>
-      <Popover.Title>Hay una versión nueva: Orbit {update.version}</Popover.Title>
+      <Popover.Title>
+        {t("Hay una versión nueva: Orbit {version}", { version: update.version })}
+      </Popover.Title>
       <p className="muted small">
-        Tienes la {current}. Pesa {fileSize(update.bytes)}.
+        {t("Tienes la {current}. Pesa {size}.", {
+          current: current ?? "",
+          size: fileSize(update.bytes),
+        })}
       </p>
       <Notes markdown={update.notes} />
       {error && (
@@ -65,23 +71,23 @@ function Notice({ updates }: { updates: Updates }) {
       {stage.step === "pending" ? (
         <div className="update-actions">
           <button type="button" className="primary" onClick={() => void install()}>
-            Actualizar
+            {t("Actualizar")}
           </button>
           <button type="button" className="secondary plain" onClick={() => setOpen(false)}>
-            Después
+            {t("Después")}
           </button>
         </div>
       ) : (
         <div className="update-progress" role="status">
           <progress
-            aria-label="Descarga"
+            aria-label={t("Descarga")}
             max={100}
             value={stage.step === "downloading" ? stage.percent : 100}
           />
           <p className="small">
             {stage.step === "downloading"
-              ? "Descargando. Puedes seguir usando Orbit."
-              : "Instalando. Tu sistema te pide la contraseña."}
+              ? t("Descargando. Puedes seguir usando Orbit.")
+              : t("Instalando. Tu sistema te pide la contraseña.")}
           </p>
         </div>
       )}
@@ -122,9 +128,9 @@ export function UpdateCheck({ updates }: { updates: Updates }) {
     setMessage(undefined);
     try {
       if (await check()) setOpen(true);
-      else setMessage("Tienes la más reciente.");
+      else setMessage(t("Tienes la más reciente."));
     } catch (reason) {
-      setMessage(errorMessage(reason));
+      setMessage(errorText(reason));
     } finally {
       setBusy(false);
     }
@@ -134,11 +140,11 @@ export function UpdateCheck({ updates }: { updates: Updates }) {
       Orbit {current}.{" "}
       {update ? (
         <button type="button" className="link" onClick={() => setOpen(true)}>
-          Hay una versión nueva
+          {t("Hay una versión nueva")}
         </button>
       ) : (
         <button type="button" className="link" disabled={busy} onClick={() => void look()}>
-          {busy ? "Buscando…" : "Buscar actualizaciones"}
+          {busy ? t("Buscando…") : t("Buscar actualizaciones")}
         </button>
       )}{" "}
       {message}

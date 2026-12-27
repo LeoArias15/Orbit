@@ -1,6 +1,7 @@
 import useEmblaCarousel from "embla-carousel-react";
 import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { type FocusEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { t } from "../lib/i18n";
 import { Icon } from "./Icon";
 
 /** Fila que se desliza con el ratón, el panel táctil, los botones o el teclado. */
@@ -60,7 +61,7 @@ export function Carousel(props: {
             <button
               type="button"
               className="round glass"
-              aria-label="Anterior"
+              aria-label={t("Anterior")}
               disabled={ends.start}
               onClick={() => embla?.scrollPrev()}
             >
@@ -69,7 +70,7 @@ export function Carousel(props: {
             <button
               type="button"
               className="round glass"
-              aria-label="Siguiente"
+              aria-label={t("Siguiente")}
               disabled={ends.end}
               onClick={() => embla?.scrollNext()}
             >

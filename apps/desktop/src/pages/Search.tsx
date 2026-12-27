@@ -1,7 +1,6 @@
 import {
   type Addon,
   type MetaPreview,
-  errorMessage,
   isSameTitle,
   searchableCatalogs,
 } from "@orbit/addons";
@@ -14,7 +13,9 @@ import { TitleCard } from "../components/Poster";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { Segments } from "../components/Segments";
 import { addonClient } from "../lib/backend";
+import { errorText } from "../lib/errorText";
 import { typeName } from "../lib/format";
+import { plural, t } from "../lib/i18n";
 import { titleKey, useAvailability } from "../lib/useAvailability";
 
 const WAIT_AFTER_TYPING = 350;
@@ -72,12 +73,12 @@ export function Search(props: {
   if (!addons.some((addon) => searchableCatalogs(addon.manifest).length > 0)) {
     return (
       <div className="empty">
-        <h1>Todavía no se puede buscar</h1>
+        <h1>{t("Todavía no se puede buscar")}</h1>
         <p className="muted">
-          Orbit busca en tus Add-ons, y ninguno de los que instalaste lo permite.
+          {t("Orbit busca en tus Add-ons, y ninguno de los que instalaste lo permite.")}
         </p>
         <button type="button" className="primary" onClick={props.goToAddons}>
-          Ir a Add-ons
+          {t("Ir a Add-ons")}
         </button>
       </div>
     );
@@ -85,13 +86,13 @@ export function Search(props: {
   return (
     <>
       <Ambient art={art} />
-      <h1 className="unseen">Buscar</h1>
+      <h1 className="unseen">{t("Buscar")}</h1>
       <Glass art={art} className="search">
         <Icon name="search" size={28} />
         <input
           id="search"
-          aria-label="Busca por título"
-          placeholder="Busca por título"
+          aria-label={t("Busca por título")}
+          placeholder={t("Busca por título")}
           value={text}
           onChange={(event) => setText(event.target.value)}
           autoComplete="off"
@@ -102,7 +103,7 @@ export function Search(props: {
           <button
             type="button"
             className="round"
-            aria-label="Borrar la búsqueda"
+            aria-label={t("Borrar la búsqueda")}
             onClick={() => {
               setText("");
               document.getElementById("search")?.focus();
@@ -115,10 +116,10 @@ export function Search(props: {
       <div className="search-tools">
         {all.size > 1 && (
           <Segments
-            label="Tipo"
+            label={t("Tipo")}
             value={chosen ?? ""}
             options={[
-              { value: "", name: "Todo" },
+              { value: "", name: t("Todo") },
               ...[...all.keys()].map((value) => ({ value, name: typeName(value) })),
             ]}
             onChange={(value) => setType(value || undefined)}
@@ -128,12 +129,12 @@ export function Search(props: {
         {query && (
           <p className="muted results" role="status">
             {pending > 0
-              ? "Buscando en tus Add-ons…"
+              ? t("Buscando en tus Add-ons…")
               : total > 0
-                ? `${total} ${total === 1 ? "resultado" : "resultados"}`
+                ? plural(total, "{count} resultado", "{count} resultados")
                 : all.size > 0
-                  ? `Nada de «${query}» se puede ver con tus Add-ons.`
-                  : failures.length === 0 && `Ninguno de tus Add-ons tiene «${query}».`}
+                  ? t("Nada de «{query}» se puede ver con tus Add-ons.", { query })
+                  : failures.length === 0 && t("Ninguno de tus Add-ons tiene «{query}».", { query })}
           </p>
         )}
       </div>
@@ -147,7 +148,7 @@ export function Search(props: {
                 <h2>{typeName(key)}</h2>
                 {!whole && found.length > PREVIEW_SIZE && (
                   <button type="button" className="link" onClick={() => setType(key)}>
-                    Ver los {found.length}
+                    {t("Ver los {count}", { count: found.length })}
                   </button>
                 )}
               </header>
@@ -209,7 +210,7 @@ function useSearch(addons: Addon[], query: string): { answers: Answer[]; asked: 
         .search(addon, catalog, query)
         .then(
           (items): Answer => ({ addon, type, items }),
-          (error): Answer => ({ addon, type, items: [], error: errorMessage(error) }),
+          (error): Answer => ({ addon, type, items: [], error: errorText(error) }),
         )
         .then((answer) => {
           if (!current) return;

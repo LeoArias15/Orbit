@@ -2,7 +2,6 @@ import {
   type Addon,
   type Subtitle,
   baseLanguage,
-  errorMessage,
   subtitleArgs,
   subtitleUrl,
   trackLanguages,
@@ -21,7 +20,9 @@ import {
   player,
   toggleFullscreen,
 } from "../lib/backend";
-import { clock, languageName } from "../lib/format";
+import { errorText } from "../lib/errorText";
+import { clock, languageName, savedEpisode } from "../lib/format";
+import { localeTag, t, translateError } from "../lib/i18n";
 import type { LibraryStore } from "../lib/useLibrary";
 import type { RankedSource } from "../lib/useSources";
 
@@ -55,7 +56,7 @@ const loadingState: PlayerState = {
 function trackName(track: Track): string {
   const language = track.language && languageName(track.language);
   if (language && track.title && language !== track.title) return `${language} · ${track.title}`;
-  return language || track.title || `Pista ${track.id}`;
+  return language || track.title || t("Pista {number}", { number: track.id });
 }
 
 interface PlayerProps {
@@ -103,7 +104,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
   /** Ejecuta una orden y muestra el error si falla. */
   const run = (action: Promise<unknown>) => {
     setNotice(undefined);
-    action.catch((error) => setNotice(errorMessage(error)));
+    action.catch((error) => setNotice(errorText(error)));
   };
 
   useEffect(() => {
@@ -137,7 +138,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
     const start = () => {
       const started = source;
       load().catch((error) => {
-        if (source === started) tryNext(errorMessage(error));
+        if (source === started) tryNext(errorText(error));
       });
     };
     switchTo.current = (next) => {
@@ -160,7 +161,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
       }
       source = next;
       retrying = true;
-      setNotice("Esa fuente falló. Probando otra…");
+      setNotice(t("Esa fuente falló. Probando otra…"));
       start();
     };
     const saving = window.setInterval(saveProgress, SAVE_EVERY);
@@ -179,9 +180,9 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
           retrying = false;
           setNotice(undefined);
         }
-      } else if (event.type === "failed") tryNext(event.message);
+      } else if (event.type === "failed") tryNext(translateError(event.message));
       else if (watched && watched.position + END_MARGIN < watched.duration) {
-        tryNext("Se cortó la conexión antes del final.");
+        tryNext(t("Se cortó la conexión antes del final."));
       } else if (next) {
         saveProgress();
         setEnded(true);
@@ -191,7 +192,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
       .then(() => {
         if (open) start();
       })
-      .catch((error) => tryNext(errorMessage(error)));
+      .catch((error) => tryNext(errorText(error)));
     return () => {
       open = false;
       window.clearInterval(saving);
@@ -249,15 +250,15 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
   if (failure !== undefined) {
     return (
       <div className="empty opaque">
-        <h1>No se pudo reproducir</h1>
+        <h1>{t("No se pudo reproducir")}</h1>
         <p className="muted">
           {failed.length > 1
-            ? `Orbit probó ${failed.length} fuentes y ninguna funcionó.`
-            : "La fuente no responde o su formato no es compatible."}
+            ? t("Orbit probó {count} fuentes y ninguna funcionó.", { count: failed.length })
+            : t("La fuente no responde o su formato no es compatible.")}
         </p>
         <p className="muted small address">{failure}</p>
         <button type="button" className="primary" onClick={back}>
-          Volver a la ficha
+          {t("Volver a la ficha")}
         </button>
       </div>
     );
@@ -299,15 +300,15 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
       />
       {busy && (
         <p className="busy" role="status">
-          Cargando…
+          {t("Cargando…")}
         </p>
       )}
       <header className="player-top">
-        <button type="button" className="round large smoked" aria-label="Volver" onClick={back}>
+        <button type="button" className="round large smoked" aria-label={t("Volver")} onClick={back}>
           <Icon name="back" size={26} />
         </button>
         <h1 className="smoked">
-          {[playback.title.name, playback.episode].filter(Boolean).join(" · ")}
+          {[playback.title.name, savedEpisode(playback.episode)].filter(Boolean).join(" · ")}
         </h1>
         <span className="spacer" />
         <button
@@ -329,13 +330,13 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
       {next && credits && !menu && (
         <button type="button" className="next-up smoked" onClick={() => setEnded(true)}>
           <Icon name="skip" size={22} />
-          Siguiente capítulo
+          {t("Siguiente capítulo")}
         </button>
       )}
 
       {menu === "source" && (
-        <div className="menu smoked" role="group" aria-label="Fuente">
-          <h2>Fuente</h2>
+        <div className="menu smoked" role="group" aria-label={t("Fuente")}>
+          <h2>{t("Fuente")}</h2>
           <SourceOptions
             sources={playback.sources.filter(({ item }) => !failed.includes(item.source.url))}
             selected={current}
@@ -352,9 +353,9 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <div
           className="menu smoked"
           role="group"
-          aria-label={menu === "audio" ? "Audio" : "Subtítulos"}
+          aria-label={menu === "audio" ? t("Audio") : t("Subtítulos")}
         >
-          <h2>{menu === "audio" ? "Audio" : "Subtítulos"}</h2>
+          <h2>{menu === "audio" ? t("Audio") : t("Subtítulos")}</h2>
           {menu === "audio" &&
             audio.map((track) => (
               <button
@@ -375,7 +376,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
                 aria-pressed={!embedded.some((track) => track.selected)}
                 onClick={() => choose(player.setSubtitle(null))}
               >
-                Sin subtítulos
+                {t("Sin subtítulos")}
               </button>
               {embedded.map((track) => (
                 <button
@@ -400,10 +401,10 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
                 </button>
               ))}
               <Stepper
-                name="Tamaño"
+                name={t("Tamaño")}
                 value={`${Math.round(subtitleSize * 100)} %`}
-                less="Letra más pequeña"
-                more="Letra más grande"
+                less={t("Letra más pequeña")}
+                more={t("Letra más grande")}
                 step={(way) => {
                   const size = Math.min(3, Math.max(0.5, subtitleSize + way * SIZE_STEP));
                   setSubtitleSize(size);
@@ -411,10 +412,10 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
                 }}
               />
               <Stepper
-                name="Retraso"
-                value={`${subtitleDelay.toLocaleString("es-MX")} s`}
-                less="Adelantar los subtítulos"
-                more="Retrasar los subtítulos"
+                name={t("Retraso")}
+                value={`${subtitleDelay.toLocaleString(localeTag())} s`}
+                less={t("Adelantar los subtítulos")}
+                more={t("Retrasar los subtítulos")}
                 step={(way) => {
                   const delay = subtitleDelay + way * DELAY_STEP;
                   setSubtitleDelay(delay);
@@ -430,7 +431,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="play"
-          aria-label={state.paused ? "Reproducir" : "Pausar"}
+          aria-label={state.paused ? t("Reproducir") : t("Pausar")}
           onClick={togglePause}
         >
           <Icon name={state.paused ? "play" : "pause"} size={26} />
@@ -438,7 +439,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
-          aria-label="Retroceder 10 segundos"
+          aria-label={t("Retroceder 10 segundos")}
           onClick={() => seekTo(state.position - SEEK_STEP)}
         >
           <Icon name="rewind" />
@@ -446,14 +447,14 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
-          aria-label="Avanzar 10 segundos"
+          aria-label={t("Avanzar 10 segundos")}
           onClick={() => seekTo(state.position + SEEK_STEP)}
         >
           <Icon name="forward" />
         </button>
         <span className="time">{clock(position)}</span>
         <Slider
-          label="Avance"
+          label={t("Avance")}
           value={position}
           max={state.duration ?? 0}
           onChange={setTarget}
@@ -467,14 +468,14 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
-          aria-label={state.muted ? "Activar el sonido" : "Silenciar"}
+          aria-label={state.muted ? t("Activar el sonido") : t("Silenciar")}
           onClick={() => run(player.setMuted(!state.muted))}
         >
           <Icon name={state.muted || state.volume === 0 ? "muted" : "volume"} />
         </button>
         <div className="volume">
           <Slider
-            label="Volumen"
+            label={t("Volumen")}
             value={state.muted ? 0 : state.volume}
             max={100}
             onChange={changeVolume}
@@ -483,7 +484,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
-          aria-label="Audio"
+          aria-label={t("Audio")}
           aria-expanded={menu === "audio"}
           disabled={audio.length === 0}
           onClick={() => setMenu(menu === "audio" ? undefined : "audio")}
@@ -493,7 +494,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
-          aria-label="Subtítulos"
+          aria-label={t("Subtítulos")}
           aria-expanded={menu === "subtitles"}
           disabled={embedded.length + offered.length === 0}
           onClick={() => setMenu(menu === "subtitles" ? undefined : "subtitles")}
@@ -503,7 +504,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
-          aria-label="Pantalla completa"
+          aria-label={t("Pantalla completa")}
           onClick={() => run(toggleFullscreen())}
         >
           <Icon name="fullscreen" />

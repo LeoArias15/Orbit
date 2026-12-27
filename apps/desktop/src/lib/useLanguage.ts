@@ -1,14 +1,14 @@
 import { LANGUAGES } from "@orbit/addons";
 import { useEffect, useState } from "react";
+import { useLocale } from "./i18n";
 import { readSetting, saveSetting } from "./settings";
 
 const KEY = "language";
-/** El mismo de la interfaz. El del sistema puede no ser el de la persona. */
-const initial = "es";
 
-/** Idioma en el que se prefiere ver todo. */
+/** Idioma en el que se prefiere ver todo. Mientras no se elija, el de la interfaz. */
 export function useLanguage() {
-  const [language, setLanguage] = useState(initial);
+  const locale = useLocale();
+  const [chosen, setLanguage] = useState<string>();
   useEffect(() => {
     readSetting<string>(KEY)
       .then((saved) => {
@@ -21,5 +21,5 @@ export function useLanguage() {
     setLanguage(next);
     saveSetting(KEY, next).catch(console.error);
   };
-  return [language, choose] as const;
+  return [chosen ?? locale, choose] as const;
 }

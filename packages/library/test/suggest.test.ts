@@ -59,7 +59,10 @@ describe("¿qué veo hoy?", () => {
     library = setRating(library, movie("otra", "Comedy"), 2, now);
     const all = [movie("risa", "Comedia"), movie("susto", "Terror"), movie("drama", "Drama")];
     const [first, , last] = suggest(all, library, { mood: "any" });
-    expect(first).toMatchObject({ title: { name: "susto" }, reason: "Te suele gustar: terror" });
+    expect(first).toMatchObject({
+      title: { name: "susto" },
+      reason: { kind: "genre", genre: "Terror" },
+    });
     expect(last?.title.name).toBe("risa");
   });
 

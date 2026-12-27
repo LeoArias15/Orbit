@@ -1,7 +1,8 @@
 import type { MetaPreview } from "@orbit/addons";
+import { type Label, t } from "../lib/i18n";
 import type { Availability } from "../lib/sources";
 
-const notes: Record<Availability, string | undefined> = {
+const notes: Record<Availability, Label | undefined> = {
   ready: "Lista para ver",
   missing: "No disponible",
   unknown: undefined,
@@ -14,11 +15,11 @@ export function AvailabilityNote(props: {
   state: Availability | undefined;
 }) {
   const { preview, state } = props;
-  const text = state ? notes[state] : "Comprobando…";
+  const note = state ? notes[state] : "Comprobando…";
   return (
     <>
       {preview.releaseInfo && <span>{preview.releaseInfo}</span>}
-      {text && <span data-availability={state}>{text}</span>}
+      {note && <span data-availability={state}>{t(note)}</span>}
     </>
   );
 }

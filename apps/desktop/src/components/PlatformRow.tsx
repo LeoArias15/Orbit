@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useState } from "react";
 import type { Open } from "../App";
 import { platforms, platformsReady } from "../lib/backend";
 import { countryName } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useAsync } from "../lib/useAsync";
 import { suggestedCountry, useCountry } from "../lib/useCountry";
 import { useHiddenPlatforms } from "../lib/useHiddenPlatforms";
@@ -35,11 +36,13 @@ export function PlatformRow({ open }: { open: Open }) {
   const countryChoice = (
     <CountryChoice countries={countries.value} value={country} onChange={chooseCountry} />
   );
-  if (found.status !== "done") return <Message action={countryChoice}>Cargando…</Message>;
+  if (found.status !== "done") return <Message action={countryChoice}>{t("Cargando…")}</Message>;
   if (found.value.length === 0) {
     return (
       <Message action={countryChoice}>
-        TMDB no tiene plataformas conocidas en {countryName(country)}.
+        {t("TMDB no tiene plataformas conocidas en {country}.", {
+          country: countryName(country),
+        })}
       </Message>
     );
   }
@@ -47,7 +50,7 @@ export function PlatformRow({ open }: { open: Open }) {
   const shown = all.filter(({ id }) => !hidden.includes(id));
   return (
     <Carousel
-      title="Plataformas"
+      title={t("Plataformas")}
       className="platforms"
       action={
         <>
@@ -68,7 +71,7 @@ function Message({ action, children }: { action?: ReactNode; children: ReactNode
   return (
     <section className="carousel waiting">
       <header>
-        <h2>Plataformas</h2>
+        <h2>{t("Plataformas")}</h2>
         <span className="spacer" />
         {action}
       </header>
@@ -84,13 +87,13 @@ function CountryQuestion(props: { countries: string[]; choose: (country: string)
   return (
     <section className="carousel waiting">
       <header>
-        <h2>¿En qué país estás?</h2>
+        <h2>{t("¿En qué país estás?")}</h2>
       </header>
-      <p>Netflix, Disney+ y las demás tienen títulos distintos en cada país.</p>
+      <p>{t("Netflix, Disney+ y las demás tienen títulos distintos en cada país.")}</p>
       <div className="country-question">
         <CountryChoice countries={countries} value={country} onChange={setCountry} />
         <button type="button" className="primary" onClick={() => choose(country)}>
-          Ver plataformas de {countryName(country)}
+          {t("Ver plataformas de {country}", { country: countryName(country) })}
         </button>
       </div>
     </section>
@@ -146,10 +149,10 @@ function Chooser(props: {
   const { all, hidden, setShown } = props;
   return (
     <Popover.Root>
-      <Popover.Trigger className="link">Elegir</Popover.Trigger>
+      <Popover.Trigger className="link">{t("Elegir")}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="floating" sideOffset={8} align="end">
-          <Popover.Popup className="popup" aria-label="Plataformas en Inicio">
+          <Popover.Popup className="popup" aria-label={t("Plataformas en Inicio")}>
             {all.map(({ id, name }) => (
               <label key={id} className="popup-item">
                 <input

@@ -1,7 +1,8 @@
-import { errorMessage } from "@orbit/addons";
 import { type Library, emptyLibrary, parseLibrary } from "@orbit/library";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { libraryFile } from "./backend";
+import { errorText } from "./errorText";
+import { t } from "./i18n";
 
 export interface LibraryStore {
   /** `undefined` mientras se lee del disco. */
@@ -27,9 +28,11 @@ export function useLibrary(): LibraryStore {
         writable.current = true;
       })
       .catch((reason) => {
-        console.error(errorMessage(reason));
+        console.error(errorText(reason));
         setError(
-          "No se pudo leer tu biblioteca. El archivo sigue intacto, y lo que cambies ahora no se guardará.",
+          t(
+            "No se pudo leer tu biblioteca. El archivo sigue intacto, y lo que cambies ahora no se guardará.",
+          ),
         );
       })
       .finally(() => setLibrary(current.current));
@@ -47,7 +50,7 @@ export function useLibrary(): LibraryStore {
       }
       setError(undefined);
     } catch (reason) {
-      setError(`No se pudo guardar tu biblioteca. ${errorMessage(reason)}`);
+      setError(t("No se pudo guardar tu biblioteca. {reason}", { reason: errorText(reason) }));
     } finally {
       writing.current = false;
     }

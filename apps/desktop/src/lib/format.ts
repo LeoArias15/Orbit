@@ -1,8 +1,8 @@
-import { genreNames } from "@orbit/library";
+import { genreNames, genresOf } from "@orbit/library";
 import { type MetaPreview, type Video, baseLanguage } from "@orbit/addons";
+import { type Label, localeTag, t } from "./i18n";
 
-const languages = new Intl.DisplayNames("es", { type: "language" });
-const types: Record<string, string> = {
+const types: Record<string, Label> = {
   movie: "Películas",
   series: "Series",
   channel: "Canales",
@@ -12,16 +12,26 @@ const types: Record<string, string> = {
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function typeName(type: string): string {
-  return types[type] ?? capitalize(type);
+  const name = types[type];
+  return name ? t(name) : capitalize(type);
 }
 
-const countries = new Intl.DisplayNames("es", { type: "region" });
-export const countryName = (code: string) => countries.of(code) ?? code;
+export const countryName = (code: string) =>
+  new Intl.DisplayNames(localeTag(), { type: "region" }).of(code) ?? code;
 
-export function languageName(code: string): string {
-  if (!code) return "Idioma desconocido";
+/** El género en el idioma de la interfaz, si es de los conocidos. */
+export function genreName(name: string): string {
+  const [genre] = genresOf({ genres: [name] });
+  return genre ? t(genre) : name;
+}
+
+export const languageName = (code: string) => capitalize(languageWord(code));
+
+/** Como se escribe dentro de una frase: «español», pero «Spanish». */
+export function languageWord(code: string): string {
+  if (!code) return t("Idioma desconocido");
   try {
-    return capitalize(languages.of(code) ?? code);
+    return new Intl.DisplayNames(localeTag(), { type: "language" }).of(code) ?? code;
   } catch {
     // El formato permite poner aquí un nombre en vez de un código.
     return code;
@@ -39,7 +49,7 @@ export function summary(meta: MetaPreview): string {
   return [
     meta.releaseInfo,
     meta.director?.slice(0, 2).join(", "),
-    genreNames(meta.genres).slice(0, 3).join(", "),
+    genreNames(meta.genres).slice(0, 3).map(genreName).join(", "),
     meta.runtime,
   ]
     .filter(Boolean)
@@ -47,21 +57,31 @@ export function summary(meta: MetaPreview): string {
 }
 
 export const episodeNumber = ({ season, episode }: Pick<Video, "season" | "episode">) =>
-  season !== undefined && episode !== undefined ? `T${season} E${episode}` : undefined;
+  season !== undefined && episode !== undefined
+    ? t("T{season} E{episode}", { season, episode })
+    : undefined;
+
+/** El episodio que guarda la biblioteca, escrito quizá con Orbit en otro idioma. */
+export const savedEpisode = (episode: string | undefined) =>
+  episode?.replace(/^[TS](\d+) E(\d+)/, (_, season: string, number: string) =>
+    t("T{season} E{episode}", { season, episode: number }),
+  );
 
 export function episodeName(video: Video): string {
-  return [episodeNumber(video), video.title].filter(Boolean).join(" · ") || "Video";
+  return [episodeNumber(video), video.title].filter(Boolean).join(" · ") || t("Video");
 }
 
 /** Lo que falta por ver, en minutos. */
 export function remaining({ position, duration }: { position: number; duration: number }): string {
   const minutes = Math.max(1, Math.round((duration - position) / 60));
-  return minutes === 1 ? "Queda 1 min" : `Quedan ${minutes} min`;
+  return minutes === 1 ? t("Queda 1 min") : t("Quedan {minutes} min", { minutes });
 }
 
-const weekday = new Intl.DateTimeFormat("es", { weekday: "long" });
-const shortDate = new Intl.DateTimeFormat("es", { day: "numeric", month: "long" });
-const fullDate = new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric" });
+export const formatDate = (date: Date, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(localeTag(), options).format(date);
+
+const weekday = (date: Date) =>
+  capitalize(t("El {day}", { day: formatDate(date, { weekday: "long" }) }));
 
 const midnight = (day: Date) =>
   new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
@@ -71,9 +91,9 @@ const daysBetween = (from: Date, to: Date) =>
 /** «Hoy», «Mañana», «El miércoles» o la fecha, para algo que viene. */
 export function upcomingName(date: Date, now: Date): string {
   const days = daysBetween(now, date);
-  if (days <= 0) return "Hoy";
-  if (days === 1) return "Mañana";
-  return days < 7 ? `El ${weekday.format(date)}` : shortDate.format(date);
+  if (days <= 0) return t("Hoy");
+  if (days === 1) return t("Mañana");
+  return days < 7 ? weekday(date) : formatDate(date, { day: "numeric", month: "long" });
 }
 
 /** «45 min» o «12 h 30 min». */
@@ -88,12 +108,14 @@ export function watchTime(seconds: number): string {
 /** «Hoy», «Ayer», «El miércoles» o la fecha completa. */
 export function dayName(date: Date, now: Date): string {
   const days = daysBetween(date, now);
-  if (days <= 0) return "Hoy";
-  if (days === 1) return "Ayer";
-  return days < 7 ? `El ${weekday.format(date)}` : fullDate.format(date);
+  if (days <= 0) return t("Hoy");
+  if (days === 1) return t("Ayer");
+  return days < 7
+    ? weekday(date)
+    : formatDate(date, { day: "numeric", month: "long", year: "numeric" });
 }
 
 export function fileSize(bytes: number): string {
   const [value, unit] = bytes >= 2 ** 30 ? [bytes / 2 ** 30, "GB"] : [bytes / 2 ** 20, "MB"];
-  return `${value.toLocaleString("es-MX", { maximumFractionDigits: value < 10 ? 1 : 0 })} ${unit}`;
+  return `${value.toLocaleString(localeTag(), { maximumFractionDigits: value < 10 ? 1 : 0 })} ${unit}`;
 }

@@ -30,9 +30,17 @@ export interface Wish {
   minutes?: number | undefined;
 }
 
+/** Por qué se propone un título. La aplicación lo escribe en su idioma. */
+export type Reason =
+  | { kind: "started" }
+  | { kind: "saved" }
+  | { kind: "genre"; genre: Genre }
+  | { kind: "public"; rating: number }
+  | { kind: "fits" };
+
 export interface Suggestion<T> {
   title: T;
-  reason: string;
+  reason: Reason;
 }
 
 /** Minutos de «1h 30min», «95 min» o «PT1H35M». */
@@ -106,15 +114,15 @@ export function suggest<T extends Candidate>(
       (started ? 1 : 0) -
       (minutes !== undefined && length === undefined ? 0.5 : 0);
     const favorite = liked[0] && liked[0].weight > 0.2 ? liked[0].genre : undefined;
-    const reason = started
-      ? "Ya la empezaste"
+    const reason: Reason = started
+      ? { kind: "started" }
       : saved
-        ? "Está en tu «Por ver»"
+        ? { kind: "saved" }
         : favorite
-          ? `Te suele gustar: ${favorite.toLowerCase()}`
+          ? { kind: "genre", genre: favorite }
           : publicRating && publicRating >= 7
-            ? `El público le da ${publicRating.toLocaleString("es-MX", { maximumFractionDigits: 1 })}`
-            : "Va con lo que pediste";
+            ? { kind: "public", rating: publicRating }
+            : { kind: "fits" };
     found.set(key, { title, reason, score });
   }
   return [...found.values()]

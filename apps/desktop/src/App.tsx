@@ -15,6 +15,7 @@ import { EpisodeNotice } from "./components/EpisodeNotice";
 import { Thumb } from "./components/Thumb";
 import { UpdateButton } from "./components/UpdateNotice";
 import { followArrowKeys } from "./lib/arrowKeys";
+import { type Label, plural, t, useLocale } from "./lib/i18n";
 import { artOf, savedTitleView } from "./lib/titles";
 import { useAddons } from "./lib/useAddons";
 import { useFollowed } from "./lib/useFollowed";
@@ -31,6 +32,7 @@ import { LibraryPage } from "./pages/LibraryPage";
 import { PlatformPage } from "./pages/PlatformPage";
 import { Player } from "./pages/Player";
 import { Search } from "./pages/Search";
+import { Settings } from "./pages/Settings";
 import { TonightPage } from "./pages/TonightPage";
 import { YearPage } from "./pages/YearPage";
 
@@ -71,6 +73,7 @@ export type View =
   | { page: "calendar" }
   | { page: "tonight" }
   | { page: "year" }
+  | { page: "settings" }
   | { page: "catalog"; addon: Addon; catalog: Catalog }
   /** `from` es el sitio de la tarjeta que se abrió: la página crece desde ahí. */
   | { page: "platform"; platform: Platform; from: DOMRect }
@@ -88,18 +91,19 @@ export type View =
 
 export type Open = (view: View) => void;
 
-const sections = [
+const sections: { page: "home" | "search" | "calendar" | "library" | "addons"; name: Label }[] = [
   { page: "home", name: "Inicio" },
   { page: "search", name: "Buscar" },
   { page: "calendar", name: "Calendario" },
   { page: "library", name: "Biblioteca" },
   { page: "addons", name: "Add-ons" },
-] as const;
+];
 
 /** Lo que se puede bajar, en píxeles, con la barra todavía grande. */
 const NEAR_TOP = 60;
 
 export function App() {
+  useLocale();
   const installed = useAddons();
   const store = useLibrary();
   const updates = useUpdates();
@@ -162,7 +166,11 @@ export function App() {
           <LibraryPage addons={addons} library={library} change={change} art={art} open={open} />
         );
       case "addons":
-        return <Addons installed={installed} updates={updates} art={art} />;
+        return <Addons installed={installed} art={art} />;
+      case "settings":
+        return (
+          <Settings language={language} setLanguage={setLanguage} updates={updates} art={art} />
+        );
       case "calendar":
         return (
           <CalendarPage
@@ -207,7 +215,7 @@ export function App() {
     <div className="app" data-scene>
       {!playing && <span className="nav-shadow" data-shown={scrolled || undefined} />}
       {!playing && (
-        <nav className="nav glass" aria-label="Principal" data-small={scrolled || undefined}>
+        <nav className="nav glass" aria-label={t("Principal")} data-small={scrolled || undefined}>
           <Frost art={{ wide: images[stack.length - 1] }} />
           <Thumb selected={root} />
           <Logo />
@@ -219,14 +227,24 @@ export function App() {
               onClick={() => setStack([{ page }])}
             >
               <Icon name={page} size={20} />
-              <span className="nav-name">{name}</span>
+              <span className="nav-name">{t(name)}</span>
               {page === "calendar" && news.length > 0 && (
-                <span className="badge" aria-label={`${news.length} nuevos`}>
+                <span className="badge" aria-label={plural(news.length, "{count} nuevo", "{count} nuevos")}>
                   {news.length}
                 </span>
               )}
             </button>
           ))}
+          <button
+            type="button"
+            className="nav-settings"
+            aria-label={t("Ajustes")}
+            title={t("Ajustes")}
+            aria-current={root === "settings" ? "page" : undefined}
+            onClick={() => setStack([{ page: "settings" }])}
+          >
+            <Icon name="settings" size={20} />
+          </button>
           <UpdateButton updates={updates} />
         </nav>
       )}

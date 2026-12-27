@@ -6,16 +6,14 @@ import { BackButton } from "../components/BackButton";
 import { Poster } from "../components/Poster";
 import { Aura, useAnnouncedArt } from "../components/Scene";
 import { Segments } from "../components/Segments";
-import { watchTime } from "../lib/format";
+import { formatDate, watchTime } from "../lib/format";
+import { type Label, rich, t } from "../lib/i18n";
 import { artOf, savedTitleView } from "../lib/titles";
 
 const TOP_SIZE = 5;
 const GENRES_SIZE = 5;
 /** Con menos títulos, un resumen dice poco. */
 const ENOUGH = 3;
-const months = Array.from({ length: 12 }, (_, month) =>
-  new Intl.DateTimeFormat("es", { month: "long" }).format(new Date(2026, month, 1)),
-);
 
 /** Lo que se vio en un año, solo con el historial de esta computadora. */
 export function YearPage(props: {
@@ -35,13 +33,16 @@ export function YearPage(props: {
   const art = favorite ? artOf(favorite) : {};
   useAnnouncedArt(art);
   const openEntry = ({ title }: Entry) => open(savedTitleView(title, addons));
+  const months = Array.from({ length: 12 }, (_, month) =>
+    formatDate(new Date(2026, month, 1), { month: "long" }),
+  );
   const longest = Math.max(...summary.months);
-  const count = (value: number, one: string, many: string) => ({
+  const count = (value: number, one: Label, many: Label) => ({
     value: String(value),
-    name: value === 1 ? one : many,
+    name: t(value === 1 ? one : many),
   });
   const figures = [
-    { value: watchTime(seconds), name: "frente a la pantalla" },
+    { value: watchTime(seconds), name: t("frente a la pantalla") },
     count(movies, "película terminada", "películas terminadas"),
     count(episodes, "episodio terminado", "episodios terminados"),
     count(rated.length, "título calificado", "títulos calificados"),
@@ -51,10 +52,10 @@ export function YearPage(props: {
       <Aura image={art.poster ?? art.wide} />
       <BackButton onClick={props.back} />
       <header className="page-header">
-        <h1>Tu {year} en Orbit</h1>
+        <h1>{t("Tu {year} en Orbit", { year })}</h1>
         {years.length > 1 && (
           <Segments
-            label="Año"
+            label={t("Año")}
             value={String(year)}
             options={years.map((it) => ({ value: String(it), name: String(it) }))}
             onChange={(value) => setYear(Number(value))}
@@ -64,8 +65,8 @@ export function YearPage(props: {
       {top.length < ENOUGH && (
         <p className="page-intro">
           {top.length === 0
-            ? "Todavía no hay nada que contar. Ve algo en Orbit y aparecerá aquí."
-            : "Aún hay poco que contar. Esto crece con lo que veas en Orbit."}
+            ? t("Todavía no hay nada que contar. Ve algo en Orbit y aparecerá aquí.")
+            : t("Aún hay poco que contar. Esto crece con lo que veas en Orbit.")}
         </p>
       )}
       {(top.length > 0 || rated.length > 0) && (
@@ -81,7 +82,7 @@ export function YearPage(props: {
           <div className="year">
             {seconds > 0 && (
               <section className="panel glass">
-                <h2>Mes a mes</h2>
+                <h2>{t("Mes a mes")}</h2>
                 <ol className="bars">
                   {summary.months.map((value, month) => (
                     <li
@@ -99,11 +100,11 @@ export function YearPage(props: {
             )}
             {genres.length > 0 && (
               <section className="panel glass">
-                <h2>Tus géneros</h2>
+                <h2>{t("Tus géneros")}</h2>
                 <ol className="genre-bars">
                   {genres.slice(0, GENRES_SIZE).map(({ genre, seconds }) => (
                     <li key={genre}>
-                      <span>{genre}</span>
+                      <span>{t(genre)}</span>
                       <span className="muted small">{watchTime(seconds)}</span>
                       <span
                         className="bar"
@@ -116,7 +117,7 @@ export function YearPage(props: {
             )}
             {top.length > 0 && (
               <Covers
-                title="A lo que más tiempo le diste"
+                title={t("A lo que más tiempo le diste")}
                 items={top.slice(0, TOP_SIZE).map(({ entry, seconds }) => ({
                   entry,
                   note: watchTime(seconds),
@@ -126,18 +127,20 @@ export function YearPage(props: {
             )}
             {rated.length > 0 && (
               <Covers
-                title="Tus mejor calificadas"
+                title={t("Tus mejor calificadas")}
                 items={rated
                   .slice(0, TOP_SIZE)
-                  .map((entry) => ({ entry, note: `${entry.rating} de 10` }))}
+                  .map((entry) => ({ entry, note: t("{rating} de 10", { rating: entry.rating ?? "" }) }))}
                 openEntry={openEntry}
               />
             )}
           </div>
           {first && (
             <p className="muted block">
-              Lo primero que viste en {year} fue <strong>{first.title.name}</strong>. Si ves algo dos
-              veces, aquí cuenta una.
+              {rich(
+                "Lo primero que viste en {year} fue {title}. Si ves algo dos veces, aquí cuenta una.",
+                { year, title: <strong>{first.title.name}</strong> },
+              )}
             </p>
           )}
         </>

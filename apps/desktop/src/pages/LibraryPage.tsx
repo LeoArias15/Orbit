@@ -6,7 +6,6 @@ import {
   type Viewing,
   deleteList,
   forgetViewings,
-  genreNames,
   keyOf,
   listEntries,
   ratedEntries,
@@ -24,7 +23,8 @@ import { Poster, TitleCard } from "../components/Poster";
 import { Ring } from "../components/Ring";
 import { Ambient, type Art } from "../components/Scene";
 import { Segments } from "../components/Segments";
-import { clock, dayName, remaining } from "../lib/format";
+import { clock, dayName, genreName, remaining, savedEpisode } from "../lib/format";
+import { plural, t } from "../lib/i18n";
 import { savedTitleView } from "../lib/titles";
 import type { LibraryStore } from "../lib/useLibrary";
 
@@ -66,27 +66,27 @@ export function LibraryPage(props: {
   const viewed = viewedEntries(library);
   const rated = ratedEntries(library);
   const tabs: { value: Tab; name: string; count: number }[] = [
-    { value: "saved", name: "Por ver", count: saved.length },
-    { value: "history", name: "Historial", count: viewed.length },
-    { value: "ratings", name: "Calificaciones", count: rated.length },
-    { value: "lists", name: "Listas", count: library.lists.length },
+    { value: "saved", name: t("Por ver"), count: saved.length },
+    { value: "history", name: t("Historial"), count: viewed.length },
+    { value: "ratings", name: t("Calificaciones"), count: rated.length },
+    { value: "lists", name: t("Listas"), count: library.lists.length },
   ];
   return (
     <>
       <Ambient art={art} />
       <header className="page-header">
-        <h1>Tu biblioteca</h1>
-        <Segments label="Secciones" value={tab} options={tabs} onChange={setTab} />
+        <h1>{t("Tu biblioteca")}</h1>
+        <Segments label={t("Secciones")} value={tab} options={tabs} onChange={setTab} />
         <button type="button" className="secondary glass" onClick={() => open({ page: "year" })}>
           <Icon name="year" size={20} />
-          Tu año
+          {t("Tu año")}
         </button>
       </header>
       {tab === "saved" && (
         <Entries
           entries={saved}
           openEntry={page.openEntry}
-          empty="Lo que agregues a «Por ver» desde su ficha aparece aquí."
+          empty={t("Lo que agregues a «Por ver» desde su ficha aparece aquí.")}
         />
       )}
       {tab === "history" && <History entries={viewed} {...page} />}
@@ -94,8 +94,8 @@ export function LibraryPage(props: {
         <Entries
           entries={rated}
           openEntry={page.openEntry}
-          note={({ rating }) => `Le pusiste ${rating}`}
-          empty="Califica un título del 1 al 10 en su ficha y aparece aquí."
+          note={({ rating }) => t("Le pusiste {rating}", { rating: rating ?? "" })}
+          empty={t("Califica un título del 1 al 10 en su ficha y aparece aquí.")}
         />
       )}
       {tab === "lists" && <Lists open={setListId} library={library} />}
@@ -125,15 +125,18 @@ function Entries(props: {
 }
 
 function viewingText(viewing: Viewing): string {
-  if (viewing.finished) return viewing.episode ? "Episodio visto" : "Vista completa";
+  if (viewing.finished) return viewing.episode ? t("Episodio visto") : t("Vista completa");
   return resumePoint(viewing) === undefined
-    ? "Sin empezar"
-    : `Vas en ${clock(viewing.position)} · ${remaining(viewing).toLowerCase()}`;
+    ? t("Sin empezar")
+    : t("Vas en {time} · {left}", {
+        time: clock(viewing.position),
+        left: remaining(viewing).toLowerCase(),
+      });
 }
 
 function History({ entries, change, openEntry }: PageProps & { entries: Entry[] }) {
   if (entries.length === 0) {
-    return <p className="muted block">Lo que veas en Orbit aparece aquí.</p>;
+    return <p className="muted block">{t("Lo que veas en Orbit aparece aquí.")}</p>;
   }
   const now = new Date();
   const days = Map.groupBy(entries, ({ viewings }) => dayName(new Date(viewings[0]!.at), now));
@@ -151,8 +154,8 @@ function History({ entries, change, openEntry }: PageProps & { entries: Entry[] 
                 <span>
                   <strong>{title.name}</strong>
                   <span className="muted small">
-                    {viewing.episode ??
-                      [title.releaseInfo, genreNames(title.genres)[0]].filter(Boolean).join(" · ")}
+                    {savedEpisode(viewing.episode) ??
+                      [title.releaseInfo, title.genres?.[0] && genreName(title.genres[0])].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </button>
@@ -174,8 +177,8 @@ function History({ entries, change, openEntry }: PageProps & { entries: Entry[] 
               <button
                 type="button"
                 className="round"
-                aria-label={`Quitar ${title.name} del historial`}
-                title="Quitar del historial"
+                aria-label={t("Quitar {name} del historial", { name: title.name })}
+                title={t("Quitar del historial")}
                 onClick={() => change((library) => forgetViewings(library, title))}
               >
                 <Icon name="close" size={20} />
@@ -188,13 +191,13 @@ function History({ entries, change, openEntry }: PageProps & { entries: Entry[] 
   ));
 }
 
-const countText = (count: number) => `${count} ${count === 1 ? "título" : "títulos"}`;
+const countText = (count: number) => plural(count, "{count} título", "{count} títulos");
 
 function Lists({ library, open }: { library: Library; open: (id: string) => void }) {
   if (library.lists.length === 0) {
     return (
       <p className="muted block">
-        Crea tu primera lista desde la ficha de un título, con «Agregar a una lista».
+        {t("Crea tu primera lista desde la ficha de un título, con «Listas».")}
       </p>
     );
   }
@@ -236,13 +239,13 @@ function ListPage(props: PageProps & { list: List; back: () => void }) {
       ) : (
         <form className="form-row" onSubmit={rename}>
           <input
-            aria-label="Nombre de la lista"
+            aria-label={t("Nombre de la lista")}
             value={name}
             onChange={(event) => setName(event.target.value)}
             autoFocus
           />
           <button type="submit" className="primary" disabled={!name.trim()}>
-            Guardar
+            {t("Guardar")}
           </button>
         </form>
       )}
@@ -250,7 +253,11 @@ function ListPage(props: PageProps & { list: List; back: () => void }) {
       <div className="actions">
         {deleting ? (
           <>
-            <span>¿Eliminar la lista «{list.name}»? Los títulos siguen en tus demás secciones.</span>
+            <span>
+              {t("¿Eliminar la lista «{name}»? Los títulos siguen en tus demás secciones.", {
+                name: list.name,
+              })}
+            </span>
             <button
               type="button"
               className="danger"
@@ -259,25 +266,25 @@ function ListPage(props: PageProps & { list: List; back: () => void }) {
                 back();
               }}
             >
-              Eliminar
+              {t("Eliminar")}
             </button>
             <button type="button" className="secondary glass" onClick={() => setDeleting(false)}>
-              Cancelar
+              {t("Cancelar")}
             </button>
           </>
         ) : (
           <>
             <button type="button" className="secondary glass" onClick={() => setName(list.name)}>
-              Cambiar nombre
+              {t("Cambiar nombre")}
             </button>
             <button type="button" className="secondary glass" onClick={() => setDeleting(true)}>
-              Eliminar lista
+              {t("Eliminar lista")}
             </button>
           </>
         )}
       </div>
       {entries.length === 0 && (
-        <p className="muted block">Agrega títulos desde su ficha.</p>
+        <p className="muted block">{t("Agrega títulos desde su ficha.")}</p>
       )}
       <div className="grid">
         {entries.map((entry) => (
@@ -286,10 +293,10 @@ function ListPage(props: PageProps & { list: List; back: () => void }) {
             <button
               type="button"
               className="link small"
-              aria-label={`Quitar ${entry.title.name} de la lista`}
+              aria-label={t("Quitar {name} de la lista", { name: entry.title.name })}
               onClick={() => change((current) => setListed(current, list.id, entry.title, false))}
             >
-              Quitar
+              {t("Quitar")}
             </button>
           </div>
         ))}

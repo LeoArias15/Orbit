@@ -1,4 +1,5 @@
 import { countryName } from "../lib/format";
+import { t } from "../lib/i18n";
 
 /** Logo de TMDB sin cambios, en blanco, como piden sus condiciones. */
 const LOGO =
@@ -12,9 +13,11 @@ export function TmdbCredit({ country }: { country?: string }) {
         <path d={LOGO} fill="#fff" />
       </svg>
       <span>
-        Este producto usa la API de TMDB, pero TMDB no lo avala ni lo certifica.
+        {t("Este producto usa la API de TMDB, pero TMDB no lo avala ni lo certifica.")}
         {country &&
-          ` La disponibilidad en cada plataforma viene de JustWatch. País: ${countryName(country)}.`}
+          ` ${t("La disponibilidad en cada plataforma viene de JustWatch. País: {country}.", {
+            country: countryName(country),
+          })}`}
       </span>
     </p>
   );

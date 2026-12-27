@@ -1,6 +1,6 @@
-import { errorMessage } from "@orbit/addons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Update, type UpdateProgress, updates } from "./backend";
+import { errorText } from "./errorText";
 
 const CHECK_EVERY = 3 * 60 * 60_000;
 
@@ -65,7 +65,7 @@ export function useUpdates(): Updates {
     } catch (reason) {
       busy.current = false;
       setStage({ step: "pending" });
-      setError(errorMessage(reason));
+      setError(errorText(reason));
       setOpen(true);
     }
   };

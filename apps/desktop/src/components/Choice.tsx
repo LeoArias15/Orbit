@@ -4,9 +4,12 @@ import { Icon } from "./Icon";
 /** Lista desplegable con el aspecto de Orbit. */
 export function Choice(props: {
   label: string;
-  value: string;
+  /** `null` si aún no se elige nada. */
+  value: string | null;
   options: { value: string; name: string }[];
   onChange: (value: string) => void;
+  /** Lo que se lee mientras no se elige nada. */
+  placeholder?: string;
 }) {
   const { label, value, options, onChange } = props;
   return (
@@ -16,7 +19,7 @@ export function Choice(props: {
       onValueChange={(next) => next !== null && onChange(next)}
     >
       <Select.Trigger className="choice" aria-label={label}>
-        <Select.Value />
+        <Select.Value placeholder={props.placeholder} />
         <Icon name="down" size={18} />
       </Select.Trigger>
       <Select.Portal>

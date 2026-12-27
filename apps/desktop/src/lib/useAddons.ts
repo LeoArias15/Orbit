@@ -1,6 +1,8 @@
-import { type Addon, errorMessage } from "@orbit/addons";
+import type { Addon } from "@orbit/addons";
 import { load } from "@tauri-apps/plugin-store";
 import { useEffect, useRef, useState } from "react";
+import { errorText } from "./errorText";
+import { t } from "./i18n";
 
 const KEY = "addons";
 const openStore = () => load("addons.json", { autoSave: false, defaults: { [KEY]: [] } });
@@ -33,7 +35,7 @@ export function useAddons(): InstalledAddons {
         setAddons(current.current);
       })
       .catch((reason) => {
-        setError(`No se pudieron leer tus Add-ons. ${errorMessage(reason)}`);
+        setError(t("No se pudieron leer tus Add-ons. {reason}", { reason: errorText(reason) }));
         setAddons([]);
       });
   }, []);

@@ -1,6 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { type Library, type Title, createList, keyOf, setListed } from "@orbit/library";
 import { type FormEvent, useState } from "react";
+import { plural, t } from "../lib/i18n";
 import type { LibraryStore } from "../lib/useLibrary";
 import { Icon } from "./Icon";
 
@@ -26,11 +27,11 @@ export function ListMenu(props: {
     <Popover.Root>
       <Popover.Trigger className="secondary glass">
         <Icon name="list" size={20} />
-        {count === 0 ? "Listas" : count === 1 ? "En 1 lista" : `En ${count} listas`}
+        {count === 0 ? t("Listas") : plural(count, "En {count} lista", "En {count} listas")}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="floating" sideOffset={8} align="start">
-          <Popover.Popup className="popup" aria-label="Listas">
+          <Popover.Popup className="popup" aria-label={t("Listas")}>
             {library.lists.map((list) => (
               <label key={list.id} className="popup-item">
                 <input
@@ -45,15 +46,15 @@ export function ListMenu(props: {
             ))}
             <form className="popup-form" onSubmit={create}>
               <input
-                aria-label="Nombre de la lista nueva"
-                placeholder="Lista nueva"
+                aria-label={t("Nombre de la lista nueva")}
+                placeholder={t("Lista nueva")}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
               <button
                 type="submit"
                 className="round"
-                aria-label="Crear la lista"
+                aria-label={t("Crear la lista")}
                 disabled={!name.trim()}
               >
                 <Icon name="plus" size={20} />

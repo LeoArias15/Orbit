@@ -1,5 +1,5 @@
-import { errorMessage } from "@orbit/addons";
 import { type DependencyList, useEffect, useState } from "react";
+import { errorText } from "./errorText";
 
 export type AsyncState<T> =
   | { status: "loading" }
@@ -14,7 +14,7 @@ export function useAsync<T>(task: () => Promise<T>, deps: DependencyList): Async
     setState({ status: "loading" });
     task().then(
       (value) => current && setState({ status: "done", value }),
-      (error) => current && setState({ status: "failed", message: errorMessage(error) }),
+      (error) => current && setState({ status: "failed", message: errorText(error) }),
     );
     return () => {
       current = false;

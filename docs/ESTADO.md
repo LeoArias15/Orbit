@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.10.1. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.11.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -21,6 +21,7 @@
 - Quitar un título de «Seguir viendo» sin borrar su historial.
 - Actualizaciones desde la app: Orbit busca versiones nuevas al abrirse y cada 3 horas, avisa en la barra y las instala con un clic y la contraseña del sistema. La primera que lo trae, la 0.9.0, se instala a mano.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
+- La interfaz en español, inglés o portugués, a elección en Ajustes, junto con el idioma para ver y el país. Los títulos y sinopsis de TMDB salen en el idioma elegido; lo que escriben los Add-ons, en el suyo. Las traducciones están en apps/desktop/src/lib/i18n. Las novedades de cada versión siguen en español.
 
 ## Qué no se reproduce
 

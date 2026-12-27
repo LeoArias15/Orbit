@@ -3,7 +3,6 @@ import {
   type Entry,
   type Library,
   entryOf,
-  genreNames,
   nextVideo,
   resumePoint,
   setFollowed,
@@ -24,7 +23,8 @@ import { type Art, Aura, Backdrop, Glass, useAnnouncedArt } from "../components/
 import { SourcePanel } from "../components/SourcePanel";
 import { WebLinks } from "../components/WebLinks";
 import { addonClient } from "../lib/backend";
-import { clock, episodeName, remaining, summary } from "../lib/format";
+import { clock, episodeName, episodeNumber, genreName, remaining, summary } from "../lib/format";
+import { t } from "../lib/i18n";
 import { loadMeta } from "../lib/sources";
 import { artOf, toTitle, videosInOrder } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
@@ -130,12 +130,12 @@ export function Detail(props: {
               onClick={() => playSelected(resume)}
             >
               <Icon name="play" size={20} />
-              {searching ? "Buscando la mejor fuente…" : playText(hasEpisodes, video, resume)}
+              {searching ? t("Buscando la mejor fuente…") : playText(hasEpisodes, video, resume)}
             </button>
           )}
           {resume !== undefined && source && (
             <button type="button" className="secondary glass" onClick={() => playSelected(0)}>
-              Desde el principio
+              {t("Desde el principio")}
             </button>
           )}
           <button
@@ -145,24 +145,24 @@ export function Detail(props: {
             onClick={() => change((current) => setSaved(current, title, !saved, now()))}
           >
             <Icon name={saved ? "check" : "plus"} size={20} />
-            Por ver
+            {t("Por ver")}
           </button>
           {meta.type === "series" && (
             <button
               type="button"
               className="secondary glass"
               aria-pressed={followed}
-              title="Avisa cuando sale un episodio nuevo"
+              title={t("Avisa cuando sale un episodio nuevo")}
               onClick={() => change((current) => setFollowed(current, title, !followed, now()))}
             >
               <Icon name={followed ? "check" : "follow"} size={20} />
-              {followed ? "Siguiendo" : "Seguir"}
+              {followed ? t("Siguiendo") : t("Seguir")}
             </button>
           )}
           <ListMenu title={title} library={library} change={change} />
         </div>
       </div>
-      {!loaded && <p className="muted">Cargando…</p>}
+      {!loaded && <p className="muted">{t("Cargando…")}</p>}
       {video && (
         <SourcePanel
           sources={sources}
@@ -179,7 +179,7 @@ export function Detail(props: {
       <div className="detail-facts">
         {meta.cast && meta.cast.length > 0 && (
           <section>
-            <h2>Reparto</h2>
+            <h2>{t("Reparto")}</h2>
             <ul className="cast">
               {meta.cast.slice(0, CAST_SIZE).map((name) => (
                 <li key={name}>{name}</li>
@@ -213,7 +213,7 @@ function Related({ addon, meta, open }: { addon: Addon; meta: Meta; open: Open }
   if (found.status !== "done" || !found.value) return null;
   const { genre, related } = found.value;
   return (
-    <Carousel title={`Más de ${genreNames([genre])[0]!.toLowerCase()}`} detail={addon.manifest.name}>
+    <Carousel title={t("Más de {genre}", { genre: genreName(genre).toLowerCase() })} detail={addon.manifest.name}>
       {related.map((preview) => (
         <TitleCard
           key={preview.id}
@@ -230,10 +230,12 @@ function playText(
   video: Video | undefined,
   resume: number | undefined,
 ): string {
-  const { season, episode } = video ?? {};
-  const number =
-    hasEpisodes && season !== undefined && episode !== undefined ? ` T${season} E${episode}` : "";
-  return resume === undefined ? `Ver${number || " ahora"}` : `Continuar${number} en ${clock(resume)}`;
+  const episode = hasEpisodes && video ? episodeNumber(video) : undefined;
+  if (resume === undefined) return episode ? t("Ver {episode}", { episode }) : t("Ver ahora");
+  const time = clock(resume);
+  return episode
+    ? t("Continuar {episode} en {time}", { episode, time })
+    : t("Continuar en {time}", { time });
 }
 
 function Episodes(props: {
@@ -256,15 +258,19 @@ function Episodes(props: {
   return (
     <Glass art={props.art} className="panel">
       <header className="panel-header">
-        <h2>Episodios</h2>
+        <h2>{t("Episodios")}</h2>
         {seasons.length > 1 && (
           <Choice
-            label="Temporada"
+            label={t("Temporada")}
             value={String(seasons.indexOf(season))}
             options={seasons.map((value, index) => ({
               value: String(index),
               name:
-                value === undefined ? "Otros" : value === 0 ? "Especiales" : `Temporada ${value}`,
+                value === undefined
+                  ? t("Otros")
+                  : value === 0
+                    ? t("Especiales")
+                    : t("Temporada {number}", { number: value }),
             }))}
             onChange={(index) => setSeason(seasons[Number(index)])}
           />
@@ -284,7 +290,7 @@ function Episodes(props: {
                   onClick={() => choose(video)}
                 >
                   <span className="grow">{episodeName(video)}</span>
-                  {viewing?.finished && <span className="muted small">Visto</span>}
+                  {viewing?.finished && <span className="muted small">{t("Visto")}</span>}
                   {viewing && resumePoint(viewing) !== undefined && (
                     <span className="muted small">{remaining(viewing)}</span>
                   )}

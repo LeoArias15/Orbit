@@ -1,7 +1,6 @@
 import type { Ranked, StreamInfo, Verdict } from "@orbit/addons";
-import { languageName } from "./format";
-
-const inLanguage = (code: string) => `en ${languageName(code).toLowerCase()}`;
+import { languageWord } from "./format";
+import { type Label, t } from "./i18n";
 
 export function qualityName({ height, hdr }: StreamInfo): string | undefined {
   if (height === undefined) return undefined;
@@ -10,13 +9,15 @@ export function qualityName({ height, hdr }: StreamInfo): string | undefined {
 }
 
 export function languageText({ info, language }: Ranked<unknown>, preferred: string): string {
-  if (language === "audio") return `Audio ${inLanguage(preferred)}`;
-  if (language === "subtitles") return `Subtítulos ${inLanguage(preferred)}`;
-  if (language === "multi") return "Varios idiomas";
-  return info.audio[0] ? `Audio ${inLanguage(info.audio[0])}` : "";
+  if (language === "audio") return t("Audio en {language}", { language: languageWord(preferred) });
+  if (language === "subtitles") return t("Subtítulos en {language}", { language: languageWord(preferred) });
+  if (language === "multi") return t("Varios idiomas");
+  return info.audio[0]
+    ? t("Audio en {language}", { language: languageWord(info.audio[0]) })
+    : "";
 }
 
-const reasons: Record<Exclude<Verdict, "noLanguage">, string> = {
+const reasons: Record<Exclude<Verdict, "noLanguage">, Label> = {
   best: "La más nítida que tu pantalla aprovecha",
   almostScreen: "Casi igual en tu pantalla, y pesa menos",
   belowScreen: "Menos nítida de lo que tu pantalla permite",
@@ -28,5 +29,7 @@ const reasons: Record<Exclude<Verdict, "noLanguage">, string> = {
 };
 
 export function reasonText({ verdict }: Ranked<unknown>, preferred: string): string {
-  return verdict === "noLanguage" ? `No dice que esté ${inLanguage(preferred)}` : reasons[verdict];
+  return verdict === "noLanguage"
+    ? t("No dice que esté en {language}", { language: languageWord(preferred) })
+    : t(reasons[verdict]);
 }

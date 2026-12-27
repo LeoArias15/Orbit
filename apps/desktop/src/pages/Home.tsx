@@ -18,11 +18,12 @@ import { Poster, TitleCard } from "../components/Poster";
 import { Ring } from "../components/Ring";
 import { type Art, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
 import { addonClient } from "../lib/backend";
-import { clock, remaining, summary, typeName } from "../lib/format";
+import { clock, remaining, savedEpisode, summary, typeName } from "../lib/format";
+import { t } from "../lib/i18n";
 import { artOf, savedTitleView, toTitle } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
 import { titleKey, useAvailability } from "../lib/useAvailability";
-import { spanishDescription, useDescription } from "../lib/useDescription";
+import { translatedDescription, useDescription } from "../lib/useDescription";
 import type { LibraryStore } from "../lib/useLibrary";
 
 /** Títulos por fila. El resto está en «Ver todo». */
@@ -72,14 +73,14 @@ export function Home(props: HomeProps) {
   if (rows.length === 0 && started.length === 0) {
     return (
       <div className="empty">
-        <h1>Aún no hay nada que ver</h1>
+        <h1>{t("Aún no hay nada que ver")}</h1>
         <p className="muted">
           {addons.length === 0
-            ? "Orbit muestra lo que traen tus Add-ons. Instala el primero con su enlace."
-            : "Tus Add-ons activos no traen catálogo. Instala o activa uno que sí lo tenga."}
+            ? t("Orbit muestra lo que traen tus Add-ons. Instala el primero con su enlace.")
+            : t("Tus Add-ons activos no traen catálogo. Instala o activa uno que sí lo tenga.")}
         </p>
         <button type="button" className="primary" onClick={props.goToAddons}>
-          Ir a Add-ons
+          {t("Ir a Add-ons")}
         </button>
       </div>
     );
@@ -92,12 +93,12 @@ export function Home(props: HomeProps) {
         onClick={() => open({ page: "tonight" })}
       >
         <Icon name="tonight" size={20} />
-        ¿Qué veo hoy?
+        {t("¿Qué veo hoy?")}
       </button>
       <Featured started={started} row={rows[0]} {...props} />
       <PlatformRow open={open} />
       {started.length > 0 && (
-        <Carousel title="Seguir viendo">
+        <Carousel title={t("Seguir viendo")}>
           {started.map((entry) => (
             <Started
               key={titleKey(entry.title)}
@@ -114,9 +115,9 @@ export function Home(props: HomeProps) {
       ))}
       {removed && (
         <p className="toast" role="status">
-          <span>«{removed.name}» ya no está en «Seguir viendo».</span>
+          <span>{t("«{name}» ya no está en «Seguir viendo».", { name: removed.name })}</span>
           <button type="button" className="link" onClick={() => dismiss(removed, false)}>
-            Deshacer
+            {t("Deshacer")}
           </button>
         </p>
       )}
@@ -162,7 +163,7 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
     for (const it of [slide, next]) {
       if (it?.addon && !it.entry) check(it.addon, it.preview);
     }
-    if (next) void spanishDescription(next.preview);
+    if (next) void translatedDescription(next.preview);
     const image = next && artOf(next.preview).wide;
     if (image) new Image().src = image;
   }, [slide && titleKey(slide.preview), nextKey]);
@@ -179,7 +180,7 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
     <section
       ref={section}
       className="featured"
-      aria-label="Destacados"
+      aria-label={t("Destacados")}
       data-scene
       // Solo cuenta señalar el texto o los botones: el ratón suele descansar en la imagen.
       onPointerOver={({ target }) => setHeld(isControl(target))}
@@ -190,7 +191,7 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
       <Backdrop art={art} />
       <div className="featured-text" key={titleKey(preview)}>
         <h1>{preview.name}</h1>
-        <p className="facts">{viewing?.episode ?? summary(preview)}</p>
+        <p className="facts">{savedEpisode(viewing?.episode) ?? summary(preview)}</p>
         {description.text && (
           <p className="featured-description" data-waiting={description.waiting || undefined}>
             {description.text}
@@ -204,7 +205,9 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
               onClick={() => open({ ...view, autoplay: true })}
             >
               <Icon name="play" size={20} />
-              {viewing ? `Continuar en ${clock(viewing.position)}` : "Ver ahora"}
+              {viewing
+                ? t("Continuar en {time}", { time: clock(viewing.position) })
+                : t("Ver ahora")}
             </button>
           )}
           <button
@@ -212,13 +215,13 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
             className={ready ? "secondary glass" : "primary"}
             onClick={() => open(view)}
           >
-            Ver ficha
+            {t("Ver ficha")}
           </button>
           <button
             type="button"
             className="round large glass"
             aria-pressed={saved}
-            aria-label={saved ? "Quitar de «Por ver»" : "Agregar a «Por ver»"}
+            aria-label={saved ? t("Quitar de «Por ver»") : t("Agregar a «Por ver»")}
             onClick={() =>
               change((current) => setSaved(current, toTitle(preview, addon), !saved, new Date()))
             }
@@ -311,7 +314,7 @@ function Started(props: {
           <span>
             <strong className="one-line">{title.name}</strong>
             <span className="small one-line">
-              {[viewing.episode, remaining(viewing)].filter(Boolean).join(" · ")}
+              {[savedEpisode(viewing.episode), remaining(viewing)].filter(Boolean).join(" · ")}
             </span>
           </span>
         </span>
@@ -319,8 +322,8 @@ function Started(props: {
       <button
         type="button"
         className="started-remove"
-        aria-label={`Quitar ${title.name} de «Seguir viendo»`}
-        title="Quitar de «Seguir viendo»"
+        aria-label={t("Quitar {name} de «Seguir viendo»", { name: title.name })}
+        title={t("Quitar de «Seguir viendo»")}
         onClick={dismiss}
       >
         <Icon name="close" size={18} />
@@ -341,7 +344,7 @@ function CatalogRow({ addon, catalog, open }: Row & { open: Open }) {
           <span className="muted">{detail}</span>
         </header>
         {page.status === "loading" ? (
-          <p className="muted">Cargando…</p>
+          <p className="muted">{t("Cargando…")}</p>
         ) : (
           <p className="error">{page.message}</p>
         )}
@@ -361,7 +364,7 @@ function CatalogRow({ addon, catalog, open }: Row & { open: Open }) {
             className="link"
             onClick={() => open({ page: "catalog", addon, catalog })}
           >
-            Ver todo
+            {t("Ver todo")}
           </button>
         )
       }

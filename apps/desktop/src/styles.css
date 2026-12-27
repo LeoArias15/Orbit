@@ -2390,3 +2390,24 @@ h3 {
 .year-covers .poster {
   border-radius: 14px;
 }
+
+/* Ajustes */
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 16px 0;
+}
+.setting + .setting {
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+.setting p {
+  margin-top: 4px;
+}
+.setting .choice {
+  flex: none;
+}
+.nav button.nav-settings {
+  padding: 0 14px;
+}

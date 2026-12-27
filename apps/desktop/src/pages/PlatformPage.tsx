@@ -10,10 +10,11 @@ import { TitleCard } from "../components/Poster";
 import { Segments } from "../components/Segments";
 import { TmdbCredit } from "../components/TmdbCredit";
 import { platforms } from "../lib/backend";
+import { type Label, t } from "../lib/i18n";
 import { useAsync } from "../lib/useAsync";
 import { titleKey, useAvailability } from "../lib/useAvailability";
 
-const types: { value: TitleType; name: string }[] = [
+const types: { value: TitleType; name: Label }[] = [
   { value: "movie", name: "Películas" },
   { value: "series", name: "Series" },
 ];
@@ -26,7 +27,9 @@ export function PlatformPage(props: {
   back: () => void;
 }) {
   const { platform, from, addons, open } = props;
-  const offered = types.filter(({ value }) => platform.providers[value]);
+  const offered = types
+    .filter(({ value }) => platform.providers[value])
+    .map(({ value, name }) => ({ value, name: t(name) }));
   const [type, setType] = useState(offered[0]!.value);
   const [onlyReady, setOnlyReady] = useState(false);
   const wash = {
@@ -41,12 +44,12 @@ export function PlatformPage(props: {
       <h1>{platform.name}</h1>
       <div className="search-tools">
         {offered.length > 1 && (
-          <Segments label="Tipo" value={type} options={offered} onChange={setType} />
+          <Segments label={t("Tipo")} value={type} options={offered} onChange={setType} />
         )}
         <OnlyReady value={onlyReady} onChange={setOnlyReady} />
       </div>
-      <Row key={`popular ${type}`} title="Populares" order="popular" {...row} />
-      <Row key={`recent ${type}`} title="Estrenos recientes" order="recent" {...row} />
+      <Row key={`popular ${type}`} title={t("Populares")} order="popular" {...row} />
+      <Row key={`recent ${type}`} title={t("Estrenos recientes")} order="recent" {...row} />
       <TmdbCredit country={platform.country} />
     </div>
   );
@@ -85,7 +88,7 @@ function Row(props: {
     if (onlyReady && found.status === "done") found.value.forEach(checkOne);
   }, [onlyReady, found.status]);
 
-  if (found.status === "loading") return <p className="muted platform-wait">Cargando…</p>;
+  if (found.status === "loading") return <p className="muted platform-wait">{t("Cargando…")}</p>;
   if (found.status === "failed") return <p className="error">{found.message}</p>;
   const items = onlyReady
     ? found.value.filter((it) => stateOf(it) === "ready")
@@ -108,14 +111,16 @@ function Row(props: {
       ))}
       {pending ? (
         <p className="muted platform-none" role="status">
-          Comprobando qué puedes ver…
+          {t("Comprobando qué puedes ver…")}
         </p>
       ) : (
         items.length === 0 && (
           <p className="muted platform-none">
             {onlyReady
-              ? "Tus Add-ons no traen nada de esto. Apaga el filtro y abre un título para ir a su plataforma."
-              : "TMDB no tiene títulos aquí."}
+              ? t(
+                  "Tus Add-ons no traen nada de esto. Apaga el filtro y abre un título para ir a su plataforma.",
+                )
+              : t("TMDB no tiene títulos aquí.")}
           </p>
         )
       )}

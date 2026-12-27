@@ -10,6 +10,7 @@ import {
   remember,
 } from "@orbit/addons";
 import { Platforms } from "@orbit/platforms";
+import { tmdbLanguages } from "./i18n";
 import { sampleAddonResponse } from "./sampleAddon";
 
 /** Buscar y luego abrir la ficha pregunta lo mismo: se pide una sola vez. */
@@ -45,7 +46,7 @@ const fetchTmdb = remember(
   TMDB_LIFE,
 );
 
-export const platforms = new Platforms(fetchTmdb);
+export const platforms = new Platforms(fetchTmdb, undefined, tmdbLanguages);
 
 /** Abre una página segura en el navegador de la persona. */
 export const openLink = (url: string) => invoke<void>("open_link", { url });

@@ -1,11 +1,13 @@
-import { type Addon, type Catalog, type MetaPreview, errorMessage } from "@orbit/addons";
+import type { Addon, Catalog, MetaPreview } from "@orbit/addons";
 import { useEffect, useRef, useState } from "react";
 import type { Open } from "../App";
 import { BackButton } from "../components/BackButton";
 import { TitleCard } from "../components/Poster";
 import { Ambient, type Art } from "../components/Scene";
 import { addonClient } from "../lib/backend";
+import { errorText } from "../lib/errorText";
 import { typeName } from "../lib/format";
+import { t } from "../lib/i18n";
 
 export function CatalogPage(props: {
   addon: Addon;
@@ -33,7 +35,7 @@ export function CatalogPage(props: {
       });
       setStatus(page.hasMore ? "more" : "end");
     } catch (reason) {
-      setError(errorMessage(reason));
+      setError(errorText(reason));
       setStatus("more");
     }
   };
@@ -57,10 +59,10 @@ export function CatalogPage(props: {
         ))}
       </div>
       {error && <p className="error">{error}</p>}
-      {status === "loading" && <p className="muted">Cargando…</p>}
+      {status === "loading" && <p className="muted">{t("Cargando…")}</p>}
       {status === "more" && (
         <button type="button" className="secondary glass" onClick={loadMore}>
-          {error ? "Reintentar" : "Cargar más"}
+          {error ? t("Reintentar") : t("Cargar más")}
         </button>
       )}
     </>

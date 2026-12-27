@@ -16,7 +16,8 @@ import type { Open } from "../App";
 import { Icon } from "../components/Icon";
 import { Poster, TitleCard } from "../components/Poster";
 import { Ambient, type Art } from "../components/Scene";
-import { capitalize, episodeName, episodeNumber, upcomingName } from "../lib/format";
+import { capitalize, episodeName, episodeNumber, formatDate, upcomingName } from "../lib/format";
+import { t } from "../lib/i18n";
 import { savedTitleView } from "../lib/titles";
 import type { Show } from "../lib/useFollowed";
 import type { LibraryStore } from "../lib/useLibrary";
@@ -24,8 +25,6 @@ import type { LibraryStore } from "../lib/useLibrary";
 const NEXT_SIZE = 5;
 /** Episodios que caben en un día. El resto se cuenta. */
 const DAY_SIZE = 2;
-const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-const monthName = new Intl.DateTimeFormat("es", { month: "long", year: "numeric" });
 
 interface Release {
   show: Show;
@@ -58,6 +57,10 @@ export function CalendarPage(props: {
     .sort((a, b) => a.date.getTime() - b.date.getTime());
   const days = Map.groupBy(releases, ({ date }) => dayKey(date));
   const today = dayKey(now);
+  // El 1 de enero de 2024 fue lunes.
+  const weekdays = Array.from({ length: 7 }, (_, day) =>
+    capitalize(formatDate(new Date(2024, 0, day + 1), { weekday: "short" }).replace(".", "")),
+  );
   const next = releases.filter(({ date }) => dayKey(date) >= today).slice(0, NEXT_SIZE);
   const move = (step: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + step, 1));
@@ -68,22 +71,22 @@ export function CalendarPage(props: {
     <>
       <Ambient art={art} />
       <header className="page-header">
-        <h1>Calendario</h1>
+        <h1>{t("Calendario")}</h1>
         {shows && shows.length > 0 && (
           <div className="month-tools">
             <button
               type="button"
               className="round glass"
-              aria-label="Mes anterior"
+              aria-label={t("Mes anterior")}
               onClick={() => move(-1)}
             >
               <Icon name="back" />
             </button>
-            <h2 aria-live="polite">{capitalize(monthName.format(month))}</h2>
+            <h2 aria-live="polite">{capitalize(formatDate(month, { month: "long", year: "numeric" }))}</h2>
             <button
               type="button"
               className="round glass"
-              aria-label="Mes siguiente"
+              aria-label={t("Mes siguiente")}
               onClick={() => move(1)}
             >
               <Icon name="next" />
@@ -91,17 +94,17 @@ export function CalendarPage(props: {
           </div>
         )}
       </header>
-      {!shows && <p className="muted block">Cargando…</p>}
+      {!shows && <p className="muted block">{t("Cargando…")}</p>}
       {shows?.length === 0 && (
         <FollowSome addons={addons} library={library} change={change} open={open} />
       )}
       {shows && shows.length > 0 && (
         <div className="calendar">
           <section className="calendar-next">
-            <h2>Lo próximo</h2>
+            <h2>{t("Lo próximo")}</h2>
             {next.length === 0 && (
               <p className="muted">
-                Tus Add-ons no tienen fechas nuevas para las series que sigues.
+                {t("Tus Add-ons no tienen fechas nuevas para las series que sigues.")}
               </p>
             )}
             <ul>
@@ -122,7 +125,7 @@ export function CalendarPage(props: {
           <table className="month glass" key={dayKey(month)}>
             <thead>
               <tr>
-                {WEEKDAYS.map((name) => (
+                {weekdays.map((name) => (
                   <th key={name} scope="col">
                     {name}
                   </th>
@@ -158,7 +161,7 @@ export function CalendarPage(props: {
                           </button>
                         ))}
                         {out.length > DAY_SIZE && (
-                          <span className="muted small">y {out.length - DAY_SIZE} más</span>
+                          <span className="muted small">{t("y {count} más", { count: out.length - DAY_SIZE })}</span>
                         )}
                       </td>
                     );
@@ -189,12 +192,11 @@ function FollowSome(props: {
   return (
     <>
       <p className="page-intro">
-        Sigue una serie desde su ficha con «Seguir». Aquí verás cuándo sale cada episodio, y Orbit te
-        avisará al abrirse si salió uno nuevo.
+        {t("Sigue una serie desde su ficha con «Seguir». Aquí verás cuándo sale cada episodio, y Orbit te avisará al abrirse si salió uno nuevo.")}
       </p>
       {known.size > 0 && (
         <section className="block">
-          <h2>Series de tu biblioteca</h2>
+          <h2>{t("Series de tu biblioteca")}</h2>
           <div className="grid">
             {[...known.values()].map(({ title }) => (
               <div key={keyOf(title)}>
@@ -202,10 +204,10 @@ function FollowSome(props: {
                 <button
                   type="button"
                   className="link"
-                  aria-label={`Seguir ${title.name}`}
+                  aria-label={t("Seguir {name}", { name: title.name })}
                   onClick={() => change((it) => setFollowed(it, title, true, new Date()))}
                 >
-                  Seguir
+                  {t("Seguir")}
                 </button>
               </div>
             ))}

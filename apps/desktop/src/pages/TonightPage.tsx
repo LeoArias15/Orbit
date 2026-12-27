@@ -2,6 +2,7 @@ import { type Addon, type MetaPreview, browsableCatalogs } from "@orbit/addons";
 import {
   type Library,
   type Mood,
+  type Reason,
   type Suggestion,
   type Wish,
   moodGenres,
@@ -20,6 +21,7 @@ import { Segments } from "../components/Segments";
 import { TmdbCredit } from "../components/TmdbCredit";
 import { addonClient, platforms, platformsReady } from "../lib/backend";
 import { summary } from "../lib/format";
+import { type Label, localeTag, t } from "../lib/i18n";
 import { type Availability, availability } from "../lib/sources";
 import { savedTitleView, toTitle } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
@@ -32,7 +34,7 @@ const CHECK_TIME = 6000;
 /** Catálogos que se consultan, para no esperar a todos. */
 const CATALOGS = 8;
 
-const moods: { value: Mood; name: string }[] = [
+const moods: { value: Mood; name: Label }[] = [
   { value: "any", name: "Sorpréndeme" },
   { value: "laugh", name: "Reír" },
   { value: "thrill", name: "Emoción" },
@@ -41,7 +43,7 @@ const moods: { value: Mood; name: string }[] = [
   { value: "love", name: "Romance" },
   { value: "relax", name: "Relajarme" },
 ];
-const times = [
+const times: { value: string; name: Label }[] = [
   { value: "60", name: "Menos de 1 hora" },
   { value: "120", name: "Hasta 2 horas" },
   { value: "", name: "Sin prisa" },
@@ -107,6 +109,27 @@ async function findPlans(addons: Addon[], library: Library, wish: Wish) {
   };
 }
 
+const named = <T extends string>(options: { value: T; name: Label }[]) =>
+  options.map(({ value, name }) => ({ value, name: t(name) }));
+
+/** Por qué se propone un título. */
+function reasonText(reason: Reason): string {
+  switch (reason.kind) {
+    case "started":
+      return t("Ya la empezaste");
+    case "saved":
+      return t("Está en tu «Por ver»");
+    case "genre":
+      return t("Te suele gustar: {genre}", { genre: t(reason.genre).toLowerCase() });
+    case "public":
+      return t("El público le da {rating}", {
+        rating: reason.rating.toLocaleString(localeTag(), { maximumFractionDigits: 1 }),
+      });
+    case "fits":
+      return t("Va con lo que pediste");
+  }
+}
+
 /** Tres propuestas según el tiempo que hay, el humor y los gustos de la persona. */
 export function TonightPage(props: {
   addons: Addon[];
@@ -134,15 +157,15 @@ export function TonightPage(props: {
     <>
       <Ambient art={art} />
       <BackButton onClick={props.back} />
-      <h1>¿Qué veo hoy?</h1>
+      <h1>{t("¿Qué veo hoy?")}</h1>
       <div className="wish">
-        <span>Tengo</span>
-        <Segments label="Tiempo" value={time} options={times} onChange={setTime} />
-        <span>Quiero</span>
-        <Segments label="Humor" value={mood} options={moods} onChange={setMood} />
+        <span>{t("Tengo")}</span>
+        <Segments label={t("Tiempo")} value={time} options={named(times)} onChange={setTime} />
+        <span>{t("Quiero")}</span>
+        <Segments label={t("Humor")} value={mood} options={named(moods)} onChange={setMood} />
       </div>
       {found.status === "loading" && (
-        <div className="plans" role="status" aria-label="Buscando">
+        <div className="plans" role="status" aria-label={t("Buscando")}>
           {Array.from({ length: SHOWN }, (_, index) => (
             <span key={index} className="plan waiting">
               <EndlessOrbit width={410} height={232} radius={26} />
@@ -153,7 +176,7 @@ export function TonightPage(props: {
       {found.status === "failed" && <p className="error block">{found.message}</p>}
       {found.status === "done" && plans.length === 0 && (
         <p className="muted block">
-          No hay nada así en tus Add-ons. Prueba con más tiempo o con otro humor.
+          {t("No hay nada así en tus Add-ons. Prueba con más tiempo o con otro humor.")}
         </p>
       )}
       <div className="plans" key={`${mood} ${time} ${round}`}>
@@ -171,7 +194,7 @@ export function TonightPage(props: {
                 posterShape: "landscape",
               }}
             />
-            <span className="plan-reason">{reason}</span>
+            <span className="plan-reason">{reasonText(reason)}</span>
             <strong className="one-line">{title.name}</strong>
             <span className="muted small one-line">{summary(title)}</span>
             <span className="small plan-state">
@@ -186,12 +209,12 @@ export function TonightPage(props: {
           className="secondary glass plan-more"
           onClick={() => setRound(start + SHOWN >= plans.length ? 0 : round + 1)}
         >
-          Otras tres
+          {t("Otras tres")}
         </button>
       )}
       {found.status === "done" && (
         <p className="muted small block">
-          Orbit elige aquí, en tu computadora, con tus calificaciones y tu historial.
+          {t("Orbit elige aquí, en tu computadora, con tus calificaciones y tu historial.")}
         </p>
       )}
       {found.status === "done" && found.value.tmdb && <TmdbCredit />}

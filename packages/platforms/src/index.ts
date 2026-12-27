@@ -7,9 +7,8 @@ export type FetchTmdb = (path: string, params: Record<string, string>) => Promis
 export type TitleType = "movie" | "series";
 export type Order = "popular" | "recent";
 
-const LANGUAGE = "es-MX";
-/** Si TMDB no tiene la sinopsis en el primero, puede tenerla en el segundo. */
-const LANGUAGES = [LANGUAGE, "es-ES"];
+/** En qué idioma se pide. Si la sinopsis falta en el primero, se busca en los demás. */
+export type Languages = [string, ...string[]];
 /** Lo que se ve con la suscripción o gratis, no lo que se renta o compra. */
 const INCLUDED = "flatrate|free|ads";
 /** Sin votos salen primero cortos y rarezas que nadie conoce. */
@@ -230,11 +229,17 @@ export class Platforms {
   constructor(
     private readonly fetchTmdb: FetchTmdb,
     private readonly now: () => Date = () => new Date(),
+    /** Se pregunta cada vez, porque la persona puede cambiarlo. */
+    private readonly languages: () => Languages = () => ["es-MX", "es-ES"],
   ) {}
+
+  private get language(): string {
+    return this.languages()[0];
+  }
 
   /** Códigos de los países de los que TMDB conoce la oferta. */
   async countries(): Promise<string[]> {
-    const answer = await this.fetchTmdb("watch/providers/regions", { language: LANGUAGE });
+    const answer = await this.fetchTmdb("watch/providers/regions", { language: this.language });
     return read(countriesSchema, answer).results.map((it) => it.iso_3166_1);
   }
 
@@ -244,7 +249,7 @@ export class Platforms {
     const answers = await Promise.all(
       types.map(async (type) => {
         const path = `watch/providers/${paths[type]}`;
-        const params = { watch_region: country, language: LANGUAGE };
+        const params = { watch_region: country, language: this.language };
         const { results } = read(providersSchema, await this.fetchTmdb(path, params));
         return new Map(results.map((it) => [plain(it.provider_name), it]));
       }),
@@ -270,7 +275,7 @@ export class Platforms {
     const { results } = read(
       pageSchema,
       await this.fetchTmdb(`discover/${paths[type]}`, {
-        language: LANGUAGE,
+        language: this.language,
         include_adult: "false",
         watch_region: platform.country,
         with_watch_providers: String(provider),
@@ -295,7 +300,7 @@ export class Platforms {
     const { results } = read(
       pageSchema,
       await this.fetchTmdb(`discover/${paths[type]}`, {
-        language: LANGUAGE,
+        language: this.language,
         include_adult: "false",
         sort_by: "popularity.desc",
         "vote_count.gte": String(GOOD_VOTES),
@@ -325,7 +330,7 @@ export class Platforms {
     const nowhere: Offer = { platforms: [], url: undefined };
     if (type !== "movie" && type !== "series") return nowhere;
     const own = /^tmdb:(\d+)$/.exec(id)?.[1];
-    const tmdbId = own ?? (await this.find(type, imdb_id ?? id, LANGUAGE))?.id;
+    const tmdbId = own ?? (await this.find(type, imdb_id ?? id, this.language))?.id;
     if (tmdbId === undefined) return nowhere;
     const answer = await this.fetchTmdb(`${paths[type]}/${tmdbId}/watch/providers`, {});
     const here = read(offerSchema, answer).results[country];
@@ -337,10 +342,10 @@ export class Platforms {
     return { platforms, url: here.link };
   }
 
-  /** La sinopsis en español de un título que se conoce por su identificador de IMDb. */
+  /** La sinopsis traducida de un título que se conoce por su identificador de IMDb. */
   async overview({ type, id, imdb_id }: TitleId): Promise<string | undefined> {
     if (type !== "movie" && type !== "series") return undefined;
-    for (const language of LANGUAGES) {
+    for (const language of this.languages()) {
       const found = await this.find(type, imdb_id ?? id, language);
       if (!found || found.overview) return found?.overview;
     }
