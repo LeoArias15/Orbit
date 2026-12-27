@@ -1,0 +1,20 @@
+{
+  "name": "@orbit/platforms",
+  "private": true,
+  "version": "0.7.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@orbit/addons": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

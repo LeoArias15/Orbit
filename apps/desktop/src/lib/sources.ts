@@ -12,6 +12,7 @@ import {
   playableSource,
   streamKind,
   torrentHash,
+  webPage,
 } from "@orbit/addons";
 import { type P2pOverview, type P2pWork, addonClient, checkSource, p2p } from "./backend";
 import { firstVideo } from "./titles";
@@ -26,6 +27,14 @@ export interface PlayableStream {
   source: PlayableSource;
   /** Llega por P2P, con autor y licencia comprobados. */
   work?: P2pWork;
+}
+
+/** Página que ofrece un Add-on, para abrirla en el navegador. */
+export interface WebLink {
+  addon: Addon;
+  /** Nombre que le da el Add-on. */
+  name: string | undefined;
+  url: string;
 }
 
 /** `p2pOff` es un torrent comprobado que se vería con P2P encendido. */
@@ -64,22 +73,27 @@ export function splitStreams(
 ): {
   playable: PlayableStream[];
   unsupported: Unsupported;
+  links: WebLink[];
 } {
   const playable: PlayableStream[] = [];
   const unsupported: Unsupported = new Map();
+  const links = new Map<string, WebLink>();
   for (const { addon, items } of results) {
     for (const stream of items) {
       const source = playableSource(stream);
       const hash = torrentHash(stream);
       const work = works.find(({ infoHash }) => infoHash === hash);
+      const page = webPage(stream);
       const kind = work ? "p2pOff" : streamKind(stream);
       if (source) playable.push({ addon, stream, source });
       else if (work && settings.enabled) {
         playable.push({ addon, stream, source: p2p.source(work), work });
+      } else if (page) {
+        links.set(page, { addon, name: stream.title ?? stream.name, url: page });
       } else if (kind !== "direct") unsupported.set(kind, (unsupported.get(kind) ?? 0) + 1);
     }
   }
-  return { playable, unsupported };
+  return { playable, unsupported, links: [...links.values()] };
 }
 
 export const checkStream = ({ source, addon }: PlayableStream) =>
@@ -90,7 +104,7 @@ export type Availability = "ready" | "missing" | "unknown";
 
 /** De una serie se mira el primer episodio: preguntar por todos sería lento. */
 export async function availability(
-  addon: Addon,
+  addon: Addon | undefined,
   addons: Addon[],
   preview: MetaPreview,
 ): Promise<Availability> {

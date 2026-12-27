@@ -888,8 +888,10 @@ label.popup-item > input {
     offset-distance: 100%;
   }
 }
-.featured + .carousel {
+.featured ~ .carousel {
   position: relative;
+}
+.featured + .carousel {
   margin-top: -196px;
 }
 
@@ -1500,6 +1502,243 @@ input[type="range"]::-webkit-slider-thumb {
   min-width: 60px;
 }
 
+.started-remove {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(12 15 19 / 0.78);
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 0.2s,
+    transform var(--ease),
+    background 0.2s;
+}
+.started:is(:hover, :focus-within) .started-remove {
+  opacity: 1;
+  transform: none;
+}
+.started-remove:hover {
+  background: rgb(60 68 80 / 0.95);
+}
+.toast {
+  position: fixed;
+  z-index: 6;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 22px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--raised);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
+  translate: -50% 0;
+}
+h3 {
+  margin: 20px 0 0;
+  font: 600 17px/1.2 var(--title-font);
+}
+.exits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.exits .grow {
+  min-width: 0;
+}
+
+/* Plataformas */
+.platforms .carousel-track {
+  /* Sitio para las portadas que asoman por arriba. */
+  padding-top: 62px;
+  margin-top: -62px;
+}
+.platforms .carousel-track > * {
+  flex-basis: 196px;
+}
+/* Sus botones quedan sobre las portadas que asoman. */
+.platforms header {
+  position: relative;
+  z-index: 1;
+}
+.platform {
+  position: relative;
+  height: 104px;
+  padding: 0;
+  border-radius: 24px;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.platform:focus-visible {
+  outline: 0;
+}
+.platform-face {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: inherit;
+  background: linear-gradient(160deg, #4a515b, #23282f 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+  overflow: hidden;
+}
+/* El color ya está pintado debajo: solo cambia su opacidad. */
+.platform-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.3), transparent 55%), var(--color);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.platform-face::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+}
+.platform-name {
+  position: relative;
+  z-index: 1;
+  font: 600 23px/1.1 var(--title-font);
+  color: #d5dbe2;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
+  transition: color 0.35s;
+}
+/* Capa propia: la portada de en medio va sobre las otras, no sobre la tarjeta. */
+.platform-covers {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.platform-covers img {
+  position: absolute;
+  bottom: 8px;
+  left: calc(50% - 32px);
+  width: 64px;
+  height: 96px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.45);
+  filter: grayscale(1);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1),
+    filter 0.45s,
+    opacity 0.2s;
+}
+.platform .endless {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.platform .endless :is(.orbit-trail, .orbit-dot) {
+  animation: none;
+}
+.platform:is(:hover, :focus-visible) {
+  z-index: 1;
+  transform: translateY(-4px) scale(1.06);
+}
+.platform:is(:hover, :focus-visible) .platform-face::before,
+.platform:is(:hover, :focus-visible) .endless {
+  opacity: 1;
+}
+.platform:is(:hover, :focus-visible) .platform-face::after {
+  transform: translateX(330%) skewX(-18deg);
+  transition: transform 0.8s ease-out;
+}
+.platform:is(:hover, :focus-visible) .platform-name {
+  color: #fff;
+}
+.platform:is(:hover, :focus-visible) .platform-covers img {
+  filter: none;
+  opacity: 1;
+  transform: translateY(-56px);
+}
+.platform:is(:hover, :focus-visible) .platform-covers img:nth-child(1) {
+  transform: translate(-46px, -50px) rotate(-11deg);
+}
+.platform:is(:hover, :focus-visible) .platform-covers img:nth-child(2) {
+  z-index: 1;
+  transition-delay: 0.05s;
+}
+.platform:is(:hover, :focus-visible) .platform-covers img:nth-child(3) {
+  transform: translate(46px, -50px) rotate(11deg);
+  transition-delay: 0.1s;
+}
+.platform:is(:hover, :focus-visible) .endless .orbit-trail {
+  animation: chase 2.4s linear infinite;
+}
+.platform:is(:hover, :focus-visible) .endless .orbit-dot {
+  animation: orbit 2.4s linear infinite;
+}
+.endless .orbit-trail {
+  stroke-dasharray: 0.16 0.84;
+  stroke-dashoffset: 0.16;
+  stroke: var(--accent);
+}
+@keyframes chase {
+  from {
+    stroke-dashoffset: 0.16;
+  }
+  to {
+    stroke-dashoffset: -0.84;
+  }
+}
+/* La página crece desde la tarjeta que se abrió. */
+.platform-wash {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+      120% 90% at 20% -10%,
+      color-mix(in srgb, var(--color) 62%, transparent),
+      transparent 70%
+    ),
+    var(--background);
+  transform-origin: 0 0;
+  animation: grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes grow {
+  from {
+    transform: var(--from);
+  }
+}
+.platform-page > :not(.platform-wash, .carousel) {
+  animation: rise 0.45s 0.18s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.platform-wait {
+  margin-top: 38px;
+}
+.carousel-track > .platform-none {
+  flex-basis: auto;
+}
+.credit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 640px;
+  margin-top: 40px;
+}
+.credit svg {
+  flex: none;
+}
+
 /* Movimiento: solo opacidad y transformaciones, que no obligan a repintar. */
 @keyframes appear {
   from {
@@ -1530,7 +1769,7 @@ input[type="range"]::-webkit-slider-thumb {
   }
 }
 /* Una pantalla se oculta al dejarla, así que su entrada se repite al volver. */
-.main > :not(.featured, .detail, .carousel, .backdrop) {
+.main > :not(.featured, .detail, .carousel, .backdrop, .platform-page, .toast) {
   animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 .main > .backdrop {
@@ -1600,6 +1839,9 @@ input[type="range"]::-webkit-slider-thumb {
 }
 .card:active .poster {
   transform: scale(1.02);
+}
+.toast {
+  animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .popup {
   transform-origin: var(--transform-origin);

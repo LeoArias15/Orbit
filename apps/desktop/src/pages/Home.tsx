@@ -1,11 +1,20 @@
 import { type Addon, type Catalog, type MetaPreview, browsableCatalogs } from "@orbit/addons";
-import { type Entry, type Library, entryOf, setSaved, startedEntries } from "@orbit/library";
+import {
+  type Entry,
+  type Library,
+  type Title,
+  entryOf,
+  setDismissed,
+  setSaved,
+  startedEntries,
+} from "@orbit/library";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Open } from "../App";
 import { Carousel } from "../components/Carousel";
 import { Icon } from "../components/Icon";
-import { Poster, TitleCard } from "../components/Poster";
 import { Orbit } from "../components/Orbit";
+import { PlatformRow } from "../components/PlatformRow";
+import { Poster, TitleCard } from "../components/Poster";
 import { Ring } from "../components/Ring";
 import { type Art, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
 import { addonClient } from "../lib/backend";
@@ -22,6 +31,9 @@ const FEATURED_SIZE = 5;
 const FEATURED_STARTED = 2;
 /** Tiempo que dura cada destacado: da para leer su descripción. */
 const FEATURED_SECONDS = 8;
+
+/** Tiempo para arrepentirse de quitar un título. */
+const UNDO_TIME = 8000;
 
 interface HomeProps {
   addons: Addon[];
@@ -42,6 +54,17 @@ const rowKey = ({ addon, catalog }: Row) =>
 export function Home(props: HomeProps) {
   const { addons, library, open } = props;
   const started = startedEntries(library);
+  /** Lo último que se quitó de «Seguir viendo», mientras se puede deshacer. */
+  const [removed, setRemoved] = useState<Title>();
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(undefined), UNDO_TIME);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
+  const dismiss = (title: Title, dismissed: boolean) => {
+    props.change((current) => setDismissed(current, title, dismissed, new Date()));
+    setRemoved(dismissed ? title : undefined);
+  };
   const rows: Row[] = addons.flatMap((addon) =>
     browsableCatalogs(addon.manifest).map((catalog) => ({ addon, catalog })),
   );
@@ -63,16 +86,31 @@ export function Home(props: HomeProps) {
   return (
     <>
       <Featured started={started} row={rows[0]} {...props} />
+      <PlatformRow open={open} />
       {started.length > 0 && (
         <Carousel title="Seguir viendo">
           {started.map((entry) => (
-            <Started key={titleKey(entry.title)} entry={entry} addons={addons} open={open} />
+            <Started
+              key={titleKey(entry.title)}
+              entry={entry}
+              addons={addons}
+              open={open}
+              dismiss={() => dismiss(entry.title, true)}
+            />
           ))}
         </Carousel>
       )}
       {rows.map((row) => (
         <CatalogRow key={rowKey(row)} {...row} open={open} />
       ))}
+      {removed && (
+        <p className="toast" role="status">
+          <span>«{removed.name}» ya no está en «Seguir viendo».</span>
+          <button type="button" className="link" onClick={() => dismiss(removed, false)}>
+            Deshacer
+          </button>
+        </p>
+      )}
     </>
   );
 }
@@ -189,6 +227,9 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
                 <Poster meta={{ name: it.preview.name, poster: poster ?? wide }} />
                 {it === slide && (
                   <Orbit
+                    width={66}
+                    height={94}
+                    radius={17}
                     seconds={FEATURED_SECONDS}
                     paused={held || !visible}
                     onLap={() => setChosen(nextKey)}
@@ -227,32 +268,49 @@ function useVisible(section: RefObject<HTMLElement | null>, present: boolean): b
   return inView && shown;
 }
 
-function Started({ entry, addons, open }: { entry: Entry; addons: Addon[]; open: Open }) {
+function Started(props: {
+  entry: Entry;
+  addons: Addon[];
+  open: Open;
+  dismiss: () => void;
+}) {
+  const { entry, addons, open, dismiss } = props;
   const { title } = entry;
   const viewing = entry.viewings[0]!;
   return (
-    <button
-      type="button"
-      className="card started"
-      onClick={() => open({ ...savedTitleView(title, addons), autoplay: true })}
-    >
-      <Poster
-        meta={{
-          name: title.name,
-          poster: title.background ?? title.poster,
-          posterShape: "landscape",
-        }}
-      />
-      <span className="started-text">
-        <Ring progress={viewing.position / viewing.duration} size={38} line={3.5} />
-        <span>
-          <strong className="one-line">{title.name}</strong>
-          <span className="small one-line">
-            {[viewing.episode, remaining(viewing)].filter(Boolean).join(" · ")}
+    <div className="started">
+      <button
+        type="button"
+        className="card"
+        onClick={() => open({ ...savedTitleView(title, addons), autoplay: true })}
+      >
+        <Poster
+          meta={{
+            name: title.name,
+            poster: title.background ?? title.poster,
+            posterShape: "landscape",
+          }}
+        />
+        <span className="started-text">
+          <Ring progress={viewing.position / viewing.duration} size={38} line={3.5} />
+          <span>
+            <strong className="one-line">{title.name}</strong>
+            <span className="small one-line">
+              {[viewing.episode, remaining(viewing)].filter(Boolean).join(" · ")}
+            </span>
           </span>
         </span>
-      </span>
-    </button>
+      </button>
+      <button
+        type="button"
+        className="started-remove"
+        aria-label={`Quitar ${title.name} de «Seguir viendo»`}
+        title="Quitar de «Seguir viendo»"
+        onClick={dismiss}
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </div>
   );
 }
 

@@ -1,0 +1,37 @@
+import { expect, it } from "vitest";
+import { Platforms } from "../src";
+
+const key = process.env.TMDB_API_KEY?.trim();
+
+/** Pregunta a TMDB de verdad. Solo corre donde está la clave, y nunca la muestra. */
+it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async () => {
+  const platforms = new Platforms(async (path, params) => {
+    const query = new URLSearchParams(params);
+    const token = key!.startsWith("ey");
+    if (!token) query.set("api_key", key!);
+    const response = await fetch(`https://api.themoviedb.org/3/${path}?${query}`, {
+      headers: token ? { authorization: `Bearer ${key}` } : {},
+    }).catch(() => undefined);
+    if (!response?.ok) throw new Error(`TMDB respondió ${response?.status ?? "sin conexión"}`);
+    return response.json();
+  });
+  const list = await platforms.list();
+  console.log(list.map((it) => `${it.name} ${JSON.stringify(it.providers)}`).join("\n"));
+  expect(list.length).toBeGreaterThan(4);
+  for (const platform of list) {
+    const counts = await Promise.all([
+      platforms.titles(platform, "movie", "popular"),
+      platforms.titles(platform, "movie", "recent"),
+      platforms.titles(platform, "series", "popular"),
+      platforms.titles(platform, "series", "recent"),
+    ]);
+    console.log(platform.name, counts.map((it) => `${it.length} ${it[0]?.name}`).join(" · "));
+    expect(counts.flat().length).toBeGreaterThan(0);
+  }
+  const [first] = await platforms.titles(list[0]!, "movie", "popular");
+  const identified = await platforms.identify(first!);
+  expect(identified.id).toMatch(/^tt\d+$/);
+  const offer = await platforms.offer(identified);
+  expect(offer.platforms.map(({ id }) => id)).toContain(list[0]!.id);
+  expect(offer.url).toMatch(/^https:/);
+}, 60_000);

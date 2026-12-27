@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import { type FetchTmdb, Platforms, platformOf, searchUrl } from "../src";
+
+const answers: Record<string, unknown> = {
+  "watch/providers/movie": {
+    results: [
+      { provider_id: 8, provider_name: "Netflix" },
+      { provider_id: 119, provider_name: "Amazon Prime Video" },
+      { provider_id: 1, provider_name: "Otra" },
+    ],
+  },
+  "watch/providers/tv": { results: [{ provider_id: 8, provider_name: "Netflix" }] },
+  "discover/movie": {
+    results: [
+      { id: 7, title: "Uno", release_date: "2024-05-01", poster_path: "/a.jpg", overview: "" },
+      { id: 8, release_date: "" },
+    ],
+  },
+  "movie/7/external_ids": { imdb_id: "tt0000007" },
+  "tv/9/external_ids": { imdb_id: null },
+  "find/tt0000007": { movie_results: [{ id: 7 }], tv_results: [] },
+  "movie/7/watch/providers": {
+    results: {
+      MX: {
+        link: "https://www.themoviedb.org/movie/7/watch?locale=MX",
+        flatrate: [{ provider_id: 8 }],
+        rent: [{ provider_id: 119 }],
+      },
+    },
+  },
+  "tv/9/watch/providers": { results: {} },
+};
+
+function client() {
+  const asked: { path: string; params: Record<string, string> }[] = [];
+  const fetch: FetchTmdb = async (path, params) => {
+    asked.push({ path, params });
+    return answers[path];
+  };
+  return { asked, platforms: new Platforms(fetch, () => new Date("2026-12-27T00:00:00Z")) };
+}
+
+describe("Platforms", () => {
+  it("muestra solo las que hay en el país, con su identificador de cada tipo", async () => {
+    const list = await client().platforms.list();
+    expect(list.map(({ name, providers }) => ({ name, providers }))).toEqual([
+      { name: "Netflix", providers: { movie: 8, series: 8 } },
+      { name: "Prime Video", providers: { movie: 119 } },
+    ]);
+  });
+
+  it("convierte los títulos y deja fuera los que no tienen nombre", async () => {
+    const { platforms } = client();
+    const [netflix] = await platforms.list();
+    expect(await platforms.titles(netflix!, "movie", "popular")).toEqual([
+      {
+        id: "tmdb:7",
+        type: "movie",
+        name: "Uno",
+        poster: "https://image.tmdb.org/t/p/w342/a.jpg",
+        background: undefined,
+        description: undefined,
+        releaseInfo: "2024",
+      },
+    ]);
+  });
+
+  it("en los recientes no pide lo que aún no se estrena", async () => {
+    const { asked, platforms } = client();
+    const [netflix] = await platforms.list();
+    await platforms.titles(netflix!, "movie", "recent");
+    expect(asked.at(-1)!.params).toMatchObject({
+      sort_by: "primary_release_date.desc",
+      "primary_release_date.lte": "2026-12-27",
+      watch_region: "MX",
+      with_watch_providers: "8",
+    });
+  });
+
+  it("no pregunta por un tipo que la plataforma no ofrece", async () => {
+    const { asked, platforms } = client();
+    const prime = (await platforms.list())[1]!;
+    const before = asked.length;
+    expect(await platforms.titles(prime, "series", "popular")).toEqual([]);
+    expect(asked).toHaveLength(before);
+  });
+
+  it("busca el identificador de IMDb, y sin él deja el título igual", async () => {
+    const { platforms } = client();
+    const movie = { id: "tmdb:7", type: "movie", name: "Uno" } as never;
+    const series = { id: "tmdb:9", type: "series", name: "Dos" } as never;
+    expect(await platforms.identify(movie)).toMatchObject({ id: "tt0000007", name: "Uno" });
+    expect(await platforms.identify(series)).toBe(series);
+  });
+
+  it("dice dónde está un título, sin contar lo que solo se renta", async () => {
+    const { platforms } = client();
+    const offer = await platforms.offer({ type: "movie", id: "tt0000007" });
+    expect(offer.platforms.map(({ name }) => name)).toEqual(["Netflix"]);
+    expect(offer.url).toContain("themoviedb.org");
+    const nowhere = { platforms: [], url: undefined };
+    expect(await platforms.offer({ type: "series", id: "tmdb:9" })).toEqual(nowhere);
+    expect(await platforms.offer({ type: "channel", id: "x" })).toEqual(nowhere);
+  });
+});
+
+describe("enlaces", () => {
+  it("reconoce la página de un título en su plataforma", () => {
+    expect(platformOf("https://www.netflix.com/title/1")?.name).toBe("Netflix");
+    expect(platformOf("https://www.netflix.com/")).toBeUndefined();
+    expect(platformOf("https://netflix.com.example.org/title/1")).toBeUndefined();
+  });
+
+  it("busca con el título completo", () => {
+    expect(searchUrl("netflix", "¿Qué & cómo?")).toBe(
+      "https://www.netflix.com/search?q=%C2%BFQu%C3%A9%20%26%20c%C3%B3mo%3F",
+    );
+    expect(searchUrl("vix", "Uno")).toBeUndefined();
+  });
+});

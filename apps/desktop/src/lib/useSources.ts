@@ -20,6 +20,7 @@ import {
   checkStream,
   gatherStreams,
   splitStreams,
+  type WebLink,
 } from "./sources";
 import { useAsync } from "./useAsync";
 
@@ -43,6 +44,8 @@ export interface Sources {
   /** Quita una que falló al reproducirla. */
   reject: (source: PlayableSource) => void;
   unsupported: Unsupported;
+  /** Páginas web de los Add-ons. Nunca cuentan como fuente. */
+  links: WebLink[];
   /** Las que no se pudieron abrir, por motivo. */
   rejected: Working<unknown>["rejected"];
   /** Las que fallaron al reproducirlas. */
@@ -78,7 +81,7 @@ export function useSources(props: {
       deviceInfo(),
       p2p.overview(),
     ]);
-    const { playable, unsupported } = splitStreams(answers, overview);
+    const { playable, unsupported, links } = splitStreams(answers, overview);
     const sorted = rankSources(
       playable.map((item) => ({ item, info: streamInfo(item.stream, title.name) })),
       device,
@@ -90,7 +93,7 @@ export function useSources(props: {
       wanted: WANTED * rounds,
       limit: CHECK_LIMIT * rounds,
     });
-    return { ...working, video, device, unsupported, failures: answers.failures };
+    return { ...working, video, device, unsupported, links, failures: answers.failures };
   }, [video, language, rounds, tries]);
 
   // Al cambiar de idioma o comprobar más, lo anterior sigue a la vista.
@@ -108,6 +111,7 @@ export function useSources(props: {
     select: (source) => setChosen(source?.item.source.url),
     reject: ({ url }) => setBroken((urls) => [...urls, url]),
     unsupported: value?.unsupported ?? new Map(),
+    links: value?.links ?? [],
     rejected: value?.rejected ?? new Map(),
     broken: (value?.items.length ?? 0) - ranked.length,
     untested: value?.untested ?? 0,

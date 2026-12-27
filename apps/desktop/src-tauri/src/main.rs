@@ -5,8 +5,10 @@ mod addon_http;
 mod commands;
 mod device;
 mod library_file;
+mod links;
 mod p2p;
 mod source_check;
+mod tmdb;
 mod video;
 
 use std::sync::Arc;
@@ -35,6 +37,9 @@ fn main() {
             source_check::check_source,
             library_file::read_library,
             library_file::write_library,
+            links::open_link,
+            tmdb::tmdb_ready,
+            tmdb::tmdb_get,
             p2p::p2p_overview,
             p2p::p2p_configure,
             p2p::p2p_open,

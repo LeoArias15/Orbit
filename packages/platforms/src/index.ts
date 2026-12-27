@@ -1,0 +1,289 @@
+import type { MetaPreview } from "@orbit/addons";
+import { z } from "zod";
+
+/** Pide algo a TMDB. La clave la pone cada aplicación: aquí no se conoce. */
+export type FetchTmdb = (path: string, params: Record<string, string>) => Promise<unknown>;
+
+export type TitleType = "movie" | "series";
+export type Order = "popular" | "recent";
+
+/** País del que se muestra la oferta. */
+const REGION = "MX";
+const LANGUAGE = "es-MX";
+/** Lo que se ve con la suscripción o gratis, no lo que se renta o compra. */
+const INCLUDED = "flatrate|free|ads";
+/** Sin votos salen primero cortos y rarezas que nadie conoce. */
+const RECENT_VOTES = 5;
+
+const IMAGES = "https://image.tmdb.org/t/p";
+
+interface KnownPlatform {
+  id: string;
+  name: string;
+  /** Color que toma su tarjeta. */
+  color: string;
+  /** Nombres que usa TMDB, del preferido al último. */
+  names: string[];
+  domains: string[];
+  /** Su buscador, al que se le añade el título. */
+  search?: string;
+}
+
+/** En el orden en que aparecen. Los identificadores los da TMDB: cambian por país. */
+const known: KnownPlatform[] = [
+  {
+    id: "netflix",
+    name: "Netflix",
+    color: "#e50914",
+    names: ["Netflix"],
+    domains: ["netflix.com"],
+    search: "https://www.netflix.com/search?q=",
+  },
+  {
+    id: "prime",
+    name: "Prime Video",
+    color: "#1a98ff",
+    names: ["Amazon Prime Video", "Prime Video"],
+    domains: ["primevideo.com", "amazon.com", "amazon.com.mx"],
+    search: "https://www.primevideo.com/search?phrase=",
+  },
+  {
+    id: "disney",
+    name: "Disney+",
+    color: "#2453e0",
+    names: ["Disney Plus", "Disney+"],
+    domains: ["disneyplus.com"],
+  },
+  {
+    id: "hbo",
+    name: "HBO Max",
+    color: "#8a3ffc",
+    names: ["HBO Max", "Max"],
+    domains: ["hbomax.com", "max.com"],
+  },
+  {
+    id: "apple",
+    name: "Apple TV",
+    color: "#a9b4c0",
+    names: ["Apple TV Plus", "Apple TV+", "Apple TV"],
+    domains: ["tv.apple.com"],
+    search: "https://tv.apple.com/search?term=",
+  },
+  {
+    id: "paramount",
+    name: "Paramount+",
+    color: "#0a64ff",
+    names: ["Paramount Plus", "Paramount+"],
+    domains: ["paramountplus.com"],
+  },
+  {
+    id: "vix",
+    name: "ViX",
+    color: "#ff5a1f",
+    names: ["VIX", "ViX Premium"],
+    domains: ["vix.com"],
+  },
+  {
+    id: "crunchyroll",
+    name: "Crunchyroll",
+    color: "#f47521",
+    names: ["Crunchyroll"],
+    domains: ["crunchyroll.com"],
+    search: "https://www.crunchyroll.com/search?q=",
+  },
+  {
+    id: "claro",
+    name: "Claro video",
+    color: "#da291c",
+    names: ["Claro video"],
+    domains: ["clarovideo.com"],
+  },
+  {
+    id: "mubi",
+    name: "MUBI",
+    color: "#3a5bd9",
+    names: ["MUBI"],
+    domains: ["mubi.com"],
+  },
+];
+
+export interface Platform {
+  id: string;
+  name: string;
+  color: string;
+  /** Identificador en TMDB para cada tipo que ofrece en el país. */
+  providers: Partial<Record<TitleType, number>>;
+}
+
+/** Dónde se ve un título con suscripción o gratis. */
+export interface Offer {
+  platforms: Platform[];
+  /** Página de TMDB con los enlaces directos a cada plataforma. */
+  url: string | undefined;
+}
+
+/**
+ * La plataforma cuya página es esta. La portada del sitio no cuenta: no lleva a
+ * ningún título.
+ */
+export function platformOf(url: string): { id: string; name: string } | undefined {
+  const { hostname, pathname } = new URL(url);
+  if (pathname === "/") return undefined;
+  const found = known.find(({ domains }) =>
+    domains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)),
+  );
+  return found && { id: found.id, name: found.name };
+}
+
+/** Página para buscar un título en una plataforma, si tiene una conocida. */
+export function searchUrl(platformId: string, title: string): string | undefined {
+  const search = known.find(({ id }) => id === platformId)?.search;
+  return search && search + encodeURIComponent(title);
+}
+
+const text = z.string().min(1).optional().catch(undefined);
+
+const providersSchema = z.object({
+  results: z.array(z.object({ provider_id: z.number(), provider_name: z.string() })),
+});
+const titleSchema = z
+  .object({
+    id: z.number(),
+    title: text,
+    name: text,
+    overview: text,
+    poster_path: text,
+    backdrop_path: text,
+    release_date: text,
+    first_air_date: text,
+  })
+  .transform((it) => ({ ...it, name: it.title ?? it.name }));
+const pageSchema = z.object({ results: z.array(titleSchema) });
+const idsSchema = z.object({ imdb_id: text });
+const foundSchema = z.object({
+  movie_results: z.array(z.object({ id: z.number() })),
+  tv_results: z.array(z.object({ id: z.number() })),
+});
+const offeredBy = z.array(z.object({ provider_id: z.number() })).default([]);
+const offerSchema = z.object({
+  results: z.object({
+    [REGION]: z
+      .object({ link: text, flatrate: offeredBy, free: offeredBy, ads: offeredBy })
+      .optional(),
+  }),
+});
+
+const paths = { movie: "movie", series: "tv" } as const;
+
+function read<T extends z.ZodType>(schema: T, answer: unknown): z.output<T> {
+  const result = schema.safeParse(answer);
+  if (!result.success) throw new Error("La respuesta de TMDB no tiene el formato esperado.");
+  return result.data;
+}
+
+const isImdb = (id: string) => /^tt\d+$/.test(id);
+
+const plain = (name: string) => name.toLowerCase().replace(/\s+/g, "");
+
+export class Platforms {
+  constructor(
+    private readonly fetchTmdb: FetchTmdb,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  /** Las conocidas que TMDB tiene en el país. */
+  async list(): Promise<Platform[]> {
+    const types: TitleType[] = ["movie", "series"];
+    const answers = await Promise.all(
+      types.map(async (type) => {
+        const path = `watch/providers/${paths[type]}`;
+        const params = { watch_region: REGION, language: LANGUAGE };
+        const { results } = read(providersSchema, await this.fetchTmdb(path, params));
+        return new Map(results.map((it) => [plain(it.provider_name), it.provider_id]));
+      }),
+    );
+    return known.flatMap(({ id, name, color, names }) => {
+      const providers: Platform["providers"] = {};
+      types.forEach((type, index) => {
+        const provider = names.map((it) => answers[index]!.get(plain(it))).find((it) => it);
+        if (provider) providers[type] = provider;
+      });
+      return Object.keys(providers).length > 0 ? [{ id, name, color, providers }] : [];
+    });
+  }
+
+  /** Títulos de una plataforma. TMDB no dice cuándo llegó cada uno, solo su estreno. */
+  async titles(platform: Platform, type: TitleType, order: Order): Promise<MetaPreview[]> {
+    const provider = platform.providers[type];
+    if (provider === undefined) return [];
+    const date = type === "movie" ? "primary_release_date" : "first_air_date";
+    const { results } = read(
+      pageSchema,
+      await this.fetchTmdb(`discover/${paths[type]}`, {
+        language: LANGUAGE,
+        include_adult: "false",
+        watch_region: REGION,
+        with_watch_providers: String(provider),
+        with_watch_monetization_types: INCLUDED,
+        sort_by: order === "popular" ? "popularity.desc" : `${date}.desc`,
+        ...(order === "recent" && {
+          [`${date}.lte`]: this.now().toISOString().slice(0, 10),
+          "vote_count.gte": String(RECENT_VOTES),
+        }),
+      }),
+    );
+    return results.flatMap((it) => (it.name ? [toPreview(it, it.name, type)] : []));
+  }
+
+  /**
+   * El mismo título con el identificador de IMDb, que es el que entienden los
+   * Add-ons. Si no tiene, se queda como estaba.
+   */
+  async identify(preview: MetaPreview): Promise<MetaPreview> {
+    const id = /^tmdb:(\d+)$/.exec(preview.id)?.[1];
+    if (!id) return preview;
+    const path = `${paths[preview.type as TitleType]}/${id}/external_ids`;
+    const { imdb_id } = read(idsSchema, await this.fetchTmdb(path, {}));
+    return imdb_id ? { ...preview, id: imdb_id, imdb_id } : preview;
+  }
+
+  /** Dónde está un título en el país. TMDB solo conoce películas y series. */
+  async offer({ type, id, imdb_id }: Pick<MetaPreview, "type" | "id" | "imdb_id">): Promise<Offer> {
+    const nowhere: Offer = { platforms: [], url: undefined };
+    if (type !== "movie" && type !== "series") return nowhere;
+    const own = /^tmdb:(\d+)$/.exec(id)?.[1];
+    const tmdbId = own ?? (await this.find(type, [imdb_id, id].find((it) => it && isImdb(it))));
+    if (tmdbId === undefined) return nowhere;
+    const answer = await this.fetchTmdb(`${paths[type]}/${tmdbId}/watch/providers`, {});
+    const here = read(offerSchema, answer).results[REGION];
+    if (!here) return nowhere;
+    const ids = new Set(
+      [...here.flatrate, ...here.free, ...here.ads].map(({ provider_id }) => provider_id),
+    );
+    const platforms = (await this.list()).filter(({ providers }) => ids.has(providers[type]!));
+    return { platforms, url: here.link };
+  }
+
+  private async find(type: TitleType, imdbId: string | undefined): Promise<number | undefined> {
+    if (!imdbId) return undefined;
+    const answer = await this.fetchTmdb(`find/${imdbId}`, { external_source: "imdb_id" });
+    const found = read(foundSchema, answer);
+    return (type === "movie" ? found.movie_results : found.tv_results)[0]?.id;
+  }
+}
+
+function toPreview(
+  it: z.output<typeof titleSchema>,
+  name: string,
+  type: TitleType,
+): MetaPreview {
+  return {
+    id: `tmdb:${it.id}`,
+    type,
+    name,
+    poster: it.poster_path && `${IMAGES}/w342${it.poster_path}`,
+    background: it.backdrop_path && `${IMAGES}/w1280${it.backdrop_path}`,
+    description: it.overview,
+    releaseInfo: (it.release_date ?? it.first_air_date)?.slice(0, 4),
+  } as MetaPreview;
+}

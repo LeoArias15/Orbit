@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.6.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.7.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -11,12 +11,15 @@
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
 - El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. El punto azul da una vuelta de 8 segundos a la portada del destacado y al terminar pasa al siguiente. Se detiene mientras se usa.
 - Películas por P2P, solo con autor y licencia comprobados. Viene apagado. Por ahora son cuatro, de Blender. Ver [P2P.md](P2P.md).
+- Las plataformas en Inicio, cada una con su página de películas y series. Los datos son de TMDB y JustWatch, para México. Sirven para descubrir: Netflix y las demás no dejan ver su contenido en otras apps.
+- En cada ficha, «Fuera de Orbit»: abre el título en su plataforma y las páginas web que ofrecen los Add-ons.
+- Quitar un título de «Seguir viendo» sin borrar su historial.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 
 ## Qué no se reproduce
 
 - Los torrents que no están en el catálogo comprobado, y por tanto los de Torrentio.
-- Los videos de YouTube y los enlaces que abren otra página, como los de WatchHub.
+- Los videos de YouTube y los enlaces que abren otra página, como los de WatchHub: esos se abren en el navegador.
 - Lo que pide una cuenta o tiene protección contra copia.
 
 En la medición hecha con la versión 0.1.1 en la computadora de Fabian, de 2070 fuentes solo 4 eran enlaces directos, todas de Cine abierto. Desde la 0.3.0 Orbit ya no ofrece las demás, pero no aumenta la cantidad de títulos que se pueden ver: eso depende de los Add-ons instalados.

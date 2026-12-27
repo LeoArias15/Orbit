@@ -22,6 +22,12 @@ No se usa nada de `stremio-web`, que es GPL-2.0, ni la parte de Stremio que repr
 | [Lucide](https://github.com/lucide-icons/lucide) | Iconos | ISC |
 | Outfit y Figtree | Letra | SIL OFL 1.1 |
 
+## Datos de plataformas
+
+Este producto usa la API de TMDB, pero TMDB no lo avala ni lo certifica. La disponibilidad en cada plataforma viene de [JustWatch](https://www.justwatch.com), a través de [TMDB](https://www.themoviedb.org). Orbit muestra este crédito y el logo de TMDB en la página de cada plataforma.
+
+Los nombres de las plataformas son marcas de sus dueños. Orbit los escribe con texto y no usa sus logos.
+
 ## P2P
 
 | Pieza | Para qué | Licencia |

@@ -8,6 +8,7 @@ import {
   type SourceCheck,
   remember,
 } from "@orbit/addons";
+import { Platforms } from "@orbit/platforms";
 import { sampleAddonResponse } from "./sampleAddon";
 
 /** Buscar y luego abrir la ficha pregunta lo mismo: se pide una sola vez. */
@@ -34,6 +35,22 @@ export const checkSource = (source: PlayableSource, addonUrl: string): Promise<S
   isP2p(source)
     ? Promise.resolve("unchecked")
     : check(source.url, source.headers, addonUrl);
+
+/** Los datos de TMDB viven solo en la memoria, mientras Orbit está abierto. */
+const TMDB_LIFE = 60 * 60_000;
+
+const fetchTmdb = remember(
+  (path: string, params: Record<string, string>) => invoke<unknown>("tmdb_get", { path, params }),
+  TMDB_LIFE,
+);
+
+export const platforms = new Platforms(fetchTmdb);
+
+/** Abre una página segura en el navegador de la persona. */
+export const openLink = (url: string) => invoke<void>("open_link", { url });
+
+/** Si esta versión trae la clave de TMDB. */
+export const platformsReady = () => invoke<boolean>("tmdb_ready");
 
 /** Lo próximo que se pida vendrá de los Add-ons y no de la memoria. */
 export function forgetAnswers() {

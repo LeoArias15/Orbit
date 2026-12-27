@@ -37,6 +37,8 @@ const entrySchema = z.object({
   savedAt: date.optional(),
   rating: z.int().min(1).max(10).optional(),
   ratedAt: date.optional(),
+  /** Cuándo se quitó de «Seguir viendo». Volver a verlo lo trae de regreso. */
+  dismissedAt: date.optional(),
   /** Un elemento por video, del más reciente al más antiguo. */
   viewings: z.array(viewingSchema).default([]),
 });
@@ -156,6 +158,19 @@ export function recordProgress(
   }));
 }
 
+/** Lo quita de «Seguir viendo» sin tocar su historial, o lo devuelve. */
+export function setDismissed(
+  library: Library,
+  title: Title,
+  dismissed: boolean,
+  now: Date,
+): Library {
+  return changeEntry(library, title, (entry) => ({
+    ...entry,
+    dismissedAt: dismissed ? now.toISOString() : undefined,
+  }));
+}
+
 export function forgetViewings(library: Library, title: Title): Library {
   return changeEntry(library, title, (entry) => ({ ...entry, viewings: [] }));
 }
@@ -200,9 +215,12 @@ export function viewedEntries({ entries }: Library): Entry[] {
     .sort(newestFirst(({ viewings }) => viewings[0]?.at));
 }
 
-/** Lo que se dejó a medias. */
+/** Lo que se dejó a medias, menos lo que la persona quitó después de verlo. */
 export function startedEntries(library: Library): Entry[] {
-  return viewedEntries(library).filter(({ viewings }) => resumePoint(viewings[0]) !== undefined);
+  return viewedEntries(library).filter(
+    ({ viewings, dismissedAt }) =>
+      resumePoint(viewings[0]) !== undefined && !(dismissedAt && dismissedAt >= viewings[0]!.at),
+  );
 }
 
 export function ratedEntries({ entries }: Library): Entry[] {

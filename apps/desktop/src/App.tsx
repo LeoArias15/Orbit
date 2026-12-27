@@ -1,5 +1,6 @@
 import type { Addon, Catalog, MetaPreview, PlayableSource } from "@orbit/addons";
 import { type Title, viewedEntries } from "@orbit/library";
+import type { Platform } from "@orbit/platforms";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Logo } from "./components/Icon";
 import { ArtContext, Frost } from "./components/Scene";
@@ -15,6 +16,7 @@ import { CatalogPage } from "./pages/CatalogPage";
 import { Detail } from "./pages/Detail";
 import { Home } from "./pages/Home";
 import { LibraryPage } from "./pages/LibraryPage";
+import { PlatformPage } from "./pages/PlatformPage";
 import { Player } from "./pages/Player";
 import { Search } from "./pages/Search";
 
@@ -42,6 +44,8 @@ export type View =
   | { page: "library" }
   | { page: "addons" }
   | { page: "catalog"; addon: Addon; catalog: Catalog }
+  /** `from` es el sitio de la tarjeta que se abrió: la página crece desde ahí. */
+  | { page: "platform"; platform: Platform; from: DOMRect }
   | {
       page: "detail";
       /** Add-on del que salió el título, si sigue instalado. */
@@ -121,6 +125,8 @@ export function App() {
         return <Addons installed={installed} art={art} />;
       case "catalog":
         return <CatalogPage {...view} art={art} open={open} back={back} />;
+      case "platform":
+        return <PlatformPage {...view} addons={addons} open={open} back={back} />;
       case "detail":
         return (
           <Detail

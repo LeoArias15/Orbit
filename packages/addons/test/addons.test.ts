@@ -14,6 +14,7 @@ import {
   streamKind,
   streamSchema,
   subtitleArgs,
+  webPage,
   subtitleUrl,
   supports,
   torrentHash,
@@ -210,6 +211,17 @@ describe("fichas y fuentes", () => {
     const parsed = streamSchema.parse(stream);
     expect(streamKind(parsed)).toBe(kind);
     expect(playableSource(parsed) !== undefined).toBe(kind === "direct");
+  });
+
+  it("solo ofrece páginas web seguras, y nunca torrents", () => {
+    const page = (stream: object) => webPage(streamSchema.parse(stream));
+    expect(page({ externalUrl: "https://www.netflix.com/title/1" })).toBe(
+      "https://www.netflix.com/title/1",
+    );
+    for (const externalUrl of ["http://a.org/", "stremio:///detail", "magnet:?xt=1", "file:///a"]) {
+      expect(page({ externalUrl })).toBeUndefined();
+    }
+    expect(page({ infoHash: "a".repeat(40), externalUrl: "https://a.org/" })).toBeUndefined();
   });
 
   it("conserva las cabeceras que pide la fuente", () => {

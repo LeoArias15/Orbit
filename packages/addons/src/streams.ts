@@ -37,6 +37,18 @@ export function playableSource(stream: Stream): PlayableSource | undefined {
   };
 }
 
+/**
+ * Página web a la que lleva una fuente que no es un video. Solo HTTPS: los demás
+ * enlaces abrirían programas de la computadora.
+ */
+export function webPage(stream: Stream): string | undefined {
+  const { externalUrl } = stream;
+  if (streamKind(stream) !== "external" || !externalUrl) return undefined;
+  return URL.canParse(externalUrl) && new URL(externalUrl).protocol === "https:"
+    ? externalUrl
+    : undefined;
+}
+
 /** Datos del archivo con los que un Add-on encuentra el subtítulo que va a tiempo. */
 export function subtitleArgs({ behaviorHints }: Stream): ExtraArgs {
   const { videoHash, videoSize, filename } = behaviorHints ?? {};

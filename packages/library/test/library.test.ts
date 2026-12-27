@@ -16,6 +16,7 @@ import {
   resumePoint,
   savedEntries,
   setListed,
+  setDismissed,
   setRating,
   setSaved,
   startedEntries,
@@ -98,6 +99,16 @@ describe("historial", () => {
     library = watch(library, "a", 200, 2);
     expect(names(viewedEntries(library))).toEqual(["a", "b"]);
     expect(names(viewedEntries(forgetViewings(library, title("a"))))).toEqual(["b"]);
+  });
+
+  it("quitar de «Seguir viendo» conserva el historial, y verlo otra vez lo devuelve", () => {
+    const seen = setRating(watch(emptyLibrary, "a", 100, 0), title("a"), 9, at(0));
+    const removed = setDismissed(seen, title("a"), true, at(1));
+    expect(startedEntries(removed)).toEqual([]);
+    expect(names(viewedEntries(removed))).toEqual(["a"]);
+    expect(entryOf(removed, title("a"))).toMatchObject({ rating: 9 });
+    expect(names(startedEntries(setDismissed(removed, title("a"), false, at(2))))).toEqual(["a"]);
+    expect(names(startedEntries(watch(removed, "a", 200, 3)))).toEqual(["a"]);
   });
 
   it("en una serie propone el episodio a medias o el siguiente", () => {

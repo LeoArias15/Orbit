@@ -20,6 +20,7 @@ import { TitleCard } from "../components/Poster";
 import { Rating } from "../components/Rating";
 import { type Art, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
 import { SourcePanel } from "../components/SourcePanel";
+import { WebLinks } from "../components/WebLinks";
 import { addonClient } from "../lib/backend";
 import { clock, episodeName, remaining, summary } from "../lib/format";
 import { loadMeta } from "../lib/sources";
@@ -144,6 +145,7 @@ export function Detail(props: {
           setLanguage={props.setLanguage}
         />
       )}
+      {loaded && <WebLinks meta={meta} links={sources.links} art={art} />}
       {hasEpisodes && video && (
         <Episodes art={art} videos={videos} chosen={video} entry={entry} choose={setPicked} />
       )}

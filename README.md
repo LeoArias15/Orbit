@@ -11,7 +11,7 @@ Por ahora funciona solo en Ubuntu.
 ## Instalar
 
 ```bash
-sudo apt install ./Orbit_0.6.0_amd64.deb
+sudo apt install ./Orbit_0.7.0_amd64.deb
 ```
 
 Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
@@ -46,6 +46,8 @@ sudo apt install build-essential pkg-config ffmpeg libmpv-dev libwebkit2gtk-4.1-
 | `cargo test --workspace` | Comprueba la parte de Rust, con videos reales creados por ffmpeg |
 | `pnpm addon:prueba` | Sirve el Add-on de prueba en `http://127.0.0.1:7000/manifest.json` |
 
+Las plataformas necesitan una clave de TMDB al compilar: `TMDB_API_KEY=… pnpm build`. Sin ella, Orbit funciona igual y no las muestra. En GitHub está guardada como secreto del repositorio; nunca va en el código.
+
 Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
 
 | Carpeta | Contenido |
@@ -54,6 +56,7 @@ Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
 | `crates/orbit-player` | Motor de reproducción en Rust |
 | `crates/orbit-p2p` | Módulo P2P y su catálogo de obras comprobadas |
 | `packages/addons` | Formato de Add-ons de Stremio y elección de la mejor fuente |
+| `packages/platforms` | Qué hay en cada plataforma, con datos de TMDB |
 | `packages/library` | Biblioteca: por ver, historial, calificaciones y listas |
 | `addons/cine-abierto` | Add-on de prueba |
 | `brand` | Logo, icono y colores |

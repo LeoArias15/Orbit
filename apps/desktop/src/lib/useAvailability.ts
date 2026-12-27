@@ -11,7 +11,7 @@ export const titleKey = ({ type, id }: Pick<MetaPreview, "type" | "id">) => `${t
 export function useAvailability(addons: Addon[]) {
   const [known, setKnown] = useState(new Map<string, Availability>());
   const work = useRef({ asked: new Set<string>(), turn: limitTo(CHECKS) });
-  const check = (addon: Addon, preview: MetaPreview) => {
+  const check = (addon: Addon | undefined, preview: MetaPreview) => {
     const { asked, turn } = work.current;
     const key = titleKey(preview);
     if (asked.has(key)) return;

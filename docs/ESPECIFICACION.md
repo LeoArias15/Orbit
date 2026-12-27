@@ -109,10 +109,15 @@ crates/orbit-p2p: películas por P2P, en un proceso aparte (Rust)
 
 **Del código de Stremio se toman ideas, no se sustituye el motor.** Qué se tomó y con qué licencia está en [CREDITOS.md](CREDITOS.md).
 
+**La clave de TMDB se pone al compilar** y solo la conoce la parte de Rust, que pide los datos. No está en el código ni en su historial. Aun así, quien tenga el instalador podría sacarla: esconderla del todo pide un servidor, que llega con las cuentas. Los datos de TMDB se guardan solo en la memoria, una hora.
+
+**Fuera de Orbit, los enlaces exactos salen de los Add-ons.** TMDB dice en qué plataforma está un título, pero no da el enlace: solo su propia página. Si ningún Add-on lo trae, Orbit abre el buscador de la plataforma y lo dice. Esos enlaces nunca cuentan como fuente.
+
 ### Seguridad
 
 - De un Add-on solo se aceptan datos, nunca código.
 - Los videos y subtítulos solo pueden ser direcciones `http` o `https`: un Add-on no puede abrir archivos de la computadora.
+- Hacia el navegador solo salen direcciones `https`: ni archivos, ni magnets, ni otros programas.
 - libmpv arranca sin configuración del usuario, sin scripts y sin programas externos.
 - La interfaz solo puede llamar a las órdenes que Orbit define.
 

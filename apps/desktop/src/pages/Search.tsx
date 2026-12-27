@@ -7,24 +7,18 @@ import {
 } from "@orbit/addons";
 import { useEffect, useState } from "react";
 import type { Open } from "../App";
+import { AvailabilityNote } from "../components/AvailabilityNote";
 import { Icon } from "../components/Icon";
 import { TitleCard } from "../components/Poster";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { Segments } from "../components/Segments";
 import { addonClient } from "../lib/backend";
 import { typeName } from "../lib/format";
-import type { Availability } from "../lib/sources";
 import { titleKey, useAvailability } from "../lib/useAvailability";
 
 const WAIT_AFTER_TYPING = 350;
 /** Títulos por tipo mientras se ven todos juntos: dos filas en su pantalla. */
 const PREVIEW_SIZE = 12;
-
-const notes: Record<Availability, string | undefined> = {
-  ready: "Lista para ver",
-  missing: "No disponible",
-  unknown: undefined,
-};
 
 interface Answer {
   addon: Addon;
@@ -171,7 +165,12 @@ export function Search(props: {
                     key={preview.id}
                     meta={preview}
                     dim={known.get(titleKey(preview)) === "missing"}
-                    note={cardNote(preview, known.get(titleKey(preview)))}
+                    note={
+                      <AvailabilityNote
+                        preview={preview}
+                        state={known.get(titleKey(preview))}
+                      />
+                    }
                     onSeen={() => check(addon, preview)}
                     onOpen={() => open({ page: "detail", addon, preview })}
                   />
@@ -185,16 +184,6 @@ export function Search(props: {
           {addon.manifest.name}: {error}
         </p>
       ))}
-    </>
-  );
-}
-
-function cardNote({ releaseInfo }: MetaPreview, state: Availability | undefined) {
-  const text = state ? notes[state] : "Comprobando…";
-  return (
-    <>
-      {releaseInfo && <span>{releaseInfo}</span>}
-      {text && <span data-availability={state}>{text}</span>}
     </>
   );
 }

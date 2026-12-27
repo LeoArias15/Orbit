@@ -6,6 +6,7 @@ import { Icon } from "./Icon";
 /** Fila que se desliza con el ratón, el panel táctil, los botones o el teclado. */
 export function Carousel(props: {
   title: string;
+  className?: string;
   /** De dónde sale, junto al título. */
   detail?: string;
   /** Botón al final del encabezado. */
@@ -48,7 +49,7 @@ export function Carousel(props: {
   };
   const still = ends.start && ends.end;
   return (
-    <section ref={section} className="carousel" data-seen={seen || undefined}>
+    <section ref={section} className={`carousel ${props.className ?? ""}`} data-seen={seen || undefined}>
       <header>
         <h2>{props.title}</h2>
         {props.detail && <span className="muted">{props.detail}</span>}
