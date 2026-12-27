@@ -88,6 +88,31 @@ input[type="checkbox"] {
   margin: 0;
   accent-color: var(--accent);
 }
+input[type="checkbox"]:not(.switch) {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.1);
+}
+input[type="checkbox"]:not(.switch):checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:not(.switch):checked::before {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid var(--dark);
+  border-width: 0 2.5px 2.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+[data-waiting] {
+  opacity: 0 !important;
+}
 .muted {
   color: var(--muted);
 }
@@ -163,6 +188,49 @@ input[type="checkbox"] {
   border-radius: 32px;
   transform: translateX(-50%);
 }
+/* Lo que sube se apaga antes de llegar a la barra, para no chocar con ella. */
+.nav-shadow {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: 100px;
+  background: linear-gradient(rgb(11 13 16 / 0.85) 50%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.nav-shadow[data-shown] {
+  opacity: 1;
+}
+.nav-name {
+  max-width: 100px;
+  margin-left: 9px;
+  overflow: hidden;
+}
+.nav,
+.nav button,
+.nav-name {
+  transition: 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition-property: top, min-height, padding, background, max-width, margin, opacity;
+}
+/* Chiquita, salvo que el ratón, el teclado o un aviso abierto la estén usando. */
+.nav[data-small]:not(:hover, :has(:focus-visible, [data-popup-open])) {
+  top: 8px;
+  padding: 4px;
+  & button {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+  & .thumb {
+    top: 4px;
+    bottom: 4px;
+  }
+  & .nav-name {
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
+}
 .nav > svg {
   flex: none;
   margin: 0 10px 0 8px;
@@ -170,13 +238,11 @@ input[type="checkbox"] {
 .nav button {
   display: flex;
   align-items: center;
-  gap: 9px;
   min-height: 46px;
   padding: 0 18px;
   border-radius: 23px;
   font-weight: 600;
   color: #d5dce4;
-  transition: background var(--ease);
 }
 .nav button:hover {
   background: rgb(255 255 255 / 0.1);
@@ -274,7 +340,7 @@ input[type="checkbox"] {
   position: fixed;
 }
 /* WebKit pinta el fondo fijo encima del texto que no tiene posición. */
-.main > :is(h1, p, div, header, section):not(.backdrop, .detail, .tinted, .toast) {
+.main > :is(h1, p, div, header, section):not(.backdrop, .detail, .tinted, .platform-page, .toast) {
   position: relative;
 }
 .backdrop > * {
@@ -699,9 +765,6 @@ label.popup-item > input {
 }
 .card [data-availability="ready"] {
   color: var(--accent);
-}
-.card[data-dim] .poster {
-  opacity: 0.4;
 }
 .grid {
   display: grid;
@@ -1161,6 +1224,9 @@ fieldset .muted {
   gap: 24px;
   min-height: 56px;
   margin-top: 16px;
+}
+.only-ready .switch {
+  margin: 0;
 }
 .only-ready {
   display: flex;
@@ -1640,25 +1706,34 @@ h3 {
 }
 
 /* Plataformas */
-.platforms .carousel-track {
-  /* Sitio para las portadas que asoman por arriba. */
-  padding-top: 62px;
-  margin-top: -62px;
-}
 .platforms .carousel-track > * {
   flex-basis: 196px;
 }
-/* Sus botones quedan sobre las portadas que asoman. */
+/* Con el espacio de abajo, da para que asomen las portadas sin tapar el título. */
 .platforms header {
-  position: relative;
-  z-index: 1;
+  margin-bottom: 24px;
+}
+.country-question {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
 }
 .platform {
   position: relative;
   height: 104px;
   padding: 0;
   border-radius: 24px;
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* La tarjeta baja como un cajón y deja ver las portadas que guarda detrás. */
+.platform-face,
+.platform .endless {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 0.25s;
+}
+.platform:is(:hover, :focus-visible) :is(.platform-face, .endless) {
+  transform: translateY(28px);
 }
 .platform:focus-visible {
   outline: 0;
@@ -1726,14 +1801,12 @@ h3 {
 }
 .platform .endless {
   opacity: 0;
-  transition: opacity 0.25s;
 }
 .platform .endless :is(.orbit-trail, .orbit-dot) {
   animation: none;
 }
 .platform:is(:hover, :focus-visible) {
   z-index: 1;
-  transform: translateY(-4px) scale(1.06);
 }
 .platform:is(:hover, :focus-visible) .platform-face::before,
 .platform:is(:hover, :focus-visible) .endless {
@@ -1749,17 +1822,17 @@ h3 {
 .platform:is(:hover, :focus-visible) .platform-covers img {
   filter: none;
   opacity: 1;
-  transform: translateY(-56px);
+  transform: translateY(-20px);
 }
 .platform:is(:hover, :focus-visible) .platform-covers img:nth-child(1) {
-  transform: translate(-46px, -50px) rotate(-11deg);
+  transform: translate(-46px, -10px) rotate(-9deg);
 }
 .platform:is(:hover, :focus-visible) .platform-covers img:nth-child(2) {
   z-index: 1;
   transition-delay: 0.05s;
 }
 .platform:is(:hover, :focus-visible) .platform-covers img:nth-child(3) {
-  transform: translate(46px, -50px) rotate(11deg);
+  transform: translate(46px, -10px) rotate(9deg);
   transition-delay: 0.1s;
 }
 .platform:is(:hover, :focus-visible) .endless .orbit-trail {
@@ -2033,6 +2106,12 @@ h3 {
 }
 
 /* Episodios nuevos */
+.nav .badge {
+  margin-left: 9px;
+}
+.nav .update-dot {
+  margin-right: 9px;
+}
 .badge {
   min-width: 22px;
   padding: 0 7px;

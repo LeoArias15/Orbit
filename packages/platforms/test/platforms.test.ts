@@ -9,6 +9,7 @@ const answers: Record<string, unknown> = {
       { provider_id: 1, provider_name: "Otra" },
     ],
   },
+  "watch/providers/regions": { results: [{ iso_3166_1: "ES" }, { iso_3166_1: "MX" }] },
   "watch/providers/tv": { results: [{ provider_id: 8, provider_name: "Netflix" }] },
   "discover/movie": {
     results: [
@@ -42,16 +43,16 @@ function client() {
 
 describe("Platforms", () => {
   it("muestra solo las que hay en el país, con su identificador de cada tipo", async () => {
-    const list = await client().platforms.list();
-    expect(list.map(({ name, providers }) => ({ name, providers }))).toEqual([
-      { name: "Netflix", providers: { movie: 8, series: 8 } },
-      { name: "Prime Video", providers: { movie: 119 } },
+    const list = await client().platforms.list("MX");
+    expect(list.map(({ name, country, providers }) => ({ name, country, providers }))).toEqual([
+      { name: "Netflix", country: "MX", providers: { movie: 8, series: 8 } },
+      { name: "Prime Video", country: "MX", providers: { movie: 119 } },
     ]);
   });
 
   it("convierte los títulos y deja fuera los que no tienen nombre", async () => {
     const { platforms } = client();
-    const [netflix] = await platforms.list();
+    const [netflix] = await platforms.list("MX");
     expect(await platforms.titles(netflix!, "movie", "popular")).toEqual([
       {
         id: "tmdb:7",
@@ -69,7 +70,7 @@ describe("Platforms", () => {
 
   it("en los recientes no pide lo que aún no se estrena", async () => {
     const { asked, platforms } = client();
-    const [netflix] = await platforms.list();
+    const [netflix] = await platforms.list("MX");
     await platforms.titles(netflix!, "movie", "recent");
     expect(asked.at(-1)!.params).toMatchObject({
       sort_by: "primary_release_date.desc",
@@ -90,9 +91,28 @@ describe("Platforms", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("pregunta por el país que se le pide", async () => {
+    const { asked, platforms } = client();
+    const [netflix] = await platforms.list("ES");
+    await platforms.titles(netflix!, "movie", "popular");
+    expect(asked.map(({ params }) => params.watch_region)).toEqual(["ES", "ES", "ES"]);
+    expect(await platforms.countries()).toEqual(["ES", "MX"]);
+  });
+
+  it("da la sinopsis en español, aunque solo esté en la de España", async () => {
+    const overviews: Record<string, string> = { "es-MX": "", "es-ES": "Un robot." };
+    const platforms = new Platforms(async (_path, { language }) => ({
+      movie_results: [{ id: 7, overview: overviews[language!] }],
+      tv_results: [],
+    }));
+    expect(await platforms.overview({ type: "movie", id: "tt0000007" })).toBe("Un robot.");
+    expect(await platforms.overview({ type: "series", id: "tt0000007" })).toBeUndefined();
+    expect(await platforms.overview({ type: "movie", id: "propio" })).toBeUndefined();
+  });
+
   it("no pregunta por un tipo que la plataforma no ofrece", async () => {
     const { asked, platforms } = client();
-    const prime = (await platforms.list())[1]!;
+    const prime = (await platforms.list("MX"))[1]!;
     const before = asked.length;
     expect(await platforms.titles(prime, "series", "popular")).toEqual([]);
     expect(asked).toHaveLength(before);
@@ -108,12 +128,13 @@ describe("Platforms", () => {
 
   it("dice dónde está un título, sin contar lo que solo se renta", async () => {
     const { platforms } = client();
-    const offer = await platforms.offer({ type: "movie", id: "tt0000007" });
+    const offer = await platforms.offer({ type: "movie", id: "tt0000007" }, "MX");
     expect(offer.platforms.map(({ name }) => name)).toEqual(["Netflix"]);
     expect(offer.url).toContain("themoviedb.org");
     const nowhere = { platforms: [], url: undefined };
-    expect(await platforms.offer({ type: "series", id: "tmdb:9" })).toEqual(nowhere);
-    expect(await platforms.offer({ type: "channel", id: "x" })).toEqual(nowhere);
+    expect(await platforms.offer({ type: "movie", id: "tt0000007" }, "ES")).toEqual(nowhere);
+    expect(await platforms.offer({ type: "series", id: "tmdb:9" }, "MX")).toEqual(nowhere);
+    expect(await platforms.offer({ type: "channel", id: "x" }, "MX")).toEqual(nowhere);
   });
 });
 

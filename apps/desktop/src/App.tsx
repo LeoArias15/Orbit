@@ -8,7 +8,7 @@ import type {
 } from "@orbit/addons";
 import { type Title, viewedEntries } from "@orbit/library";
 import type { Platform } from "@orbit/platforms";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, Logo } from "./components/Icon";
 import { ArtContext, Frost } from "./components/Scene";
 import { EpisodeNotice } from "./components/EpisodeNotice";
@@ -96,6 +96,9 @@ const sections = [
   { page: "addons", name: "Add-ons" },
 ] as const;
 
+/** Lo que se puede bajar, en píxeles, con la barra todavía grande. */
+const NEAR_TOP = 60;
+
 export function App() {
   const installed = useAddons();
   const store = useLibrary();
@@ -130,6 +133,10 @@ export function App() {
   const root = stack[0]!.page;
   const playing = stack.at(-1)!.page === "player";
   const { library, change } = store;
+  /** Lejos del principio de la página: la barra se encoge para no estorbar. */
+  const [scrolled, setScrolled] = useState(false);
+  const screen = useRef<HTMLElement>(null);
+  useEffect(() => setScrolled((screen.current?.scrollTop ?? 0) > NEAR_TOP), [stack]);
   if (!addons || !library) return null;
   // Las pantallas sin título propio toman el color de lo último que se vio.
   const lastSeen = viewedEntries(library)[0]?.title;
@@ -198,8 +205,9 @@ export function App() {
 
   return (
     <div className="app" data-scene>
+      {!playing && <span className="nav-shadow" data-shown={scrolled || undefined} />}
       {!playing && (
-        <nav className="nav glass" aria-label="Principal">
+        <nav className="nav glass" aria-label="Principal" data-small={scrolled || undefined}>
           <Frost art={{ wide: images[stack.length - 1] }} />
           <Thumb selected={root} />
           <Logo />
@@ -211,7 +219,7 @@ export function App() {
               onClick={() => setStack([{ page }])}
             >
               <Icon name={page} size={20} />
-              {name}
+              <span className="nav-name">{name}</span>
               {page === "calendar" && news.length > 0 && (
                 <span className="badge" aria-label={`${news.length} nuevos`}>
                   {news.length}
@@ -228,6 +236,8 @@ export function App() {
           key={`${index}-${view.page}`}
           className={view.page === "player" ? "screen" : "screen main"}
           hidden={index !== stack.length - 1}
+          ref={index === stack.length - 1 ? screen : undefined}
+          onScroll={({ currentTarget }) => setScrolled(currentTarget.scrollTop > NEAR_TOP)}
         >
           <Screen index={index} announce={announce}>
             {render(view)}

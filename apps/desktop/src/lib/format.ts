@@ -1,3 +1,4 @@
+import { genreNames } from "@orbit/library";
 import { type MetaPreview, type Video, baseLanguage } from "@orbit/addons";
 
 const languages = new Intl.DisplayNames("es", { type: "language" });
@@ -13,6 +14,9 @@ export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.
 export function typeName(type: string): string {
   return types[type] ?? capitalize(type);
 }
+
+const countries = new Intl.DisplayNames("es", { type: "region" });
+export const countryName = (code: string) => countries.of(code) ?? code;
 
 export function languageName(code: string): string {
   if (!code) return "Idioma desconocido";
@@ -35,7 +39,7 @@ export function summary(meta: MetaPreview): string {
   return [
     meta.releaseInfo,
     meta.director?.slice(0, 2).join(", "),
-    meta.genres?.slice(0, 3).join(", "),
+    genreNames(meta.genres).slice(0, 3).join(", "),
     meta.runtime,
   ]
     .filter(Boolean)

@@ -22,6 +22,7 @@ import { clock, remaining, summary, typeName } from "../lib/format";
 import { artOf, savedTitleView, toTitle } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
 import { titleKey, useAvailability } from "../lib/useAvailability";
+import { spanishDescription, useDescription } from "../lib/useDescription";
 import type { LibraryStore } from "../lib/useLibrary";
 
 /** Títulos por fila. El resto está en «Ver todo». */
@@ -161,9 +162,11 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
     for (const it of [slide, next]) {
       if (it?.addon && !it.entry) check(it.addon, it.preview);
     }
+    if (next) void spanishDescription(next.preview);
     const image = next && artOf(next.preview).wide;
     if (image) new Image().src = image;
   }, [slide && titleKey(slide.preview), nextKey]);
+  const description = useDescription(slide?.preview);
   const visible = useVisible(section, slide !== undefined);
   if (!slide) return <div className="featured" data-scene />;
 
@@ -188,7 +191,11 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
       <div className="featured-text" key={titleKey(preview)}>
         <h1>{preview.name}</h1>
         <p className="facts">{viewing?.episode ?? summary(preview)}</p>
-        {preview.description && <p className="featured-description">{preview.description}</p>}
+        {description.text && (
+          <p className="featured-description" data-waiting={description.waiting || undefined}>
+            {description.text}
+          </p>
+        )}
         <div className="actions">
           {ready && (
             <button

@@ -3,6 +3,7 @@ import {
   type Entry,
   type Library,
   entryOf,
+  genreNames,
   nextVideo,
   resumePoint,
   setFollowed,
@@ -27,6 +28,7 @@ import { clock, episodeName, remaining, summary } from "../lib/format";
 import { loadMeta } from "../lib/sources";
 import { artOf, toTitle, videosInOrder } from "../lib/titles";
 import { useAsync } from "../lib/useAsync";
+import { useDescription } from "../lib/useDescription";
 import type { LibraryStore } from "../lib/useLibrary";
 import { useSources } from "../lib/useSources";
 
@@ -105,6 +107,7 @@ export function Detail(props: {
   const now = () => new Date();
   const art = artOf(meta);
   useAnnouncedArt(art);
+  const description = useDescription(meta);
   return (
     <div className="detail" data-scene>
       <Aura image={art.poster ?? art.wide} />
@@ -113,7 +116,11 @@ export function Detail(props: {
       <div className="detail-text">
         <h1>{meta.name}</h1>
         <p className="facts">{summary(meta)}</p>
-        {meta.description && <p className="description">{meta.description}</p>}
+        {description.text && (
+          <p className="description" data-waiting={description.waiting || undefined}>
+            {description.text}
+          </p>
+        )}
         <div className="actions">
           {(searching || source) && (
             <button
@@ -206,7 +213,7 @@ function Related({ addon, meta, open }: { addon: Addon; meta: Meta; open: Open }
   if (found.status !== "done" || !found.value) return null;
   const { genre, related } = found.value;
   return (
-    <Carousel title={`Más de ${genre.toLowerCase()}`} detail={addon.manifest.name}>
+    <Carousel title={`Más de ${genreNames([genre])[0]!.toLowerCase()}`} detail={addon.manifest.name}>
       {related.map((preview) => (
         <TitleCard
           key={preview.id}

@@ -25,12 +25,10 @@ export function TitleCard(props: {
   meta: PosterTitle;
   note?: ReactNode;
   onOpen: () => void;
-  /** Apagada, porque no se puede ver. */
-  dim?: boolean;
   /** La primera vez que la tarjeta queda a la vista. */
   onSeen?: () => void;
 }) {
-  const { meta, note, onOpen, dim, onSeen } = props;
+  const { meta, note, onOpen, onSeen } = props;
   const card = useRef<HTMLButtonElement>(null);
   const seen = useRef(onSeen);
   seen.current = onSeen;
@@ -44,7 +42,7 @@ export function TitleCard(props: {
     return () => observer.disconnect();
   }, []);
   return (
-    <button ref={card} type="button" className="card" data-dim={dim || undefined} onClick={onOpen}>
+    <button ref={card} type="button" className="card" onClick={onOpen}>
       <Poster meta={meta} />
       <span className="card-name">{meta.name}</span>
       {(note ?? meta.releaseInfo) && (

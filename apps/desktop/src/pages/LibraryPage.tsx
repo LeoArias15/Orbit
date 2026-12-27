@@ -6,6 +6,7 @@ import {
   type Viewing,
   deleteList,
   forgetViewings,
+  genreNames,
   keyOf,
   listEntries,
   ratedEntries,
@@ -151,7 +152,7 @@ function History({ entries, change, openEntry }: PageProps & { entries: Entry[] 
                   <strong>{title.name}</strong>
                   <span className="muted small">
                     {viewing.episode ??
-                      [title.releaseInfo, title.genres?.[0]].filter(Boolean).join(" · ")}
+                      [title.releaseInfo, genreNames(title.genres)[0]].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </button>

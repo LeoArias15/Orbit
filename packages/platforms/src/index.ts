@@ -7,9 +7,9 @@ export type FetchTmdb = (path: string, params: Record<string, string>) => Promis
 export type TitleType = "movie" | "series";
 export type Order = "popular" | "recent";
 
-/** País del que se muestra la oferta. */
-const REGION = "MX";
 const LANGUAGE = "es-MX";
+/** Si TMDB no tiene la sinopsis en el primero, puede tenerla en el segundo. */
+const LANGUAGES = [LANGUAGE, "es-ES"];
 /** Lo que se ve con la suscripción o gratis, no lo que se renta o compra. */
 const INCLUDED = "flatrate|free|ads";
 /** Sin votos salen primero cortos y rarezas que nadie conoce. */
@@ -116,9 +116,13 @@ export interface Platform {
   id: string;
   name: string;
   color: string;
+  /** Código del país del que es la oferta: «MX». */
+  country: string;
   /** Identificador en TMDB para cada tipo que ofrece en el país. */
   providers: Partial<Record<TitleType, number>>;
 }
+
+type TitleId = Pick<MetaPreview, "type" | "id" | "imdb_id">;
 
 /** Dónde se ve un título con suscripción o gratis. */
 export interface Offer {
@@ -168,17 +172,17 @@ const titleSchema = z
 const pageSchema = z.object({ results: z.array(titleSchema) });
 const idsSchema = z.object({ imdb_id: text });
 const foundSchema = z.object({
-  movie_results: z.array(z.object({ id: z.number() })),
-  tv_results: z.array(z.object({ id: z.number() })),
+  movie_results: z.array(z.object({ id: z.number(), overview: text })),
+  tv_results: z.array(z.object({ id: z.number(), overview: text })),
 });
 const offeredBy = z.array(z.object({ provider_id: z.number() })).default([]);
 const offerSchema = z.object({
-  results: z.object({
-    [REGION]: z
-      .object({ link: text, flatrate: offeredBy, free: offeredBy, ads: offeredBy })
-      .optional(),
-  }),
+  results: z.record(
+    z.string(),
+    z.object({ link: text, flatrate: offeredBy, free: offeredBy, ads: offeredBy }),
+  ),
 });
+const countriesSchema = z.object({ results: z.array(z.object({ iso_3166_1: z.string() })) });
 
 /** Identificadores de TMDB para los géneros, con los nombres que usa en español. */
 const genreIds: Record<string, Partial<Record<TitleType, number>>> = {
@@ -220,13 +224,19 @@ export class Platforms {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  /** Códigos de los países de los que TMDB conoce la oferta. */
+  async countries(): Promise<string[]> {
+    const answer = await this.fetchTmdb("watch/providers/regions", { language: LANGUAGE });
+    return read(countriesSchema, answer).results.map((it) => it.iso_3166_1);
+  }
+
   /** Las conocidas que TMDB tiene en el país. */
-  async list(): Promise<Platform[]> {
+  async list(country: string): Promise<Platform[]> {
     const types: TitleType[] = ["movie", "series"];
     const answers = await Promise.all(
       types.map(async (type) => {
         const path = `watch/providers/${paths[type]}`;
-        const params = { watch_region: REGION, language: LANGUAGE };
+        const params = { watch_region: country, language: LANGUAGE };
         const { results } = read(providersSchema, await this.fetchTmdb(path, params));
         return new Map(results.map((it) => [plain(it.provider_name), it.provider_id]));
       }),
@@ -237,7 +247,7 @@ export class Platforms {
         const provider = names.map((it) => answers[index]!.get(plain(it))).find((it) => it);
         if (provider) providers[type] = provider;
       });
-      return Object.keys(providers).length > 0 ? [{ id, name, color, providers }] : [];
+      return Object.keys(providers).length > 0 ? [{ id, name, color, country, providers }] : [];
     });
   }
 
@@ -251,7 +261,7 @@ export class Platforms {
       await this.fetchTmdb(`discover/${paths[type]}`, {
         language: LANGUAGE,
         include_adult: "false",
-        watch_region: REGION,
+        watch_region: platform.country,
         with_watch_providers: String(provider),
         with_watch_monetization_types: INCLUDED,
         sort_by: order === "popular" ? "popularity.desc" : `${date}.desc`,
@@ -300,27 +310,37 @@ export class Platforms {
   }
 
   /** Dónde está un título en el país. TMDB solo conoce películas y series. */
-  async offer({ type, id, imdb_id }: Pick<MetaPreview, "type" | "id" | "imdb_id">): Promise<Offer> {
+  async offer({ type, id, imdb_id }: TitleId, country: string): Promise<Offer> {
     const nowhere: Offer = { platforms: [], url: undefined };
     if (type !== "movie" && type !== "series") return nowhere;
     const own = /^tmdb:(\d+)$/.exec(id)?.[1];
-    const tmdbId = own ?? (await this.find(type, [imdb_id, id].find((it) => it && isImdb(it))));
+    const tmdbId = own ?? (await this.find(type, imdb_id ?? id, LANGUAGE))?.id;
     if (tmdbId === undefined) return nowhere;
     const answer = await this.fetchTmdb(`${paths[type]}/${tmdbId}/watch/providers`, {});
-    const here = read(offerSchema, answer).results[REGION];
+    const here = read(offerSchema, answer).results[country];
     if (!here) return nowhere;
     const ids = new Set(
       [...here.flatrate, ...here.free, ...here.ads].map(({ provider_id }) => provider_id),
     );
-    const platforms = (await this.list()).filter(({ providers }) => ids.has(providers[type]!));
+    const platforms = (await this.list(country)).filter(({ providers }) => ids.has(providers[type]!));
     return { platforms, url: here.link };
   }
 
-  private async find(type: TitleType, imdbId: string | undefined): Promise<number | undefined> {
-    if (!imdbId) return undefined;
-    const answer = await this.fetchTmdb(`find/${imdbId}`, { external_source: "imdb_id" });
-    const found = read(foundSchema, answer);
-    return (type === "movie" ? found.movie_results : found.tv_results)[0]?.id;
+  /** La sinopsis en español de un título que se conoce por su identificador de IMDb. */
+  async overview({ type, id, imdb_id }: TitleId): Promise<string | undefined> {
+    if (type !== "movie" && type !== "series") return undefined;
+    for (const language of LANGUAGES) {
+      const found = await this.find(type, imdb_id ?? id, language);
+      if (!found || found.overview) return found?.overview;
+    }
+    return undefined;
+  }
+
+  private async find(type: TitleType, imdbId: string, language: string) {
+    if (!isImdb(imdbId)) return undefined;
+    const params = { external_source: "imdb_id", language };
+    const found = read(foundSchema, await this.fetchTmdb(`find/${imdbId}`, params));
+    return (type === "movie" ? found.movie_results : found.tv_results)[0];
   }
 }
 

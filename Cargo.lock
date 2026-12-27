@@ -3326,7 +3326,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 
 [[package]]
 name = "orbit"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "base64 0.22.1",
  "env_logger",
@@ -3350,7 +3350,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-p2p"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -3369,7 +3369,7 @@ dependencies = [
 
 [[package]]
 name = "orbit-player"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "libc",
  "libmpv2-sys",

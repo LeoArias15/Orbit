@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import type { Open } from "../App";
 import { AvailabilityNote } from "../components/AvailabilityNote";
 import { Icon } from "../components/Icon";
+import { OnlyReady } from "../components/OnlyReady";
 import { TitleCard } from "../components/Poster";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { Segments } from "../components/Segments";
@@ -123,16 +124,7 @@ export function Search(props: {
             onChange={(value) => setType(value || undefined)}
           />
         )}
-        {all.size > 0 && (
-          <label className="only-ready">
-            <input
-              type="checkbox"
-              checked={onlyReady}
-              onChange={(event) => setOnlyReady(event.target.checked)}
-            />
-            Solo lo que puedo ver
-          </label>
-        )}
+        {all.size > 0 && <OnlyReady value={onlyReady} onChange={setOnlyReady} />}
         {query && (
           <p className="muted results" role="status">
             {pending > 0
@@ -164,7 +156,6 @@ export function Search(props: {
                   <TitleCard
                     key={preview.id}
                     meta={preview}
-                    dim={known.get(titleKey(preview)) === "missing"}
                     note={
                       <AvailabilityNote
                         preview={preview}

@@ -1,11 +1,14 @@
 import { Popover } from "@base-ui/react/popover";
 import type { Platform } from "@orbit/platforms";
-import type { CSSProperties } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import type { Open } from "../App";
 import { platforms, platformsReady } from "../lib/backend";
+import { countryName } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
+import { suggestedCountry, useCountry } from "../lib/useCountry";
 import { useHiddenPlatforms } from "../lib/useHiddenPlatforms";
 import { Carousel } from "./Carousel";
+import { CountryChoice } from "./CountryChoice";
 import { EndlessOrbit } from "./Orbit";
 
 /** Portadas que asoman detrás de cada tarjeta. */
@@ -14,30 +17,81 @@ const COVERS = 3;
 /** Fila de Inicio con una tarjeta por plataforma. Sin clave de TMDB no aparece. */
 export function PlatformRow({ open }: { open: Open }) {
   const { hidden, setShown } = useHiddenPlatforms();
-  const found = useAsync(async () => ((await platformsReady()) ? platforms.list() : []), []);
-  if (found.status === "failed") {
+  const [country, chooseCountry] = useCountry();
+  const countries = useAsync(
+    async () => ((await platformsReady()) ? await platforms.countries() : []),
+    [],
+  );
+  const found = useAsync(async () => (country ? platforms.list(country) : []), [country]);
+  const failure = [countries, found].find((it) => it.status === "failed");
+  if (failure) return <Message>{failure.message}</Message>;
+  if (countries.status !== "done" || countries.value.length === 0) return null;
+  if (country === undefined) return null;
+  if (country === null) {
+    return <CountryQuestion countries={countries.value} choose={chooseCountry} />;
+  }
+  const countryChoice = (
+    <CountryChoice countries={countries.value} value={country} onChange={chooseCountry} />
+  );
+  if (found.status !== "done") return <Message action={countryChoice}>Cargando…</Message>;
+  if (found.value.length === 0) {
     return (
-      <section className="carousel">
-        <header>
-          <h2>Plataformas</h2>
-        </header>
-        <p className="muted">{found.message}</p>
-      </section>
+      <Message action={countryChoice}>
+        TMDB no tiene plataformas conocidas en {countryName(country)}.
+      </Message>
     );
   }
-  if (found.status === "loading" || found.value.length === 0) return null;
   const all = found.value;
   const shown = all.filter(({ id }) => !hidden.includes(id));
   return (
     <Carousel
       title="Plataformas"
       className="platforms"
-      action={<Chooser all={all} hidden={hidden} setShown={setShown} />}
+      action={
+        <>
+          {countryChoice}
+          <Chooser all={all} hidden={hidden} setShown={setShown} />
+        </>
+      }
     >
       {shown.map((platform) => (
         <PlatformCard key={platform.id} platform={platform} open={open} />
       ))}
     </Carousel>
+  );
+}
+
+/** La fila mientras no tiene tarjetas. */
+function Message({ action, children }: { action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="carousel waiting">
+      <header>
+        <h2>Plataformas</h2>
+        <span className="spacer" />
+        {action}
+      </header>
+      <p className="muted">{children}</p>
+    </section>
+  );
+}
+
+/** Cada país tiene su catálogo: se pregunta una vez, y se cambia en la misma fila. */
+function CountryQuestion(props: { countries: string[]; choose: (country: string) => void }) {
+  const { countries, choose } = props;
+  const [country, setCountry] = useState(() => suggestedCountry(countries) ?? countries[0]!);
+  return (
+    <section className="carousel waiting">
+      <header>
+        <h2>¿En qué país estás?</h2>
+      </header>
+      <p>Netflix, Disney+ y las demás tienen títulos distintos en cada país.</p>
+      <div className="country-question">
+        <CountryChoice countries={countries} value={country} onChange={setCountry} />
+        <button type="button" className="primary" onClick={() => choose(country)}>
+          Ver plataformas de {countryName(country)}
+        </button>
+      </div>
+    </section>
   );
 }
 

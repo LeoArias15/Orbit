@@ -3,7 +3,9 @@ import { platformOf, searchUrl } from "@orbit/platforms";
 import { useState } from "react";
 import { openLink, platforms, platformsReady } from "../lib/backend";
 import type { WebLink } from "../lib/sources";
+import { countryName } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
+import { useCountry } from "../lib/useCountry";
 import { Icon } from "./Icon";
 import { type Art, Glass } from "./Scene";
 
@@ -20,10 +22,13 @@ const domainOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 export function WebLinks({ meta, links, art }: { meta: Meta; links: WebLink[]; art: Art }) {
   const [error, setError] = useState<string>();
   const { type, id, imdb_id, name } = meta;
+  const [country] = useCountry();
   const offer = useAsync(
     async () =>
-      (await platformsReady()) ? platforms.offer({ type, id, imdb_id }) : undefined,
-    [type, id, imdb_id],
+      country && (await platformsReady())
+        ? platforms.offer({ type, id, imdb_id }, country)
+        : undefined,
+    [type, id, imdb_id, country],
   );
   const offered = offer.status === "done" ? offer.value : undefined;
 
@@ -61,7 +66,9 @@ export function WebLinks({ meta, links, art }: { meta: Meta; links: WebLink[]; a
       <h2>Fuera de Orbit</h2>
       <p className="muted small">
         Se abre en tu navegador, con tu cuenta de cada sitio.
-        {searches.length > 0 && " Disponibilidad en México: JustWatch, a través de TMDB."}
+        {searches.length > 0 &&
+          country &&
+          ` Disponibilidad en ${countryName(country)}: JustWatch, a través de TMDB.`}
       </p>
       {watch.length > 0 && <Exits exits={watch} open={open} />}
       {others.length > 0 && (

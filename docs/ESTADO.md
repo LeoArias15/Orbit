@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.10.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.10.1. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -11,7 +11,7 @@
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
 - El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. El punto azul da una vuelta de 8 segundos a la portada del destacado y al terminar pasa al siguiente. Se detiene mientras se usa.
 - Películas por P2P, solo con autor y licencia comprobados. Viene apagado. Por ahora son cuatro, de Blender. Ver [P2P.md](P2P.md).
-- Las plataformas en Inicio, cada una con su página de películas y series. Los datos son de TMDB y JustWatch, para México. Sirven para descubrir: Netflix y las demás no dejan ver su contenido en otras apps.
+- Las plataformas en Inicio, cada una con su página de películas y series. Los datos son de TMDB y JustWatch, para el país que escoge la persona. Sirven para descubrir: Netflix y las demás no dejan ver su contenido en otras apps.
 - En cada ficha, «Fuera de Orbit»: abre el título en su plataforma y las páginas web que ofrecen los Add-ons.
 - La ficha toma los colores de la portada.
 - Al terminar un episodio, el punto azul cuenta 10 segundos y empieza el siguiente. En los créditos se puede saltar antes. Los especiales y lo que no se ha estrenado no cuentan.

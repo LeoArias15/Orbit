@@ -77,6 +77,7 @@ fn authorized(request: RequestBuilder, key: &str) -> RequestBuilder {
 fn is_allowed(path: &str) -> bool {
     let parts: Vec<_> = path.split('/').collect();
     match parts[..] {
+        ["watch", "providers", "regions"] => true,
         ["watch", "providers", kind] | ["discover", kind] => is_kind(kind),
         [kind, id, "external_ids"] => is_kind(kind) && is_number(id),
         [kind, id, "watch", "providers"] => is_kind(kind) && is_number(id),
@@ -101,6 +102,7 @@ mod tests {
     fn asks_only_for_what_the_interface_needs() {
         for path in [
             "watch/providers/movie",
+            "watch/providers/regions",
             "discover/tv",
             "movie/550/external_ids",
             "tv/1399/watch/providers",

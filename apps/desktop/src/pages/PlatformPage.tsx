@@ -1,10 +1,11 @@
 import type { Addon, MetaPreview } from "@orbit/addons";
 import type { Order, Platform, TitleType } from "@orbit/platforms";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import type { Open } from "../App";
 import { AvailabilityNote } from "../components/AvailabilityNote";
 import { BackButton } from "../components/BackButton";
 import { Carousel } from "../components/Carousel";
+import { OnlyReady } from "../components/OnlyReady";
 import { TitleCard } from "../components/Poster";
 import { Segments } from "../components/Segments";
 import { TmdbCredit } from "../components/TmdbCredit";
@@ -42,18 +43,11 @@ export function PlatformPage(props: {
         {offered.length > 1 && (
           <Segments label="Tipo" value={type} options={offered} onChange={setType} />
         )}
-        <label className="only-ready">
-          <input
-            type="checkbox"
-            checked={onlyReady}
-            onChange={(event) => setOnlyReady(event.target.checked)}
-          />
-          Solo lo que puedo ver
-        </label>
+        <OnlyReady value={onlyReady} onChange={setOnlyReady} />
       </div>
       <Row key={`popular ${type}`} title="Populares" order="popular" {...row} />
       <Row key={`recent ${type}`} title="Estrenos recientes" order="recent" {...row} />
-      <TmdbCredit />
+      <TmdbCredit country={platform.country} />
     </div>
   );
 }
@@ -84,24 +78,27 @@ function Row(props: {
     return full && known.get(titleKey(full));
   };
 
+  const checkOne = (preview: MetaPreview) =>
+    void identify(preview).then((full) => check(undefined, full));
+  // Para dejar solo lo que se puede ver hay que comprobar también lo que no está a la vista.
+  useEffect(() => {
+    if (onlyReady && found.status === "done") found.value.forEach(checkOne);
+  }, [onlyReady, found.status]);
+
   if (found.status === "loading") return <p className="muted platform-wait">Cargando…</p>;
   if (found.status === "failed") return <p className="error">{found.message}</p>;
   const items = onlyReady
-    ? found.value.filter((it) => [undefined, "ready"].includes(stateOf(it)))
+    ? found.value.filter((it) => stateOf(it) === "ready")
     : found.value;
+  const pending = onlyReady && found.value.some((it) => stateOf(it) === undefined);
   return (
     <Carousel title={title}>
-      {items.length === 0 && (
-        <p className="muted platform-none">
-          {onlyReady ? "Nada de esto se puede ver con tus Add-ons." : "TMDB no tiene títulos aquí."}
-        </p>
-      )}
       {items.map((preview) => (
         <TitleCard
           key={preview.id}
           meta={preview}
           note={<AvailabilityNote preview={preview} state={stateOf(preview)} />}
-          onSeen={() => void identify(preview).then((full) => check(undefined, full))}
+          onSeen={() => checkOne(preview)}
           onOpen={() =>
             void identify(preview).then((full) =>
               open({ page: "detail", addon: undefined, preview: full }),
@@ -109,6 +106,19 @@ function Row(props: {
           }
         />
       ))}
+      {pending ? (
+        <p className="muted platform-none" role="status">
+          Comprobando qué puedes ver…
+        </p>
+      ) : (
+        items.length === 0 && (
+          <p className="muted platform-none">
+            {onlyReady
+              ? "Tus Add-ons no traen nada de esto. Apaga el filtro y abre un título para ir a su plataforma."
+              : "TMDB no tiene títulos aquí."}
+          </p>
+        )
+      )}
     </Carousel>
   );
 }

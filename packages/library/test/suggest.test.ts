@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  genreNames,
   type Candidate,
   type Library,
   type Title,
@@ -19,6 +20,14 @@ const names = (candidates: Candidate[], library: Library, wish: Parameters<typeo
   suggest(candidates, library, wish).map(({ title }) => title.name);
 
 describe("géneros y duración", () => {
+  it("nombra en español los que conoce, sin repetir, y deja los demás", () => {
+    expect(genreNames(["Action", "Sci-Fi", "Acción", "Short"])).toEqual([
+      "Acción",
+      "Ciencia ficción",
+      "Short",
+    ]);
+  });
+
   it("entiende los géneros en los dos idiomas", () => {
     expect(genresOf({ genres: ["Sci-Fi", "Ciencia ficción", "Comedy", "Otro"] })).toEqual([
       "Ciencia ficción",

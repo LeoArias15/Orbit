@@ -18,7 +18,7 @@ Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta 
 - **¿Qué veo hoy?** Le dices cuánto tiempo tienes y de qué humor estás, y te propone tres títulos según tus calificaciones.
 - **Calendario.** Sigue una serie y Orbit te avisa, al abrirse, cuando salió un episodio nuevo.
 - **Tu biblioteca.** Por ver, historial, calificaciones, listas y el resumen de tu año. Todo se guarda en tu computadora.
-- **Plataformas.** Qué hay en Netflix, Prime Video, Disney+ y otras en México, con un botón para abrirlo en tu navegador.
+- **Plataformas.** Qué hay en Netflix, Prime Video, Disney+ y otras en tu país, con un botón para abrirlo en tu navegador.
 
 | | |
 | --- | --- |

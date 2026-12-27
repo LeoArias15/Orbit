@@ -29,6 +29,11 @@ const known = new Map<string, Genre>(
 const plain = (name: string) =>
   name.trim().toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
 
+/** Los mismos géneros, en español los que Orbit conoce. */
+export const genreNames = (genres: string[] = []): string[] => [
+  ...new Set(genres.map((name) => known.get(plain(name)) ?? name)),
+];
+
 /** Los géneros de un título con un solo nombre, vengan en el idioma que vengan. */
 export function genresOf({ genres = [] }: { genres?: string[] | undefined }): Genre[] {
   return [...new Set(genres.flatMap((name) => known.get(plain(name)) ?? []))];

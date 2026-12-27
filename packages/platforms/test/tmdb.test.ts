@@ -15,7 +15,7 @@ it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async (
     if (!response?.ok) throw new Error(`TMDB respondió ${response?.status ?? "sin conexión"}`);
     return response.json();
   });
-  const list = await platforms.list();
+  const list = await platforms.list("MX");
   console.log(list.map((it) => `${it.name} ${JSON.stringify(it.providers)}`).join("\n"));
   expect(list.length).toBeGreaterThan(4);
   for (const platform of list) {
@@ -34,7 +34,17 @@ it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async (
   const [first] = await platforms.titles(list[0]!, "movie", "popular");
   const identified = await platforms.identify(first!);
   expect(identified.id).toMatch(/^tt\d+$/);
-  const offer = await platforms.offer(identified);
+  const offer = await platforms.offer(identified, "MX");
   expect(offer.platforms.map(({ id }) => id)).toContain(list[0]!.id);
   expect(offer.url).toMatch(/^https:/);
+
+  const countries = await platforms.countries();
+  expect(countries).toEqual(expect.arrayContaining(["MX", "ES", "AR", "US"]));
+  // El mismo servicio no tiene lo mismo en otro país.
+  const [spanish] = await platforms.list("ES");
+  const there = await platforms.titles(spanish!, "movie", "popular");
+  const here = await platforms.titles(list[0]!, "movie", "popular");
+  expect(there.map(({ id }) => id)).not.toEqual(here.map(({ id }) => id));
+  const dune = await platforms.overview({ type: "movie", id: "tt1160419" });
+  expect(dune).toMatch(/ (de|la|el) /);
 }, 60_000);
