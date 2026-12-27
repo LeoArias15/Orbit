@@ -1,6 +1,6 @@
 import useEmblaCarousel from "embla-carousel-react";
 import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
-import { type FocusEvent, type ReactNode, useEffect, useState } from "react";
+import { type FocusEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 /** Fila que se desliza con el ratón, el panel táctil, los botones o el teclado. */
@@ -27,6 +27,18 @@ export function Carousel(props: {
       embla.off("select", update).off("reInit", update);
     };
   }, [embla]);
+  /** Las tarjetas entran la primera vez que la fila queda a la vista. */
+  const [seen, setSeen] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      setSeen(true);
+    });
+    observer.observe(section.current!);
+    return () => observer.disconnect();
+  }, []);
   /** Al llegar con el teclado, la tarjeta se pone a la vista. */
   const follow = ({ currentTarget, target }: FocusEvent<HTMLElement>) => {
     if (!embla || !target.matches(":focus-visible")) return;
@@ -36,7 +48,7 @@ export function Carousel(props: {
   };
   const still = ends.start && ends.end;
   return (
-    <section className="carousel">
+    <section ref={section} className="carousel" data-seen={seen || undefined}>
       <header>
         <h2>{props.title}</h2>
         {props.detail && <span className="muted">{props.detail}</span>}

@@ -1,3 +1,5 @@
+import { Thumb } from "./Thumb";
+
 /** Botones unidos de los que uno está elegido. */
 export function Segments<T extends string>(props: {
   label: string;
@@ -7,6 +9,7 @@ export function Segments<T extends string>(props: {
 }) {
   return (
     <div className="segments glass" role="group" aria-label={props.label}>
+      <Thumb selected={props.value} />
       {props.options.map(({ value, name, count }) => (
         <button
           key={value}

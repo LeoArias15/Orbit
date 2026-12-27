@@ -5,6 +5,7 @@ import type { Open } from "../App";
 import { Carousel } from "../components/Carousel";
 import { Icon } from "../components/Icon";
 import { Poster, TitleCard } from "../components/Poster";
+import { Orbit } from "../components/Orbit";
 import { Ring } from "../components/Ring";
 import { type Art, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
 import { addonClient } from "../lib/backend";
@@ -20,7 +21,7 @@ const FEATURED_SIZE = 5;
 /** Destacados que se toman de lo que quedó a medias. */
 const FEATURED_STARTED = 2;
 /** Tiempo que dura cada destacado: da para leer su descripción. */
-const FEATURED_TIME = 8000;
+const FEATURED_SECONDS = 8;
 
 interface HomeProps {
   addons: Addon[];
@@ -117,8 +118,7 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
     const image = next && artOf(next.preview).wide;
     if (image) new Image().src = image;
   }, [slide && titleKey(slide.preview), nextKey]);
-  const turning = !held && slides.length > 1;
-  useTurns(section, turning, nextKey, () => setChosen(nextKey));
+  const visible = useVisible(section, slide !== undefined);
   if (!slide) return <div className="featured" data-scene />;
 
   const { preview, addon, entry } = slide;
@@ -186,8 +186,14 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
                 aria-pressed={it === slide}
                 onClick={() => setChosen(titleKey(it.preview))}
               >
-                <Poster meta={{ name: it.preview.name.charAt(0), poster: poster ?? wide }} />
-                {it === slide && <Ring progress={0.125} size={52} line={2.5} />}
+                <Poster meta={{ name: it.preview.name, poster: poster ?? wide }} />
+                {it === slide && (
+                  <Orbit
+                    seconds={FEATURED_SECONDS}
+                    paused={held || !visible}
+                    onLap={() => setChosen(nextKey)}
+                  />
+                )}
               </button>
             );
           })}
@@ -200,35 +206,25 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
 const isControl = (target: EventTarget) =>
   target instanceof Element && target.closest(".featured-text, .picker") !== null;
 
-/** Llama a `turn` cada cierto tiempo, mientras `section` esté a la vista. */
-function useTurns(
-  section: RefObject<HTMLElement | null>,
-  active: boolean,
-  /** Al cambiar, el tiempo empieza de nuevo. */
-  step: string | undefined,
-  turn: () => void,
-) {
-  const [visible, setVisible] = useState(false);
-  const latest = useRef(turn);
-  latest.current = turn;
-  const present = step !== undefined;
+/** Si `section` está a la vista, y la ventana también. */
+function useVisible(section: RefObject<HTMLElement | null>, present: boolean): boolean {
+  const [inView, setInView] = useState(false);
+  const [shown, setShown] = useState(!document.hidden);
+  useEffect(() => {
+    const update = () => setShown(!document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
   useEffect(() => {
     if (!section.current) return;
     const observer = new IntersectionObserver(
-      (entries) => setVisible(entries.at(-1)!.isIntersecting),
+      (entries) => setInView(entries.at(-1)!.isIntersecting),
       { threshold: 0.5 },
     );
     observer.observe(section.current);
     return () => observer.disconnect();
   }, [present]);
-  useEffect(() => {
-    if (!active || !visible) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) latest.current();
-    }, FEATURED_TIME);
-    return () => window.clearInterval(timer);
-  }, [active, visible, step]);
+  return inView && shown;
 }
 
 function Started({ entry, addons, open }: { entry: Entry; addons: Addon[]; open: Open }) {

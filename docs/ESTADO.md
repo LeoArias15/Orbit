@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-26 de diciembre de 2026, versión 0.5.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.6.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -9,7 +9,7 @@
 - Los subtítulos que ofrecen los Add-ons, con su tamaño y su retraso ajustables durante el video.
 - Cambiar de fuente sin salir del video. Si la conexión se corta antes del final, Orbit sigue con otra.
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
-- El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. Los destacados de Inicio cambian solos cada 8 segundos y se detienen mientras se usan.
+- El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. El punto azul da una vuelta de 8 segundos a la portada del destacado y al terminar pasa al siguiente. Se detiene mientras se usa.
 - Películas por P2P, solo con autor y licencia comprobados. Viene apagado. Por ahora son cuatro, de Blender. Ver [P2P.md](P2P.md).
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 

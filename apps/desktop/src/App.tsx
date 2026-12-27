@@ -3,6 +3,7 @@ import { type Title, viewedEntries } from "@orbit/library";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Logo } from "./components/Icon";
 import { ArtContext, Frost } from "./components/Scene";
+import { Thumb } from "./components/Thumb";
 import { followArrowKeys } from "./lib/arrowKeys";
 import { artOf } from "./lib/titles";
 import { useAddons } from "./lib/useAddons";
@@ -143,6 +144,7 @@ export function App() {
       {!playing && (
         <nav className="nav glass" aria-label="Principal">
           <Frost art={{ wide: images[stack.length - 1] }} />
+          <Thumb selected={root} />
           <Logo />
           {sections.map(({ page, name }) => (
             <button
