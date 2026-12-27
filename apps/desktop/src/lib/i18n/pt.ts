@@ -123,9 +123,13 @@ export const pt: Record<Message, string> = {
   "Todavía no se puede buscar": "Ainda não dá para buscar",
   "Orbit busca en tus Add-ons, y ninguno de los que instalaste lo permite.":
     "O Orbit busca nos seus Add-ons, e nenhum dos que você instalou permite isso.",
-  "Busca por título": "Busque por título",
+  "Busca por título o describe lo que quieres ver": "Busque por título ou descreva o que quer ver",
+  "Un título, o algo como «carros en Tokio»": "Um título, ou algo como “carros em Tóquio”",
+  "Relacionado con {ideas}": "Relacionado a {ideas}",
+  "No encontré nada para {ideas}.": "Nada encontrado para {ideas}.",
+  "Ningún título lo tiene todo.": "Nenhum título tem tudo.",
+  "Tienen una parte": "Têm uma parte",
   "Borrar la búsqueda": "Limpar a busca",
-  "Buscando en tus Add-ons…": "Buscando nos seus Add-ons…",
   "{count} resultado": "{count} resultado",
   "{count} resultados": "{count} resultados",
   "Nada de «{query}» se puede ver con tus Add-ons.":

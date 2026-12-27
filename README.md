@@ -9,7 +9,7 @@
 
 ![Inicio de Orbit, con una película destacada y la fila de plataformas](docs/capturas/inicio.webp)
 
-Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta a los Add-ons que instalaste, elige la mejor fuente para tu computadora y la reproduce ahí mismo. Entiende los Add-ons con formato de Stremio.
+Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta a los Add-ons que instalaste, elige la mejor fuente para tu computadora y la reproduce ahí mismo. También puedes describir lo que quieres, como «carros en Tokio». Entiende los Add-ons con formato de Stremio.
 
 ## Qué hace
 

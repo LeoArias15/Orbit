@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type FetchTmdb, Platforms, cardImage, platformOf, searchUrl } from "../src";
+import { type FetchTmdb, Platforms, cardImage, platformOf, searchUrl, understand } from "../src";
 
 const answers: Record<string, unknown> = {
   "watch/providers/movie": {
@@ -180,5 +180,56 @@ describe("enlaces", () => {
       "https://www.netflix.com/search?q=%C2%BFQu%C3%A9%20%26%20c%C3%B3mo%3F",
     );
     expect(searchUrl("vix", "Uno")).toBeUndefined();
+  });
+});
+
+describe("buscar por descripción", () => {
+  const labels = (text: string) => understand(text).ideas.map(({ label }) => label);
+
+  it("reconoce temas, lugares, géneros y países, en singular o en plural", () => {
+    expect(labels("carros en Tokio")).toEqual(["carros", "Tokio"]);
+    expect(understand("cars in Tokyo").ideas).toMatchObject([
+      { keywords: ["car race", "street race", "sports car", "car"] },
+      { keywords: ["tokyo, japan"] },
+    ]);
+    expect(labels("comedias románticas en París")).toEqual(["comedias", "románticas", "París"]);
+    expect(understand("series coreanas de zombies")).toMatchObject({
+      type: "series",
+      ideas: [{ origin: "KR" }, { keywords: ["zombie", "zombie apocalypse"] }],
+    });
+  });
+
+  it("prefiere la expresión más larga", () => {
+    expect(labels("carreras de carros")).toEqual(["carreras de carros"]);
+    expect(labels("asesinos en serie")).toEqual(["asesinos en serie"]);
+  });
+
+  it("no confunde un nombre con una descripción", async () => {
+    const platforms = new Platforms(() => Promise.reject(new Error("No debe preguntar.")));
+    expect(await platforms.related("Harry Potter")).toBeUndefined();
+  });
+
+  it("pone primero lo que tiene todas las ideas, y dice lo que no encontró", async () => {
+    const ids: Record<string, number> = { "street race": 1, car: 2, "tokyo, japan": 3 };
+    const title = (id: number, popularity: number) => ({ id, title: `T${id}`, popularity });
+    const found: Record<string, object[]> = {
+      "1,3": [title(10, 1)],
+      "2,3": [title(11, 5), title(10, 1)],
+      "1": [title(20, 90), { ...title(21, 95), title: "ヒーロー" }],
+      "2": [title(10, 1)],
+      "3": [title(30, 99), title(31, 98)],
+    };
+    const platforms = new Platforms(async (path, params) => {
+      if (path === "search/keyword") {
+        const id = ids[params.query!];
+        const other = { id: 99, name: `${params.query} de otra cosa` };
+        return { results: id ? [other, { id, name: params.query }] : [other] };
+      }
+      return { results: path === "discover/movie" ? (found[params.with_keywords!] ?? []) : [] };
+    });
+    const related = await platforms.related("carros rarísimos en Tokio");
+    expect(related?.items.map(({ name }) => name)).toEqual(["T11", "T10"]);
+    expect(related?.partial.map(({ name }) => name)).toEqual(["T20", "T30", "T31"]);
+    expect(related).toMatchObject({ labels: ["carros", "Tokio"], unknown: ["rarísimos"] });
   });
 });

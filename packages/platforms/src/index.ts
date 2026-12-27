@@ -1,5 +1,8 @@
 import type { MetaPreview } from "@orbit/addons";
 import { z } from "zod";
+import { type Idea, plainWord, understand } from "./topics";
+
+export { understand } from "./topics";
 
 /** Pide algo a TMDB. La clave la pone cada aplicación: aquí no se conoce. */
 export type FetchTmdb = (path: string, params: Record<string, string>) => Promise<unknown>;
@@ -18,6 +21,16 @@ const GOOD_VOTES = 300;
 const GOOD_RATING = 6.8;
 /** Los cortos no cuentan como plan para la noche. */
 const MIN_MINUTES = 15;
+
+/** Títulos que se muestran por una descripción: tres filas. */
+const RELATED_SIZE = 18;
+/** Con una fila completa no hace falta añadir coincidencias a medias. */
+const ENOUGH = 6;
+/** Menos votos suele ser una ficha que nadie ha revisado. */
+const RELATED_VOTES = 20;
+/** Palabras clave que se prueban por idea, y combinaciones entre ideas. */
+const KEYWORDS_PER_IDEA = 4;
+const COMBINATIONS = 12;
 
 const IMAGES = "https://image.tmdb.org/t/p";
 
@@ -123,6 +136,18 @@ export interface Platform {
   providers: Partial<Record<TitleType, number>>;
 }
 
+/** Títulos que tienen que ver con una descripción. */
+export interface Related {
+  /** Lo que se entendió, con las palabras de la persona. */
+  labels: string[];
+  /** Lo que no se pudo buscar. */
+  unknown: string[];
+  /** Lo que tiene todas las ideas. */
+  items: MetaPreview[];
+  /** Lo que tiene solo una parte, si con todas hay poco. */
+  partial: MetaPreview[];
+}
+
 type TitleId = Pick<MetaPreview, "type" | "id" | "imdb_id">;
 
 /** Dónde se ve un título con suscripción o gratis. */
@@ -175,6 +200,7 @@ const titleSchema = z
     first_air_date: text,
     genre_ids: z.array(z.number()).default([]).catch([]),
     vote_average: z.number().optional().catch(undefined),
+    popularity: z.number().default(0).catch(0),
   })
   .transform((it) => ({ ...it, name: it.title ?? it.name }));
 const pageSchema = z.object({ results: z.array(titleSchema) });
@@ -182,6 +208,9 @@ const detailsSchema = z.object({
   imdb_id: text,
   runtime: z.number().optional().catch(undefined),
   genres: z.array(z.object({ id: z.number() })).default([]).catch([]),
+});
+const keywordsSchema = z.object({
+  results: z.array(z.object({ id: z.number(), name: z.string() })),
 });
 const idsSchema = z.object({ imdb_id: text });
 const foundSchema = z.object({
@@ -323,6 +352,96 @@ export class Platforms {
   }
 
   /**
+   * Títulos que tienen que ver con una frase como «carros en Tokio». Aparte
+   * de los que lo tienen todo, si son pocos, da los que tienen una parte. Si no se reconoce
+   * ningún tema, no pregunta nada: puede ser el nombre de una película.
+   */
+  async related(text: string): Promise<Related | undefined> {
+    const { ideas, unknown, type } = understand(text);
+    if (ideas.length === 0) return undefined;
+    // Una palabra desconocida puede existir tal cual: «ferrari», «sudoku».
+    const guesses = unknown.map((label): Idea => ({ label, keywords: [plainWord(label)] }));
+    const known = await Promise.all(
+      [...ideas, ...guesses].map(async (idea) => ({ ...idea, ids: await this.keywordIds(idea) })),
+    );
+    const useful = known.filter(({ keywords, ids }) => !keywords || ids.length > 0);
+    const topics = useful.filter(({ keywords }) => keywords);
+    const labels = useful.map(({ label }) => label);
+    const answer = (items: MetaPreview[], partial: MetaPreview[] = []): Related => ({
+      labels,
+      unknown: known.filter((it) => !useful.includes(it)).map(({ label }) => label),
+      items,
+      partial,
+    });
+    if (useful.length === 0) return answer([]);
+
+    const wanted = type ? [type] : (["movie", "series"] as const);
+    const search = async (keywords: string) =>
+      (await Promise.all(wanted.map((it) => this.withTopics(it, useful, keywords)))).flat();
+    const all = async (groups: number[][]) => {
+      const together = combinations(groups).slice(0, COMBINATIONS);
+      return (await Promise.all(together.map(search))).flat();
+    };
+    const whole = byPopularity(await all(topics.map(({ ids }) => ids)));
+    const items = whole.slice(0, RELATED_SIZE).map(({ preview }) => preview);
+    if (whole.length >= ENOUGH || topics.length < 2) return answer(items);
+
+    // Con todo hay poco: se completa con lo que tiene todas las ideas menos una.
+    const missingOne = topics.map((topic) => topics.filter((it) => it !== topic));
+    const parts = await Promise.all(missingOne.map((some) => all(some.map(({ ids }) => ids))));
+    const seen = new Set(whole.map(({ preview }) => preview.id));
+    const lists = parts
+      .map((part) => byPopularity(part.filter(({ preview }) => !seen.has(preview.id))))
+      .sort((a, b) => a.length - b.length);
+    // Uno de cada lista, para que la idea más común no tape a las demás.
+    const longest = Math.max(...lists.map(({ length }) => length));
+    const mixed = Array.from({ length: longest }, (_, turn) =>
+      lists.flatMap((list) => list[turn] ?? []),
+    ).flat();
+    const partial = [...new Map(mixed.map((it) => [it.preview.id, it])).values()];
+    return answer(items, partial.slice(0, RELATED_SIZE).map(({ preview }) => preview));
+  }
+
+  /** Los identificadores de una palabra clave, si TMDB la tiene con ese nombre. */
+  private async keywordIds({ keywords = [] }: Idea): Promise<number[]> {
+    const found = await Promise.all(
+      keywords.slice(0, KEYWORDS_PER_IDEA).map(async (query) => {
+        const answer = await this.fetchTmdb("search/keyword", { query });
+        return read(keywordsSchema, answer)
+          .results.filter(({ name }) => plainWord(name) === plainWord(query))
+          .map(({ id }) => id);
+      }),
+    );
+    return [...new Set(found.flat())];
+  }
+
+  private async withTopics(type: TitleType, ideas: Idea[], keywords: string) {
+    const genres = ideas.flatMap(({ genre }) => genre ?? []);
+    const ids = genres.map((genre) => genreIds[genre]?.[type]);
+    // Un género que no existe en las series no puede dar ninguna.
+    if (ids.includes(undefined)) return [];
+    const origins = ideas.flatMap(({ origin }) => origin ?? []);
+    const { results } = read(
+      pageSchema,
+      await this.fetchTmdb(`discover/${paths[type]}`, {
+        language: this.language,
+        include_adult: "false",
+        sort_by: "popularity.desc",
+        "vote_count.gte": String(RELATED_VOTES),
+        ...(keywords && { with_keywords: keywords }),
+        ...(ids.length > 0 && { with_genres: ids.join(",") }),
+        ...(origins.length > 0 && { with_origin_country: origins.join("|") }),
+      }),
+    );
+    return results.flatMap((it) =>
+      // Sin traducir y en otro alfabeto no se puede leer.
+      it.name && /\p{Script=Latin}|^\P{L}+$/u.test(it.name)
+        ? [{ preview: toPreview(it, it.name, type), popularity: it.popularity }]
+        : [],
+    );
+  }
+
+  /**
    * El mismo título con el identificador de IMDb, que es el que entienden los
    * Add-ons. Si no tiene, se queda como estaba.
    */
@@ -405,6 +524,23 @@ export class Platforms {
     return (type === "movie" ? found.movie_results : found.tv_results)[0];
   }
 }
+
+interface Ranked {
+  preview: MetaPreview;
+  popularity: number;
+}
+
+/** Sin repetir, del más popular al menos. */
+function byPopularity(found: Ranked[]): Ranked[] {
+  const unique = new Map(found.map((it) => [`${it.preview.type} ${it.preview.id}`, it]));
+  return [...unique.values()].sort((a, b) => b.popularity - a.popularity);
+}
+
+/** Una palabra clave de cada grupo, en todas las formas posibles: «1,3», «1,4»… */
+const combinations = (groups: number[][]): string[] =>
+  groups
+    .reduce<number[][]>((all, ids) => all.flatMap((start) => ids.map((id) => [...start, id])), [[]])
+    .map((ids) => ids.join(","));
 
 function toPreview(
   it: z.output<typeof titleSchema>,

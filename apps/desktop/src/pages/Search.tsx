@@ -10,12 +10,14 @@ import { AvailabilityNote } from "../components/AvailabilityNote";
 import { Icon } from "../components/Icon";
 import { OnlyReady } from "../components/OnlyReady";
 import { TitleCard } from "../components/Poster";
+import { RelatedTitles } from "../components/RelatedTitles";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { Segments } from "../components/Segments";
-import { addonClient } from "../lib/backend";
+import { addonClient, platforms, platformsReady } from "../lib/backend";
 import { errorText } from "../lib/errorText";
 import { typeName } from "../lib/format";
 import { plural, t } from "../lib/i18n";
+import { useAsync } from "../lib/useAsync";
 import { titleKey, useAvailability } from "../lib/useAvailability";
 
 const WAIT_AFTER_TYPING = 350;
@@ -70,6 +72,26 @@ export function Search(props: {
   const chosen = type !== undefined && all.has(type) ? type : undefined;
   const failures = answers.filter(({ error }) => error !== undefined);
 
+  const found = useAsync(async () => {
+    const wanted = query && (await platformsReady()) ? await platforms.related(query) : undefined;
+    return { query, wanted };
+  }, [query]);
+  // La respuesta de lo que se escribió antes ya no cuenta.
+  const related =
+    found.status === "done" && found.value.query === query ? found.value.wanted : undefined;
+  const hasRelated = !!related && related.items.length + related.partial.length > 0;
+  const relatedTitles = related && (
+    <RelatedTitles
+      key={query}
+      related={related}
+      addons={addons}
+      onlyReady={onlyReady}
+      open={open}
+    />
+  );
+  // Si ningún título se llama así, lo escrito es una descripción y va primero.
+  const describes = ![...all.values()].flat().some(({ preview }) => isNamed(preview.name, query));
+
   if (!addons.some((addon) => searchableCatalogs(addon.manifest).length > 0)) {
     return (
       <div className="empty">
@@ -91,8 +113,8 @@ export function Search(props: {
         <Icon name="search" size={28} />
         <input
           id="search"
-          aria-label={t("Busca por título")}
-          placeholder={t("Busca por título")}
+          aria-label={t("Busca por título o describe lo que quieres ver")}
+          placeholder={t("Un título, o algo como «carros en Tokio»")}
           value={text}
           onChange={(event) => setText(event.target.value)}
           autoComplete="off"
@@ -125,19 +147,24 @@ export function Search(props: {
             onChange={(value) => setType(value || undefined)}
           />
         )}
-        {all.size > 0 && <OnlyReady value={onlyReady} onChange={setOnlyReady} />}
+        {(all.size > 0 || hasRelated) && (
+          <OnlyReady value={onlyReady} onChange={setOnlyReady} />
+        )}
         {query && (
           <p className="muted results" role="status">
-            {pending > 0
-              ? t("Buscando en tus Add-ons…")
+            {pending > 0 || found.status === "loading"
+              ? t("Buscando…")
               : total > 0
                 ? plural(total, "{count} resultado", "{count} resultados")
                 : all.size > 0
                   ? t("Nada de «{query}» se puede ver con tus Add-ons.", { query })
-                  : failures.length === 0 && t("Ninguno de tus Add-ons tiene «{query}».", { query })}
+                  : failures.length === 0 &&
+                    !hasRelated &&
+                    t("Ninguno de tus Add-ons tiene «{query}».", { query })}
           </p>
         )}
       </div>
+      {describes && relatedTitles}
       {[...groups]
         .filter(([key]) => chosen === undefined || key === chosen)
         .map(([key, found]) => {
@@ -171,12 +198,25 @@ export function Search(props: {
             </section>
           );
         })}
+      {!describes && relatedTitles}
       {failures.map(({ addon, type, error }) => (
         <p key={`${addon.manifestUrl} ${type}`} className="error">
           {addon.manifest.name}: {error}
         </p>
       ))}
     </>
+  );
+}
+
+const wordsOf = (text: string) =>
+  text.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** Si el nombre tiene todas las palabras escritas; la última puede estar a medias. */
+function isNamed(name: string, query: string): boolean {
+  const own = wordsOf(name);
+  const wanted = wordsOf(query);
+  return wanted.every((word, index) =>
+    own.some((it) => (index === wanted.length - 1 ? it.startsWith(word) : it === word)),
   );
 }
 

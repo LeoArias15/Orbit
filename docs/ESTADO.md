@@ -22,6 +22,7 @@
 - «Saltar intro», en los episodios que alguien haya marcado en IntroDB o SkipDB. Orbit les dice qué episodio es y cuánto dura, nada más. Las series que no usan identificadores de IMDb no lo tienen.
 - Importar de Letterboxd, en Ajustes: con el .zip que descarga la persona, trae lo visto, lo calificado y lo que está por ver. No cambia lo que ya había en Orbit. Lo visto sin fecha en su diario va al historial, pero no cuenta en «Tu año».
 - Quitar un título de «Seguir viendo» sin borrar su historial.
+- Buscar por descripción: «carros en Tokio» da títulos relacionados, aparte de la búsqueda por título. Entiende un vocabulario fijo de temas, lugares, géneros y países (`packages/platforms/src/topics.ts`), que se interpreta en la computadora: a TMDB solo le llegan palabras clave. No entiende tramas ni matices, y depende de cómo la gente etiquetó cada título en TMDB.
 - Actualizaciones desde la app: Orbit busca versiones nuevas al abrirse y cada 3 horas, avisa en la barra y las instala con un clic y la contraseña del sistema. La primera que lo trae, la 0.9.0, se instala a mano.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 - La interfaz en español, inglés o portugués, a elección en Ajustes, junto con el idioma para ver y el país. Los títulos y sinopsis de TMDB salen en el idioma elegido; lo que escriben los Add-ons, en el suyo. Las traducciones están en apps/desktop/src/lib/i18n. Las novedades de cada versión siguen en español.

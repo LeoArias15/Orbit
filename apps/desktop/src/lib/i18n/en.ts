@@ -120,9 +120,13 @@ export const en = {
   "Todavía no se puede buscar": "You can't search yet",
   "Orbit busca en tus Add-ons, y ninguno de los que instalaste lo permite.":
     "Orbit searches your add-ons, and none of the ones you installed allow it.",
-  "Busca por título": "Search by title",
+  "Busca por título o describe lo que quieres ver": "Search by title or describe what you want to watch",
+  "Un título, o algo como «carros en Tokio»": "A title, or something like “cars in Tokyo”",
+  "Relacionado con {ideas}": "Related to {ideas}",
+  "No encontré nada para {ideas}.": "Nothing found for {ideas}.",
+  "Ningún título lo tiene todo.": "No title has it all.",
+  "Tienen una parte": "Have part of it",
   "Borrar la búsqueda": "Clear search",
-  "Buscando en tus Add-ons…": "Searching your add-ons…",
   "{count} resultado": "{count} result",
   "{count} resultados": "{count} results",
   "Nada de «{query}» se puede ver con tus Add-ons.":
