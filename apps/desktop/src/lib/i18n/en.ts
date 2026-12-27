@@ -627,6 +627,13 @@ export const en = {
   "No se pudo preparar el video para la tele.": "Couldn't prepare the video for the TV.",
   "La tele no pudo abrir su reproductor.": "The TV couldn't open its player.",
   "Se dejó de reproducir en la tele.": "It stopped playing on the TV.",
+  "Sincronización": "Sync",
+  "Servidor Orbit Web": "Orbit Web server",
+  "Add-ons, biblioteca, vistos y ajustes se sincronizan solos con la web.":
+    "Add-ons, library, watched titles and settings sync with the web on their own.",
+  "Token de sincronización": "Sync token",
+  "El que muestra Orbit Web al arrancar, en data/token.txt.":
+    "The one Orbit Web shows when it starts, in data/token.txt.",
 } as const satisfies Record<string, string>;
 
 /** Todo lo que Orbit sabe decir. */
