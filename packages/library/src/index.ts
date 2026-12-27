@@ -132,8 +132,12 @@ export function setRating(
 
 /** Menos que esto es haber abierto un video, no haberlo empezado. */
 export const STARTED_AFTER = 30;
-/** A partir de aquí ya solo quedan los créditos. */
+/** Parte del video en la que suelen empezar los créditos. */
 const FINISHED_AT = 0.93;
+
+/** Ya solo quedan los créditos. */
+export const inCredits = ({ position, duration }: { position: number; duration: number }) =>
+  position / duration >= FINISHED_AT;
 
 export interface Progress {
   videoId: string;
@@ -149,7 +153,7 @@ export function recordProgress(
   now: Date,
 ): Library {
   const known = viewingOf(entryOf(library, title), progress.videoId);
-  const finished = progress.position / progress.duration >= FINISHED_AT;
+  const finished = inCredits(progress);
   if (!known && !finished && progress.position < STARTED_AFTER) return library;
   const viewing: Viewing = { ...progress, finished, at: now.toISOString() };
   return changeEntry(library, title, (entry) => ({
@@ -198,6 +202,16 @@ export function nextVideo<T extends { id: string }>(
   const index = videos.findIndex(({ id }) => id === last?.videoId);
   if (!last || index < 0) return videos[0];
   return last.finished ? (videos[index + 1] ?? videos[index]) : videos[index];
+}
+
+/** El episodio que sigue a uno. Los especiales y lo que no se ha estrenado no cuentan. */
+export function followingVideo<
+  T extends { id: string; season?: number | undefined; released?: string | undefined },
+>(videos: T[], id: string, now: Date): T | undefined {
+  const index = videos.findIndex((video) => video.id === id);
+  const next = index < 0 ? undefined : videos[index + 1];
+  if (!next || (videos[index]!.season && !next.season)) return undefined;
+  return next.released && Date.parse(next.released) > now.getTime() ? undefined : next;
 }
 
 const newestFirst = (date: (entry: Entry) => string | undefined) => (a: Entry, b: Entry) =>

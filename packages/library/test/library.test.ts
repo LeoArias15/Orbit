@@ -6,6 +6,7 @@ import {
   deleteList,
   emptyLibrary,
   entryOf,
+  followingVideo,
   forgetViewings,
   listEntries,
   nextVideo,
@@ -124,6 +125,22 @@ describe("historial", () => {
     expect(next(library)).toBe("2");
     expect(next(see(library, "3", 990, 2))).toBe("3");
     expect(nextVideo([], undefined)).toBeUndefined();
+  });
+
+  it("tras un episodio va el siguiente que ya se estrenó, nunca un especial", () => {
+    const videos = [
+      { id: "1", season: 1, released: "2026-12-01T00:00:00.000Z" },
+      { id: "2", season: 2 },
+      { id: "3", season: 2, released: "2027-01-05T00:00:00.000Z" },
+      { id: "4", season: 2 },
+      { id: "extra", season: 0 },
+    ];
+    const next = (id: string) => followingVideo(videos, id, at(0))?.id;
+    expect(next("1")).toBe("2");
+    expect(next("2")).toBeUndefined();
+    expect(next("3")).toBe("4");
+    expect(next("4")).toBeUndefined();
+    expect(next("otro")).toBeUndefined();
   });
 });
 

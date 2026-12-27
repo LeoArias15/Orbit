@@ -18,7 +18,7 @@ import { Choice } from "../components/Choice";
 import { ListMenu } from "../components/ListMenu";
 import { TitleCard } from "../components/Poster";
 import { Rating } from "../components/Rating";
-import { type Art, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
+import { type Art, Aura, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
 import { SourcePanel } from "../components/SourcePanel";
 import { WebLinks } from "../components/WebLinks";
 import { addonClient } from "../lib/backend";
@@ -82,6 +82,7 @@ export function Detail(props: {
         selected: source,
         select: sources.select,
         reject: sources.reject,
+        series: { addon, title: meta, videos, follow: setPicked },
       },
     });
   };
@@ -100,6 +101,7 @@ export function Detail(props: {
   useAnnouncedArt(art);
   return (
     <div className="detail" data-scene>
+      <Aura image={art.poster ?? art.wide} />
       <Backdrop art={art} />
       <BackButton onClick={props.back} />
       <div className="detail-text">

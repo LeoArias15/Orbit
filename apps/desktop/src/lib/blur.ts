@@ -30,3 +30,22 @@ export function paintBlur(canvas: HTMLCanvasElement, image: HTMLImageElement) {
     }
   }
 }
+
+/**
+ * Los colores de una imagen, más vivos y todos igual de oscuros: el texto se lee
+ * encima de cualquier portada. No lee sus píxeles, porque muchos servidores de
+ * imágenes no lo permiten.
+ */
+export function paintTint(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+  paintBlur(canvas, image);
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const cover = (mode: GlobalCompositeOperation, color: string, alpha: number) => {
+    context.globalCompositeOperation = mode;
+    context.globalAlpha = alpha;
+    context.fillStyle = color;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+  };
+  cover("saturation", "#f00", 0.18);
+  cover("luminosity", "#303030", 0.9);
+}

@@ -1,4 +1,11 @@
-import type { Addon, Catalog, MetaPreview, PlayableSource } from "@orbit/addons";
+import type {
+  Addon,
+  Catalog,
+  MetaPreview,
+  PlayableSource,
+  TitleIdentity,
+  Video,
+} from "@orbit/addons";
 import { type Title, viewedEntries } from "@orbit/library";
 import type { Platform } from "@orbit/platforms";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -36,6 +43,17 @@ export interface Playback {
   select: (source: RankedSource) => void;
   /** Avisa de una fuente que no se pudo reproducir. */
   reject: (source: PlayableSource) => void;
+  /** Lo necesario para seguir con otro episodio. */
+  series: Series;
+}
+
+export interface Series {
+  addon: Addon | undefined;
+  title: TitleIdentity;
+  /** En el orden de la serie. */
+  videos: Video[];
+  /** Avisa de que se pasó a otro episodio. */
+  follow: (video: Video) => void;
 }
 
 export type View =
@@ -83,7 +101,7 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // Con un menú abierto, Escape solo lo cierra. El reproductor tiene el suyo.
-      if (event.key !== "Escape" || document.querySelector(".floating, .player")) return;
+      if (event.key !== "Escape" || document.querySelector(".floating, .player, .up-next")) return;
       back();
     };
     window.addEventListener("keydown", onKeyDown, true);

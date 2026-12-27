@@ -7,10 +7,11 @@ import {
   subtitleUrl,
   trackLanguages,
 } from "@orbit/addons";
-import { recordProgress } from "@orbit/library";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { followingVideo, inCredits, recordProgress } from "@orbit/library";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Playback } from "../App";
 import { Icon, Logo } from "../components/Icon";
+import { UpNext } from "../components/UpNext";
 import { SourceOptions, sourceName } from "../components/SourcePanel";
 import {
   type PlayerState,
@@ -57,13 +58,22 @@ function trackName(track: Track): string {
   return language || track.title || `Pista ${track.id}`;
 }
 
-export function Player(props: {
+interface PlayerProps {
   playback: Playback;
   addons: Addon[];
   change: LibraryStore["change"];
   back: () => void;
-}) {
-  const { playback, addons, change, back } = props;
+}
+
+/** Cada episodio es un video nuevo. La ventana sigue como estaba entre uno y otro. */
+export function Player(props: PlayerProps) {
+  const [playback, setPlayback] = useState(props.playback);
+  useEffect(() => () => void exitFullscreen(), []);
+  return <VideoPlayer key={playback.videoId} {...props} playback={playback} go={setPlayback} />;
+}
+
+function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) {
+  const { playback, addons, change, back, go } = props;
   const [state, setState] = useState({ ...loadingState, position: playback.start });
   const [current, setCurrent] = useState(playback.selected);
   const [failed, setFailed] = useState<string[]>([]);
@@ -74,6 +84,13 @@ export function Player(props: {
   const [menu, setMenu] = useState<"audio" | "subtitles" | "source">();
   const [target, setTarget] = useState<number>();
   const controlsVisible = useControlsVisible(state.paused || menu !== undefined);
+  const [ended, setEnded] = useState(false);
+  const next = useMemo(
+    () => followingVideo(playback.series.videos, playback.videoId, new Date()),
+    [],
+  );
+  const { duration } = state;
+  const credits = duration !== null && inCredits({ position: state.position, duration });
   const subtitles = useAddonSubtitles(playback, current, addons);
 
   useEffect(() => {
@@ -165,6 +182,9 @@ export function Player(props: {
       } else if (event.type === "failed") tryNext(event.message);
       else if (watched && watched.position + END_MARGIN < watched.duration) {
         tryNext("Se cortó la conexión antes del final.");
+      } else if (next) {
+        saveProgress();
+        setEnded(true);
       } else back();
     });
     listening
@@ -178,7 +198,6 @@ export function Player(props: {
       saveProgress();
       void listening.then((stopListening) => stopListening());
       void player.stop();
-      void exitFullscreen();
     };
   }, []);
 
@@ -244,6 +263,10 @@ export function Player(props: {
     );
   }
 
+  if (ended && next) {
+    return <UpNext playback={playback} video={next} addons={addons} go={go} back={back} />;
+  }
+
   const audio = state.tracks.filter((track) => track.kind === "audio");
   const embedded = state.tracks.filter((track) => track.kind === "subtitle");
   // Al elegir un subtítulo de un Add-on, pasa a ser una pista más.
@@ -301,6 +324,13 @@ export function Player(props: {
         <p className="notice" role="alert">
           {notice}
         </p>
+      )}
+
+      {next && credits && !menu && (
+        <button type="button" className="next-up smoked" onClick={() => setEnded(true)}>
+          <Icon name="skip" size={22} />
+          Siguiente capítulo
+        </button>
       )}
 
       {menu === "source" && (

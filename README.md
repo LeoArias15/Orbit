@@ -11,7 +11,7 @@ Por ahora funciona solo en Ubuntu.
 ## Instalar
 
 ```bash
-sudo apt install ./Orbit_0.7.0_amd64.deb
+sudo apt install ./Orbit_0.8.0_amd64.deb
 ```
 
 Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».

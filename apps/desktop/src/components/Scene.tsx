@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { paintBlur } from "../lib/blur";
+import { paintBlur, paintTint } from "../lib/blur";
 
 /** Imagen de fondo de una pantalla. */
 export interface Art {
@@ -42,11 +42,16 @@ function useLayers(image: string | undefined): Layer[] {
 }
 
 /** Imagen desenfocada que llena su caja. */
-export function Blurred({ image }: { image: string | undefined }) {
-  return useLayers(image).map((layer) => <BlurredLayer key={layer.id} image={layer.image} />);
+export function Blurred(props: { image: string | undefined; paint?: Paint }) {
+  const { image, paint = paintBlur } = props;
+  return useLayers(image).map((layer) => (
+    <BlurredLayer key={layer.id} image={layer.image} paint={paint} />
+  ));
 }
 
-function BlurredLayer({ image }: { image: string }) {
+type Paint = typeof paintBlur;
+
+function BlurredLayer({ image, paint }: { image: string; paint: Paint }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -54,7 +59,7 @@ function BlurredLayer({ image }: { image: string }) {
     const loader = new Image();
     loader.onload = () => {
       if (!current || !canvas.current) return;
-      paintBlur(canvas.current, loader);
+      paint(canvas.current, loader);
       setReady(true);
     };
     loader.src = image;
@@ -86,6 +91,15 @@ export function Backdrop({ art }: { art: Art }) {
         <Blurred image={art.poster} />
       )}
       <span className="shade" />
+    </div>
+  );
+}
+
+/** Los colores de la portada, repartidos por toda la página. */
+export function Aura({ image }: { image: string | undefined }) {
+  return (
+    <div className="aura" aria-hidden="true">
+      <Blurred image={image} paint={paintTint} />
     </div>
   );
 }

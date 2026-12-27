@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.7.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.8.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -13,6 +13,8 @@
 - Películas por P2P, solo con autor y licencia comprobados. Viene apagado. Por ahora son cuatro, de Blender. Ver [P2P.md](P2P.md).
 - Las plataformas en Inicio, cada una con su página de películas y series. Los datos son de TMDB y JustWatch, para México. Sirven para descubrir: Netflix y las demás no dejan ver su contenido en otras apps.
 - En cada ficha, «Fuera de Orbit»: abre el título en su plataforma y las páginas web que ofrecen los Add-ons.
+- La ficha toma los colores de la portada.
+- Al terminar un episodio, el punto azul cuenta 10 segundos y empieza el siguiente. En los créditos se puede saltar antes. Los especiales y lo que no se ha estrenado no cuentan.
 - Quitar un título de «Seguir viendo» sin borrar su historial.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 
