@@ -7,11 +7,12 @@ import {
   type Stream,
   type StreamKind,
   type TitleIdentity,
+  type TorrentSource,
   type Video,
   findWorking,
   playableSource,
   streamKind,
-  torrentHash,
+  torrentSource,
   webPage,
 } from "@orbit/addons";
 import { type P2pOverview, type P2pWork, addonClient, checkSource, p2p } from "./backend";
@@ -25,7 +26,9 @@ export interface PlayableStream {
   addon: Addon;
   stream: Stream;
   source: PlayableSource;
-  /** Llega por P2P, con autor y licencia comprobados. */
+  /** Llega por P2P: el torrent que trajo el Add-on. */
+  torrent?: TorrentSource;
+  /** Obra con autor y licencia comprobados, si el torrent es una de ellas. */
   work?: P2pWork;
 }
 
@@ -37,7 +40,7 @@ export interface WebLink {
   url: string;
 }
 
-/** `p2pOff` es un torrent comprobado que se vería con P2P encendido. */
+/** `p2pOff` es un torrent que se vería con P2P encendido. */
 export type Unsupported = Map<Exclude<StreamKind, "direct"> | "p2pOff", number>;
 
 /** Quien trajo el título tiene preferencia para dar su ficha. */
@@ -82,13 +85,17 @@ export function splitStreams(
   for (const { addon, items } of results) {
     for (const stream of items) {
       const source = playableSource(stream);
-      const hash = torrentHash(stream);
-      const work = works.find(({ infoHash }) => infoHash === hash);
+      const torrent = torrentSource(stream);
+      const work = torrent
+        ? works.find(({ infoHash }) => infoHash === torrent.infoHash)
+        : undefined;
       const page = webPage(stream);
-      const kind = work ? "p2pOff" : streamKind(stream);
+      const kind = streamKind(stream);
       if (source) playable.push({ addon, stream, source });
-      else if (work && settings.enabled) {
-        playable.push({ addon, stream, source: p2p.source(work), work });
+      else if (torrent && settings.enabled) {
+        playable.push({ addon, stream, source: p2p.source(torrent), torrent, work });
+      } else if (torrent) {
+        unsupported.set("p2pOff", (unsupported.get("p2pOff") ?? 0) + 1);
       } else if (page) {
         links.set(page, { addon, name: stream.title ?? stream.name, url: page });
       } else if (kind !== "direct") unsupported.set(kind, (unsupported.get(kind) ?? 0) + 1);
