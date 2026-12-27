@@ -1,5 +1,6 @@
 import { LANGUAGES } from "@orbit/addons";
 import type { ReactNode } from "react";
+import type { Open } from "../App";
 import { Choice } from "../components/Choice";
 import { CountryChoice } from "../components/CountryChoice";
 import { Ambient, type Art, Glass } from "../components/Scene";
@@ -16,8 +17,9 @@ export function Settings(props: {
   setLanguage: (language: string) => void;
   updates: Updates;
   art: Art;
+  open: Open;
 }) {
-  const { language, setLanguage, updates, art } = props;
+  const { language, setLanguage, updates, art, open } = props;
   const [country, chooseCountry] = useCountry();
   // Sin la clave de TMDB no hay plataformas, y el país no cambia nada.
   const countries = useAsync(
@@ -58,6 +60,21 @@ export function Settings(props: {
             detail={t("Las plataformas y sus catálogos son los de este país.")}
           >
             <CountryChoice countries={countries.value} value={country} onChange={chooseCountry} />
+          </Setting>
+        )}
+        {/* Las películas se identifican con TMDB. */}
+        {countries.status === "done" && countries.value.length > 0 && (
+          <Setting
+            name="Letterboxd"
+            detail={t("Trae tus películas vistas, tus calificaciones y tu lista por ver.")}
+          >
+            <button
+              type="button"
+              className="secondary glass"
+              onClick={() => open({ page: "import" })}
+            >
+              {t("Importar")}
+            </button>
           </Setting>
         )}
       </Glass>

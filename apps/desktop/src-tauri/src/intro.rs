@@ -60,7 +60,15 @@ pub async fn find_intro(
 
 async fn ask(client: &Client, api: &str, query: &[(&str, String)]) -> Option<Value> {
     let url = Url::parse_with_params(api, query).ok()?;
-    let answer = async { client.get(url).send().await?.error_for_status()?.json().await };
+    let answer = async {
+        client
+            .get(url)
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await
+    };
     answer
         .await
         .map_err(|error: reqwest::Error| log::warn!("entrada del episodio: {error}"))
@@ -95,11 +103,20 @@ mod tests {
         let mark = |start: i64, end: i64| json!({ "start_ms": start, "end_ms": end });
         assert_eq!(
             read(&mark(64_400, 107_200), 1320.0),
-            Some(Intro { start: 64.4, end: 107.2 })
+            Some(Intro {
+                start: 64.4,
+                end: 107.2
+            })
         );
         // Desde el principio, y con decimales.
         let answer = json!({ "start_ms": 0, "end_ms": 104_500.5, "confidence": 1 });
-        assert_eq!(read(&answer, 3600.0), Some(Intro { start: 0.0, end: 104.5005 }));
+        assert_eq!(
+            read(&answer, 3600.0),
+            Some(Intro {
+                start: 0.0,
+                end: 104.5005
+            })
+        );
         for wrong in [
             mark(0, 0),
             mark(107_200, 64_400),

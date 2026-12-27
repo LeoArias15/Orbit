@@ -48,4 +48,23 @@ it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async (
   expect(there.map(({ id }) => id)).not.toEqual(here.map(({ id }) => id));
   const dune = await platforms.overview({ type: "movie", id: "tt1160419" });
   expect(dune).toMatch(/ (de|la|el) /);
+
+  // Con los nombres y años que escribe Letterboxd.
+  const films = await Promise.all([
+    platforms.film("Alien", 1979),
+    platforms.film("The Good, the Bad and the Ugly", 1966),
+    platforms.film("Pan's Labyrinth", 2006),
+    platforms.film("Parasite", 2019),
+    platforms.film("Roma", 2018),
+  ]);
+  expect(films.map((it) => it?.title.id)).toEqual([
+    "tt0078748",
+    "tt0060196",
+    "tt0457430",
+    "tt6751668",
+    "tt6155172",
+  ]);
+  expect(films[2]?.title.name).toBe("El laberinto del fauno");
+  expect(films[0]?.minutes).toBeGreaterThan(100);
+  expect(await platforms.film("Una película que no existe 4821", 1999)).toBeUndefined();
 }, 60_000);

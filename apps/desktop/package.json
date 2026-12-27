@@ -21,6 +21,7 @@
     "@tauri-apps/plugin-store": "^2.5.1",
     "embla-carousel-react": "8.6.0",
     "embla-carousel-wheel-gestures": "^8.1.0",
+    "fflate": "^0.8.4",
     "lucide-react": "1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -23,7 +23,7 @@ const yearOf = (date: string) => new Date(date).getFullYear();
 /** Años con algo visto o calificado, del más reciente al más antiguo. */
 export function yearsOf({ entries }: Library): number[] {
   const years = Object.values(entries).flatMap(({ viewings, ratedAt }) => [
-    ...viewings.map(({ at }) => yearOf(at)),
+    ...viewings.filter(({ undated }) => !undated).map(({ at }) => yearOf(at)),
     ...(ratedAt ? [yearOf(ratedAt)] : []),
   ]);
   return [...new Set(years)].sort((a, b) => b - a);
@@ -40,7 +40,7 @@ export function yearSummary({ entries }: Library, year: number): YearSummary {
   let [movies, episodes] = [0, 0];
   let first: { entry: Entry; at: string } | undefined;
   for (const entry of Object.values(entries)) {
-    const viewings = entry.viewings.filter(({ at }) => yearOf(at) === year);
+    const viewings = entry.viewings.filter(({ at, undated }) => !undated && yearOf(at) === year);
     if (viewings.length === 0) continue;
     let seconds = 0;
     for (const { position, finished, episode, at } of viewings) {
