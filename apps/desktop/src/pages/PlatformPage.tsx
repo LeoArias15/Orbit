@@ -1,4 +1,4 @@
-import type { Addon, MetaPreview } from "@orbit/addons";
+import type { Addon } from "@orbit/addons";
 import type { Order, Platform, TitleType } from "@orbit/platforms";
 import { type CSSProperties, useEffect, useState } from "react";
 import type { Open } from "../App";
@@ -12,7 +12,7 @@ import { TmdbCredit } from "../components/TmdbCredit";
 import { platforms } from "../lib/backend";
 import { type Label, t } from "../lib/i18n";
 import { useAsync } from "../lib/useAsync";
-import { titleKey, useAvailability } from "../lib/useAvailability";
+import { useIdentified } from "../lib/useIdentified";
 
 const types: { value: TitleType; name: Label }[] = [
   { value: "movie", name: "Películas" },
@@ -66,23 +66,7 @@ function Row(props: {
 }) {
   const { title, order, platform, type, addons, onlyReady, open } = props;
   const found = useAsync(() => platforms.titles(platform, type, order), []);
-  const { known, check } = useAvailability(addons);
-  /** Con el identificador que entienden los Add-ons, cuando ya se conoce. */
-  const [identified, setIdentified] = useState(new Map<string, MetaPreview>());
-
-  const identify = async (preview: MetaPreview) => {
-    // Si TMDB no contesta, el nombre y el año bastan para buscarlo.
-    const full = await platforms.identify(preview).catch(() => preview);
-    setIdentified((current) => new Map(current).set(preview.id, full));
-    return full;
-  };
-  const stateOf = (preview: MetaPreview) => {
-    const full = identified.get(preview.id);
-    return full && known.get(titleKey(full));
-  };
-
-  const checkOne = (preview: MetaPreview) =>
-    void identify(preview).then((full) => check(undefined, full));
+  const { identify, stateOf, checkOne } = useIdentified(addons);
   // Para dejar solo lo que se puede ver hay que comprobar también lo que no está a la vista.
   useEffect(() => {
     if (onlyReady && found.status === "done") found.value.forEach(checkOne);

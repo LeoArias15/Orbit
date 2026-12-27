@@ -4,8 +4,7 @@ import { Platforms } from "../src";
 const key = process.env.TMDB_API_KEY?.trim();
 
 /** Pregunta a TMDB de verdad. Solo corre donde está la clave, y nunca la muestra. */
-it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async () => {
-  const platforms = new Platforms(async (path, params) => {
+const fetchTmdb = async (path: string, params: Record<string, string>) => {
     const query = new URLSearchParams(params);
     const token = key!.startsWith("ey");
     if (!token) query.set("api_key", key!);
@@ -14,7 +13,10 @@ it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async (
     }).catch(() => undefined);
     if (!response?.ok) throw new Error(`TMDB respondió ${response?.status ?? "sin conexión"}`);
     return response.json();
-  });
+};
+
+it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async () => {
+  const platforms = new Platforms(fetchTmdb);
   const list = await platforms.list("MX");
   console.log(list.map((it) => `${it.name} ${JSON.stringify(it.providers)}`).join("\n"));
   expect(list.length).toBeGreaterThan(4);
@@ -49,3 +51,9 @@ it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async (
   const dune = await platforms.overview({ type: "movie", id: "tt1160419" });
   expect(dune).toMatch(/ (de|la|el) /);
 }, 60_000);
+
+it.runIf(key)("TMDB encuentra títulos por su descripción", async () => {
+  const related = await new Platforms(fetchTmdb).related("carros en Tokio");
+  expect(related?.labels).toEqual(["carros", "Tokio"]);
+  expect(related?.items.map(({ id }) => id)).toContain("tmdb:9615");
+});

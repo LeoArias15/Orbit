@@ -19,6 +19,7 @@
 - Calendario de las series que se siguen, con aviso al abrir Orbit cuando salió un episodio. Las fechas son las de los Add-ons. Con Orbit cerrado no avisa.
 - Tu año: horas, meses, géneros y mejor calificadas, con lo que guarda el historial. Lo visto dos veces cuenta una.
 - Quitar un título de «Seguir viendo» sin borrar su historial.
+- Buscar por descripción: «carros en Tokio» da títulos relacionados, aparte de la búsqueda por título. Entiende un vocabulario fijo de temas, lugares, géneros y países (`packages/platforms/src/topics.ts`), que se interpreta en la computadora: a TMDB solo le llegan palabras clave. No entiende tramas ni matices, y depende de cómo la gente etiquetó cada título en TMDB.
 - Actualizaciones desde la app: Orbit busca versiones nuevas al abrirse y cada 3 horas, avisa en la barra y las instala con un clic y la contraseña del sistema. La primera que lo trae, la 0.9.0, se instala a mano.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.
 - La interfaz en español, inglés o portugués, a elección en Ajustes, junto con el idioma para ver y el país. Los títulos y sinopsis de TMDB salen en el idioma elegido; lo que escriben los Add-ons, en el suyo. Las traducciones están en apps/desktop/src/lib/i18n. Las novedades de cada versión siguen en español.
