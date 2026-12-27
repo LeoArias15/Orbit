@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use orbit_p2p::{Catalogue, Limits, Playback, PROCESS_ARG};
+use orbit_p2p::{Catalogue, Limits, Open, Playback, PROCESS_ARG};
 
 const LIMITS: Limits = Limits {
     upload_bytes_per_second: 100_000,
@@ -22,28 +22,28 @@ fn program() -> PathBuf {
         .expect("cargo test compila el ejemplo")
 }
 
-async fn refusal(info_hash: &str, limits: Limits) -> String {
+async fn refusal(open: &Open, limits: Limits) -> String {
     let parent = tempfile::tempdir().unwrap();
     let folder = parent.path().join("p2p");
-    let answer = Playback::start(&program(), info_hash, &folder, limits).await;
+    let answer = Playback::start(&program(), open, &folder, limits).await;
     assert!(!folder.exists(), "deja archivos");
     answer.err().expect("no debía reproducirse")
 }
 
 #[tokio::test]
-async fn refuses_everything_outside_the_catalogue() {
-    for unverified in [
-        "0123456789abcdef0123456789abcdef01234567",
+async fn refuses_what_is_not_a_hash() {
+    // Un magnet entero, una dirección o una ruta no son un hash: el
+    // hash lo saca la interfaz y el módulo solo acepta eso, con el
+    // archivo y los trackers que diga el Add-on.
+    for bad in [
         "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10",
         "https://webtorrent.io/torrents/sintel.torrent",
         "/tmp/sintel.torrent",
+        "08ada5a7",
         "",
     ] {
-        let message = refusal(unverified, LIMITS).await;
-        assert!(
-            message.contains("nadie ha comprobado"),
-            "{unverified}: {message}"
-        );
+        let message = refusal(&Open::new(bad), LIMITS).await;
+        assert!(message.contains("hash válido"), "{bad}: {message}");
     }
 }
 
@@ -55,7 +55,7 @@ async fn refuses_what_does_not_fit() {
         disk_bytes: work.bytes - 1,
         ..LIMITS
     };
-    let message = refusal(&work.info_hash, limits).await;
+    let message = refusal(&Open::new(&work.info_hash), limits).await;
     assert!(message.contains("límite de espacio"), "{message}");
 }
 
@@ -73,6 +73,9 @@ fn ends_when_orbit_disappears() {
         .unwrap();
     let request = serde_json::json!({
         "info_hash": work.info_hash,
+        "file_index": null,
+        "filename": null,
+        "trackers": [],
         "folder": folder.path(),
         "limits": LIMITS,
     });
