@@ -30,6 +30,13 @@
 [hidden] {
   display: none !important;
 }
+/* Sigue medida y pintada: volver a ella es inmediato, y su entrada no se repite. */
+.main[data-covered] {
+  position: absolute;
+  inset: 0;
+  content-visibility: hidden;
+  visibility: hidden;
+}
 /* El fondo es transparente para que se vea el video, que está detrás. */
 html,
 body,
@@ -2005,7 +2012,6 @@ h3 {
     transform: translateY(12px) scale(0.96);
   }
 }
-/* Una pantalla se oculta al dejarla, así que su entrada se repite al volver. */
 .main > :not(.featured, .detail, .carousel, .backdrop, .platform-page, .toast) {
   animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
@@ -2049,11 +2055,12 @@ h3 {
     opacity: 0;
   }
 }
-.carousel[data-seen] .carousel-track > *,
-.grid > * {
+/* Solo entran las que caben en la pantalla: cada una que se mueve ocupa la tarjeta gráfica. */
+.carousel[data-seen] .carousel-track > :nth-child(-n + 8),
+.grid > :nth-child(-n + 18) {
   animation: enter 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
-.grid > * {
+.grid > :nth-child(-n + 18) {
   animation-name: rise;
 }
 :is(.carousel-track, .grid) > :nth-child(2) {
