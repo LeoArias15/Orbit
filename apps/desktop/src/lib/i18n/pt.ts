@@ -606,4 +606,25 @@ export const pt: Record<Message, string> = {
   "Salir": "Sair",
   "Acerca de": "Sobre",
   "Software libre, con licencia GPL-3.0 o posterior.": "Software livre, com licença GPL-3.0 ou posterior.",
+  "Enviar a la tele": "Enviar para a TV",
+  "Buscando teles en tu red…": "Procurando TVs na sua rede…",
+  "No apareció ninguna tele. Tiene que estar prendida, en la misma red Wi-Fi que esta computadora, y tener Chromecast o Google TV.":
+    "Nenhuma TV apareceu. Ela precisa estar ligada, na mesma rede Wi-Fi deste computador, e ter Chromecast ou Google TV.",
+  "Buscar de nuevo": "Procurar de novo",
+  "Conectando con {tv}…": "Conectando com {tv}…",
+  "Reproduciendo en {tv}": "Reproduzindo em {tv}",
+  "Seguir en la computadora": "Continuar no computador",
+  "Reintentar en la tele": "Tentar de novo na TV",
+  "No se pudo buscar teles en tu red.": "Não foi possível procurar TVs na sua rede.",
+  "Esa tele ya no aparece. Búscala de nuevo.": "Essa TV não aparece mais. Procure de novo.",
+  "Se perdió la conexión con la tele.": "A conexão com a TV foi perdida.",
+  "La tele no pudo abrir esta fuente. Prueba con otra.":
+    "A TV não conseguiu abrir esta fonte. Tente outra.",
+  "La fuente no responde. Prueba con otra.": "A fonte não responde. Tente outra.",
+  "No se pudo conectar con la tele.": "Não foi possível conectar com a TV.",
+  "Esta fuente no se puede enviar a la tele. Prueba con otra.":
+    "Esta fonte não pode ser enviada para a TV. Tente outra.",
+  "No se pudo preparar el video para la tele.": "Não foi possível preparar o vídeo para a TV.",
+  "La tele no pudo abrir su reproductor.": "A TV não conseguiu abrir o player.",
+  "Se dejó de reproducir en la tele.": "A reprodução parou na TV.",
 };

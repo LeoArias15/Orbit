@@ -2,6 +2,7 @@
 compile_error!("Orbit solo funciona en Linux por ahora");
 
 mod addon_http;
+mod cast;
 mod commands;
 mod device;
 mod intro;
@@ -46,6 +47,10 @@ fn main() {
         .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
             addon_http::fetch_addon_json,
+            cast::cast_find,
+            cast::cast_open,
+            cast::cast_order,
+            cast::cast_close,
             device::device_info,
             source_check::check_source,
             library_file::read_library,
@@ -80,12 +85,13 @@ fn main() {
         ])
         .setup(|app| {
             let window = app.get_webview_window("main").ok_or("falta la ventana")?;
-            let keep_awake = video::KeepAwake::new(&window)?;
+            app.manage(video::KeepAwake::new(&window)?);
+            app.manage(cast::Cast::default());
             let handle = app.handle().clone();
             app.manage(media::MediaControls::new(app.handle())?);
             let player = Arc::new(Player::new(move |event| {
                 if let PlayerEvent::State { state } = &event {
-                    keep_awake.follow(state);
+                    handle.state::<video::KeepAwake>().follow(state);
                     handle.state::<media::MediaControls>().follow(state);
                 }
                 if let Err(error) = handle.emit("player", &event) {

@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.13.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.14.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -22,6 +22,7 @@
 - Las teclas multimedia, los audífonos y el panel de Ubuntu pausan, adelantan y pasan de capítulo.
 - «Saltar intro», en los episodios que alguien haya marcado en IntroDB o SkipDB. Orbit les dice qué episodio es y cuánto dura, nada más. Las series que no usan identificadores de IMDb no lo tienen.
 - Importar de Letterboxd, en Ajustes: con el .zip que descarga la persona, trae lo visto, lo calificado y lo que está por ver. No cambia lo que ya había en Orbit. Lo visto sin fecha en su diario va al historial, pero no cuenta en «Tu año».
+- Enviar a la tele, a un Chromecast o una tele con Google TV de la misma red. La tele abre el enlace por su cuenta y Orbit queda como control remoto. Si la fuente pide cabeceras, es por P2P o lleva subtítulos, el video pasa por la computadora, que tiene que seguir encendida. No se envían las listas HLS o DASH que piden cabeceras ni los subtítulos que vienen dentro del archivo. Probado con un Chromecast simulado; falta probarlo con uno real.
 - Quitar un título de «Seguir viendo» sin borrar su historial.
 - Buscar por descripción: «carros en Tokio» da títulos relacionados, aparte de la búsqueda por título. Entiende un vocabulario fijo de temas, lugares, géneros y países (`packages/platforms/src/topics.ts`), que se interpreta en la computadora: a TMDB solo le llegan palabras clave. No entiende tramas ni matices, y depende de cómo la gente etiquetó cada título en TMDB.
 - Actualizaciones desde la app: Orbit busca versiones nuevas al abrirse y cada 3 horas, avisa en la barra y las instala con un clic y la contraseña del sistema. La primera que lo trae, la 0.9.0, se instala a mano.

@@ -37,6 +37,10 @@ Los tiempos de «Saltar intro» los marca la gente en [IntroDB](https://introdb.
 
 [mpris-server](https://github.com/SeaDve/mpris-server), con licencia MPL 2.0, comunica a Orbit con el escritorio.
 
+## Enviar a la tele
+
+[mdns-sd](https://github.com/keepsimple1/mdns-sd), con licencia MIT o Apache 2.0, encuentra las teles de la red. La conversación con el Chromecast está escrita para Orbit. Chromecast y Google TV son marcas de Google.
+
 ## P2P
 
 | Pieza | Para qué | Licencia |

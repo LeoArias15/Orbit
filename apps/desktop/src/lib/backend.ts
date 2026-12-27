@@ -233,6 +233,52 @@ export const player = {
     listen<PlayerEvent>("player", ({ payload }) => handler(payload)),
 };
 
+/** Mismos nombres que en apps/desktop/src-tauri/src/cast.rs. */
+export interface Tv {
+  id: string;
+  name: string;
+}
+
+export interface TvVideo {
+  start: number;
+  title: string;
+  episode: string | undefined;
+  image: string | undefined;
+  subtitle: { url: string; title: string; language: string } | undefined;
+}
+
+type TvOrder =
+  | { type: "pause"; paused: boolean }
+  | { type: "seek"; seconds: number }
+  | { type: "volume"; volume: number }
+  | { type: "mute"; muted: boolean };
+
+const orderTv = (order: TvOrder) => invoke<void>("cast_order", { order });
+
+/** La tele reproduce y Orbit queda como control remoto. */
+export const tvPlayer = {
+  find: () => invoke<Tv[]>("cast_find"),
+  open: async (tv: Tv, source: PlayableSource, video: TvVideo) => {
+    const mine = ++turn;
+    const url = await webUrl(source);
+    if (mine !== turn) return;
+    await invoke<void>("cast_open", {
+      tv: tv.id,
+      video: { ...video, url, headers: source.headers },
+    });
+  },
+  close: async () => {
+    turn += 1;
+    await Promise.all([invoke<void>("cast_close"), invoke<void>("p2p_close")]);
+  },
+  setPaused: (paused: boolean) => orderTv({ type: "pause", paused }),
+  seek: (seconds: number) => orderTv({ type: "seek", seconds }),
+  setVolume: (volume: number) => orderTv({ type: "volume", volume }),
+  setMuted: (muted: boolean) => orderTv({ type: "mute", muted }),
+  onEvent: (handler: (event: PlayerEvent) => void): Promise<UnlistenFn> =>
+    listen<PlayerEvent>("cast", ({ payload }) => handler(payload)),
+};
+
 /** Segundos desde el inicio del video. */
 export interface Intro {
   start: number;
