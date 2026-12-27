@@ -14,6 +14,11 @@ const LANGUAGE = "es-MX";
 const INCLUDED = "flatrate|free|ads";
 /** Sin votos salen primero cortos y rarezas que nadie conoce. */
 const RECENT_VOTES = 5;
+/** Para recomendar, solo lo que mucha gente vio y le gustó. */
+const GOOD_VOTES = 300;
+const GOOD_RATING = 6.8;
+/** Los cortos no cuentan como plan para la noche. */
+const MIN_MINUTES = 15;
 
 const IMAGES = "https://image.tmdb.org/t/p";
 
@@ -156,6 +161,8 @@ const titleSchema = z
     backdrop_path: text,
     release_date: text,
     first_air_date: text,
+    genre_ids: z.array(z.number()).default([]).catch([]),
+    vote_average: z.number().optional().catch(undefined),
   })
   .transform((it) => ({ ...it, name: it.title ?? it.name }));
 const pageSchema = z.object({ results: z.array(titleSchema) });
@@ -172,6 +179,28 @@ const offerSchema = z.object({
       .optional(),
   }),
 });
+
+/** Identificadores de TMDB para los géneros, con los nombres que usa en español. */
+const genreIds: Record<string, Partial<Record<TitleType, number>>> = {
+  Acción: { movie: 28, series: 10759 },
+  Animación: { movie: 16, series: 16 },
+  Aventura: { movie: 12, series: 10759 },
+  Bélica: { movie: 10752, series: 10768 },
+  "Ciencia ficción": { movie: 878, series: 10765 },
+  Comedia: { movie: 35, series: 35 },
+  Crimen: { movie: 80, series: 80 },
+  Documental: { movie: 99, series: 99 },
+  Drama: { movie: 18, series: 18 },
+  Familia: { movie: 10751, series: 10751 },
+  Fantasía: { movie: 14, series: 10765 },
+  Historia: { movie: 36 },
+  Misterio: { movie: 9648, series: 9648 },
+  Música: { movie: 10402 },
+  Romance: { movie: 10749 },
+  Suspenso: { movie: 53 },
+  Terror: { movie: 27 },
+  Western: { movie: 37, series: 37 },
+};
 
 const paths = { movie: "movie", series: "tv" } as const;
 
@@ -236,6 +265,29 @@ export class Platforms {
   }
 
   /**
+   * Títulos bien valorados de alguno de los géneros, y que quepan en el tiempo que
+   * hay. Sin géneros, de cualquiera. Un tipo que no tenga esos géneros no da nada.
+   */
+  async best(type: TitleType, genres: string[], minutes?: number): Promise<MetaPreview[]> {
+    const ids = new Set(genres.flatMap((genre) => genreIds[genre]?.[type] ?? []));
+    if (genres.length > 0 && ids.size === 0) return [];
+    const { results } = read(
+      pageSchema,
+      await this.fetchTmdb(`discover/${paths[type]}`, {
+        language: LANGUAGE,
+        include_adult: "false",
+        sort_by: "popularity.desc",
+        "vote_count.gte": String(GOOD_VOTES),
+        "vote_average.gte": String(GOOD_RATING),
+        "with_runtime.gte": String(MIN_MINUTES),
+        ...(ids.size > 0 && { with_genres: [...ids].join("|") }),
+        ...(minutes && { "with_runtime.lte": String(minutes) }),
+      }),
+    );
+    return results.flatMap((it) => (it.name ? [toPreview(it, it.name, type)] : []));
+  }
+
+  /**
    * El mismo título con el identificador de IMDb, que es el que entienden los
    * Add-ons. Si no tiene, se queda como estaba.
    */
@@ -285,5 +337,9 @@ function toPreview(
     background: it.backdrop_path && `${IMAGES}/w1280${it.backdrop_path}`,
     description: it.overview,
     releaseInfo: (it.release_date ?? it.first_air_date)?.slice(0, 4),
+    genres: Object.keys(genreIds).filter((name) =>
+      it.genre_ids.includes(genreIds[name]![type] ?? -1),
+    ),
+    imdbRating: it.vote_average ? it.vote_average.toFixed(1) : undefined,
   } as MetaPreview;
 }

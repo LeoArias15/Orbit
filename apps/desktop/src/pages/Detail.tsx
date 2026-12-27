@@ -5,6 +5,7 @@ import {
   entryOf,
   nextVideo,
   resumePoint,
+  setFollowed,
   setRating,
   setSaved,
   viewingOf,
@@ -39,6 +40,7 @@ export function Detail(props: {
   addons: Addon[];
   preview: MetaPreview;
   autoplay?: boolean;
+  videoId?: string;
   library: Library;
   change: LibraryStore["change"];
   language: string;
@@ -59,7 +61,10 @@ export function Detail(props: {
   const title = toTitle(meta, addon);
   const entry = entryOf(library, title);
   // Se decide al abrir la ficha: al volver del reproductor no salta de episodio.
-  const proposed = useMemo(() => nextVideo(videos, entry), [videos]);
+  const proposed = useMemo(
+    () => videos.find(({ id }) => id === props.videoId) ?? nextVideo(videos, entry),
+    [videos],
+  );
   const video = loaded ? (picked ?? proposed) : undefined;
   const episode = hasEpisodes && video ? episodeName(video) : undefined;
   const viewing = video && viewingOf(entry, video.id);
@@ -96,6 +101,7 @@ export function Detail(props: {
 
   const searching = !loaded || sources.status === "loading";
   const saved = entry?.savedAt !== undefined;
+  const followed = entry?.followedAt !== undefined;
   const now = () => new Date();
   const art = artOf(meta);
   useAnnouncedArt(art);
@@ -134,6 +140,18 @@ export function Detail(props: {
             <Icon name={saved ? "check" : "plus"} size={20} />
             Por ver
           </button>
+          {meta.type === "series" && (
+            <button
+              type="button"
+              className="secondary glass"
+              aria-pressed={followed}
+              title="Avisa cuando sale un episodio nuevo"
+              onClick={() => change((current) => setFollowed(current, title, !followed, now()))}
+            >
+              <Icon name={followed ? "check" : "follow"} size={20} />
+              {followed ? "Siguiendo" : "Seguir"}
+            </button>
+          )}
           <ListMenu title={title} library={library} change={change} />
         </div>
       </div>

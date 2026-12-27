@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+export * from "./calendar";
+export * from "./genres";
+export * from "./suggest";
+export * from "./year";
+
 /*
  * La biblioteca es un solo documento. Cada cambio es una función que devuelve
  * otro documento, así que guardarlo o sincronizarlo es cosa de quien la usa.
@@ -39,6 +44,8 @@ const entrySchema = z.object({
   ratedAt: date.optional(),
   /** Cuándo se quitó de «Seguir viendo». Volver a verlo lo trae de regreso. */
   dismissedAt: date.optional(),
+  /** Desde cuándo se sigue una serie, para avisar de sus episodios. */
+  followedAt: date.optional(),
   /** Un elemento por video, del más reciente al más antiguo. */
   viewings: z.array(viewingSchema).default([]),
 });
@@ -85,6 +92,7 @@ function isUsed(library: Library, key: string, entry: Entry): boolean {
   return (
     entry.savedAt !== undefined ||
     entry.rating !== undefined ||
+    entry.followedAt !== undefined ||
     entry.viewings.length > 0 ||
     library.lists.some(({ keys }) => keys.includes(key))
   );
@@ -113,6 +121,13 @@ export function setSaved(library: Library, title: Title, saved: boolean, now: Da
   return changeEntry(library, title, (entry) => ({
     ...entry,
     savedAt: saved ? (entry.savedAt ?? now.toISOString()) : undefined,
+  }));
+}
+
+export function setFollowed(library: Library, title: Title, followed: boolean, now: Date): Library {
+  return changeEntry(library, title, (entry) => ({
+    ...entry,
+    followedAt: followed ? (entry.followedAt ?? now.toISOString()) : undefined,
   }));
 }
 
@@ -221,6 +236,12 @@ export function savedEntries({ entries }: Library): Entry[] {
   return Object.values(entries)
     .filter(({ savedAt }) => savedAt !== undefined)
     .sort(newestFirst(({ savedAt }) => savedAt));
+}
+
+export function followedEntries({ entries }: Library): Entry[] {
+  return Object.values(entries)
+    .filter(({ followedAt }) => followedAt !== undefined)
+    .sort(newestFirst(({ followedAt }) => followedAt));
 }
 
 export function viewedEntries({ entries }: Library): Entry[] {

@@ -11,16 +11,19 @@ import type { Platform } from "@orbit/platforms";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Logo } from "./components/Icon";
 import { ArtContext, Frost } from "./components/Scene";
+import { EpisodeNotice } from "./components/EpisodeNotice";
 import { Thumb } from "./components/Thumb";
 import { UpdateButton } from "./components/UpdateNotice";
 import { followArrowKeys } from "./lib/arrowKeys";
-import { artOf } from "./lib/titles";
+import { artOf, savedTitleView } from "./lib/titles";
 import { useAddons } from "./lib/useAddons";
+import { useFollowed } from "./lib/useFollowed";
 import { useLanguage } from "./lib/useLanguage";
 import { useLibrary } from "./lib/useLibrary";
 import type { RankedSource } from "./lib/useSources";
 import { useUpdates } from "./lib/useUpdates";
 import { Addons } from "./pages/Addons";
+import { CalendarPage } from "./pages/CalendarPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { Detail } from "./pages/Detail";
 import { Home } from "./pages/Home";
@@ -28,6 +31,8 @@ import { LibraryPage } from "./pages/LibraryPage";
 import { PlatformPage } from "./pages/PlatformPage";
 import { Player } from "./pages/Player";
 import { Search } from "./pages/Search";
+import { TonightPage } from "./pages/TonightPage";
+import { YearPage } from "./pages/YearPage";
 
 export interface Playback {
   title: Title;
@@ -63,6 +68,9 @@ export type View =
   | { page: "search" }
   | { page: "library" }
   | { page: "addons" }
+  | { page: "calendar" }
+  | { page: "tonight" }
+  | { page: "year" }
   | { page: "catalog"; addon: Addon; catalog: Catalog }
   /** `from` es el sitio de la tarjeta que se abrió: la página crece desde ahí. */
   | { page: "platform"; platform: Platform; from: DOMRect }
@@ -73,6 +81,8 @@ export type View =
       preview: MetaPreview;
       /** Reproducir en cuanto haya una fuente. */
       autoplay?: boolean;
+      /** Episodio que se elige al abrir, si no es el que toca. */
+      videoId?: string;
     }
   | { page: "player"; playback: Playback };
 
@@ -81,6 +91,7 @@ export type Open = (view: View) => void;
 const sections = [
   { page: "home", name: "Inicio" },
   { page: "search", name: "Buscar" },
+  { page: "calendar", name: "Calendario" },
   { page: "library", name: "Biblioteca" },
   { page: "addons", name: "Add-ons" },
 ] as const;
@@ -115,6 +126,7 @@ export function App() {
     () => installed.addons?.filter(({ off }) => !off),
     [installed.addons],
   );
+  const { shows, news, markSeen } = useFollowed(addons, store.library);
   const root = stack[0]!.page;
   const playing = stack.at(-1)!.page === "player";
   const { library, change } = store;
@@ -144,6 +156,24 @@ export function App() {
         );
       case "addons":
         return <Addons installed={installed} updates={updates} art={art} />;
+      case "calendar":
+        return (
+          <CalendarPage
+            shows={shows}
+            markSeen={markSeen}
+            addons={addons}
+            library={library}
+            change={change}
+            art={art}
+            open={open}
+          />
+        );
+      case "tonight":
+        return (
+          <TonightPage addons={addons} library={library} art={art} open={open} back={back} />
+        );
+      case "year":
+        return <YearPage addons={addons} library={library} open={open} back={back} />;
       case "catalog":
         return <CatalogPage {...view} art={art} open={open} back={back} />;
       case "platform":
@@ -182,6 +212,11 @@ export function App() {
             >
               <Icon name={page} size={20} />
               {name}
+              {page === "calendar" && news.length > 0 && (
+                <span className="badge" aria-label={`${news.length} nuevos`}>
+                  {news.length}
+                </span>
+              )}
             </button>
           ))}
           <UpdateButton updates={updates} />
@@ -199,6 +234,16 @@ export function App() {
           </Screen>
         </main>
       ))}
+      {!playing && news.length > 0 && (
+        <EpisodeNotice
+          news={news}
+          close={markSeen}
+          see={({ entry, video }) => {
+            markSeen();
+            open({ ...savedTitleView(entry.title, addons), videoId: video.id });
+          }}
+        />
+      )}
       {!playing && store.error && (
         <p className="alert" role="alert">
           {store.error}

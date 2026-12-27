@@ -8,7 +8,7 @@ const types: Record<string, string> = {
   tv: "TV en vivo",
 };
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function typeName(type: string): string {
   return types[type] ?? capitalize(type);
@@ -42,10 +42,11 @@ export function summary(meta: MetaPreview): string {
     .join(" · ");
 }
 
-export function episodeName({ season, episode, title }: Video): string {
-  const number =
-    season !== undefined && episode !== undefined ? `T${season} E${episode}` : undefined;
-  return [number, title].filter(Boolean).join(" · ") || "Video";
+export const episodeNumber = ({ season, episode }: Pick<Video, "season" | "episode">) =>
+  season !== undefined && episode !== undefined ? `T${season} E${episode}` : undefined;
+
+export function episodeName(video: Video): string {
+  return [episodeNumber(video), video.title].filter(Boolean).join(" · ") || "Video";
 }
 
 /** Lo que falta por ver, en minutos. */
@@ -55,13 +56,34 @@ export function remaining({ position, duration }: { position: number; duration: 
 }
 
 const weekday = new Intl.DateTimeFormat("es", { weekday: "long" });
+const shortDate = new Intl.DateTimeFormat("es", { day: "numeric", month: "long" });
 const fullDate = new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric" });
+
+const midnight = (day: Date) =>
+  new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+const daysBetween = (from: Date, to: Date) =>
+  Math.round((midnight(to) - midnight(from)) / 86_400_000);
+
+/** «Hoy», «Mañana», «El miércoles» o la fecha, para algo que viene. */
+export function upcomingName(date: Date, now: Date): string {
+  const days = daysBetween(now, date);
+  if (days <= 0) return "Hoy";
+  if (days === 1) return "Mañana";
+  return days < 7 ? `El ${weekday.format(date)}` : shortDate.format(date);
+}
+
+/** «45 min» o «12 h 30 min». */
+export function watchTime(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  return [hours > 0 && `${hours} h`, (minutes % 60 > 0 || hours === 0) && `${minutes % 60} min`]
+    .filter(Boolean)
+    .join(" ");
+}
 
 /** «Hoy», «Ayer», «El miércoles» o la fecha completa. */
 export function dayName(date: Date, now: Date): string {
-  const midnight = (day: Date) =>
-    new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
-  const days = Math.round((midnight(now) - midnight(date)) / 86_400_000);
+  const days = daysBetween(date, now);
   if (days <= 0) return "Hoy";
   if (days === 1) return "Ayer";
   return days < 7 ? `El ${weekday.format(date)}` : fullDate.format(date);

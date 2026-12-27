@@ -76,6 +76,10 @@ export function LibraryPage(props: {
       <header className="page-header">
         <h1>Tu biblioteca</h1>
         <Segments label="Secciones" value={tab} options={tabs} onChange={setTab} />
+        <button type="button" className="secondary glass" onClick={() => open({ page: "year" })}>
+          <Icon name="year" size={20} />
+          Tu año
+        </button>
       </header>
       {tab === "saved" && (
         <Entries

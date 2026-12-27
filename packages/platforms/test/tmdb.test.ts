@@ -28,6 +28,9 @@ it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async (
     console.log(platform.name, counts.map((it) => `${it.length} ${it[0]?.name}`).join(" · "));
     expect(counts.flat().length).toBeGreaterThan(0);
   }
+  const funny = await platforms.best("movie", ["Comedia"], 120);
+  expect(funny.length).toBeGreaterThan(5);
+  expect(funny.every(({ genres }) => genres?.includes("Comedia"))).toBe(true);
   const [first] = await platforms.titles(list[0]!, "movie", "popular");
   const identified = await platforms.identify(first!);
   expect(identified.id).toMatch(/^tt\d+$/);

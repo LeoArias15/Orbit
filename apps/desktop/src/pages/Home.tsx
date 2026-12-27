@@ -85,6 +85,14 @@ export function Home(props: HomeProps) {
   }
   return (
     <>
+      <button
+        type="button"
+        className="secondary glass tonight"
+        onClick={() => open({ page: "tonight" })}
+      >
+        <Icon name="tonight" size={20} />
+        ¿Qué veo hoy?
+      </button>
       <Featured started={started} row={rows[0]} {...props} />
       <PlatformRow open={open} />
       {started.length > 0 && (

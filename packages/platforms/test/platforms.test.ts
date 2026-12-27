@@ -12,7 +12,7 @@ const answers: Record<string, unknown> = {
   "watch/providers/tv": { results: [{ provider_id: 8, provider_name: "Netflix" }] },
   "discover/movie": {
     results: [
-      { id: 7, title: "Uno", release_date: "2024-05-01", poster_path: "/a.jpg", overview: "" },
+      { id: 7, title: "Uno", release_date: "2024-05-01", poster_path: "/a.jpg", overview: "", genre_ids: [35, 1], vote_average: 7.46 },
       { id: 8, release_date: "" },
     ],
   },
@@ -61,6 +61,8 @@ describe("Platforms", () => {
         background: undefined,
         description: undefined,
         releaseInfo: "2024",
+        genres: ["Comedia"],
+        imdbRating: "7.5",
       },
     ]);
   });
@@ -75,6 +77,17 @@ describe("Platforms", () => {
       watch_region: "MX",
       with_watch_providers: "8",
     });
+  });
+
+  it("recomienda por género y duración, sin decir para quién", async () => {
+    const { asked, platforms } = client();
+    expect(await platforms.best("movie", ["Comedia", "Terror"], 90)).toHaveLength(1);
+    expect(asked.at(-1)!.params).toMatchObject({
+      with_genres: "35|27",
+      "with_runtime.lte": "90",
+    });
+    expect(await platforms.best("series", ["Terror"])).toEqual([]);
+    expect(asked).toHaveLength(1);
   });
 
   it("no pregunta por un tipo que la plataforma no ofrece", async () => {
