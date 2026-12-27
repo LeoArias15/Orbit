@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -55,3 +55,24 @@ jobs:
             target/release/bundle/deb/*.deb
             target/release/bundle/deb/*.deb.sig
           if-no-files-found: error
+
+      # Solo cuando el commit lo pide con [release]: publica la versión
+      # con el instalador firmado, si no existe todavía. Las notas salen
+      # del cuerpo del mensaje del commit.
+      - name: Release
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "La versión $version ya está publicada."
+            exit 0
+          fi
+          body=$(printf '%s\n' "$COMMIT_MESSAGE" | tail -n +2 | sed -e 's/\[release\]//g' -e '/^[[:space:]]*$/d')
+          if [ -z "$body" ]; then body="- Mejoras y arreglos."; fi
+          printf '%s\n\n## Instalar\n\nPara Ubuntu:\n\n```bash\nsudo apt install ./Orbit_%s_amd64.deb\n```\n' "$body" "$version" > /tmp/notas.md
+          gh release create "v$version" --title "Orbit $version" --notes-file /tmp/notas.md \
+            "target/release/bundle/deb/Orbit_${version}_amd64.deb" \
+            "target/release/bundle/deb/Orbit_${version}_amd64.deb.sig"
