@@ -172,8 +172,8 @@ export const pt: Record<Message, string> = {
   "Ninguna de las fuentes comprobadas abre.": "Nenhuma das fontes verificadas abre.",
   "Se puede ver por P2P, que está apagado. Actívalo en Add-ons.":
     "Dá para ver por P2P, que está desligado. Ative em Add-ons.",
-  "Tus Add-ons solo tienen torrents, y nadie ha comprobado su autor ni su licencia. Orbit no los reproduce.":
-    "Seus Add-ons só têm torrents, e ninguém verificou o autor nem a licença. O Orbit não os reproduz.",
+  "Tus Add-ons solo tienen torrents en un formato que Orbit no reconoce.":
+    "Seus Add-ons só têm torrents em um formato que o Orbit não reconhece.",
   "Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este episodio.":
     "Nenhum dos seus Add-ons tem um vídeo que o Orbit possa reproduzir para este episódio.",
   "Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este título.":
@@ -190,10 +190,10 @@ export const pt: Record<Message, string> = {
   "Tu pantalla es de {size}. Puede trabarse en tu computadora.":
     "Sua tela é de {size}. Pode travar no seu computador.",
   "Fuentes que Orbit dejó fuera": "Fontes que o Orbit deixou de fora",
-  "{count} por torrent, sin autor ni licencia comprobados":
-    "{count} por torrent, sem autor nem licença verificados",
-  "{count} por torrent con licencia comprobada: se ven si activas P2P en Add-ons":
-    "{count} por torrent com licença verificada: dá para ver se você ativar o P2P em Add-ons",
+  "{count} por torrent en un formato que Orbit no reconoce":
+    "{count} por torrent em um formato que o Orbit não reconhece",
+  "{count} por torrent: se ven si activas P2P en Add-ons":
+    "{count} por torrent: dá para ver se você ativar o P2P em Add-ons",
   "{count} de YouTube": "{count} do YouTube",
   "{count} que abren otra página": "{count} que abrem outra página",
   "{count} con un formato desconocido": "{count} com formato desconhecido",
@@ -387,8 +387,8 @@ export const pt: Record<Message, string> = {
   "versión {version}": "versão {version}",
   "Trae: {resources}": "Traz: {resources}",
   "Incluye contenido para adultos.": "Inclui conteúdo adulto.",
-  "Usa torrents. Orbit solo reproduce los que tienen autor y licencia comprobados.":
-    "Usa torrents. O Orbit só reproduz os que têm autor e licença verificados.",
+  "Usa torrents. Orbit los reproduce si activas P2P en esta página.":
+    "Usa torrents. O Orbit os reproduz se você ativar o P2P nesta página.",
   "Primero hay que configurarlo. Abre esta página en tu navegador y pega aquí el enlace que te dé: {url}":
     "Primeiro é preciso configurar. Abra esta página no navegador e cole aqui o link que ela der: {url}",
   Instalar: "Instalar",
@@ -397,8 +397,8 @@ export const pt: Record<Message, string> = {
   // P2P
   "Películas por P2P": "Filmes por P2P",
   "Usar P2P": "Usar P2P",
-  "Las personas que ven la película se la pasan entre sí. Orbit solo reproduce así obras cuyo autor y licencia ya se comprobaron. Los demás torrents no se abren.":
-    "As pessoas que veem o filme o passam entre si. O Orbit só reproduz assim obras cujo autor e licença já foram verificados. Os outros torrents não abrem.",
+  "Las personas que ven la película se la pasan entre sí. Con P2P activado, Orbit reproduce los torrents que traen tus Add-ons. Las obras cuyo autor y licencia ya se comprobaron se señalan como tales; en las demás no consta ni autor ni licencia.":
+    "As pessoas que veem o filme o passam entre si. Com o P2P ativado, o Orbit reproduz os torrents que seus Add-ons trazem. As obras cujo autor e licença já foram verificados são sinalizadas como tais; nas demais, não constam nem autor nem licença.",
   "Antes de activar P2P": "Antes de ativar o P2P",
   "Antes de activarlo": "Antes de ativar",
   "**Otras personas ven tu dirección de internet** mientras ves una película por P2P.":
@@ -413,7 +413,7 @@ export const pt: Record<Message, string> = {
   "Usar hasta": "Usar até",
   "Límite de espacio": "Limite de espaço",
   "Los cambios valen desde la siguiente película.": "As mudanças valem a partir do próximo filme.",
-  "Las {count} películas comprobadas": "Os {count} filmes verificados",
+  "Las {count} películas con autor y licencia comprobados": "Os {count} filmes com autor e licença verificados",
   "{name}, de {author}. Licencia {license}, comprobada en {evidence}. Torrent publicado por {publisher}.":
     "{name}, de {author}. Licença {license}, verificada em {evidence}. Torrent publicado por {publisher}.",
   "{speed} por segundo": "{speed} por segundo",
@@ -493,8 +493,13 @@ export const pt: Record<Message, string> = {
   "P2P está apagado. Puedes activarlo en Add-ons.":
     "O P2P está desligado. Você pode ativá-lo em Add-ons.",
   "Se dejó de abrir la película.": "O filme deixou de abrir.",
-  "Orbit no reproduce este torrent: nadie ha comprobado su autor ni su licencia.":
-    "O Orbit não reproduz este torrent: ninguém verificou o autor nem a licença.",
+  "Ese torrent no tiene un hash válido.": "Esse torrent não tem um hash válido.",
+  "Este torrent no trae ningún video que Orbit pueda reproducir.":
+    "Este torrent não traz nenhum vídeo que o Orbit consiga reproduzir.",
+  "El torrent no llegó a arrancar.": "O torrent não chegou a começar.",
+  "No se pudo arrancar la descarga por P2P.": "Não foi possível iniciar o download por P2P.",
+  "No se pudo elegir el video dentro del torrent.": "Não foi possível escolher o vídeo dentro do torrent.",
+  "No se pudo leer la lista de archivos del torrent.": "Não foi possível ler a lista de arquivos do torrent.",
   "No se pudo iniciar el módulo P2P.": "Não foi possível iniciar o módulo P2P.",
   "No se pudo abrir la película por P2P.": "Não foi possível abrir o filme por P2P.",
   "Ahora mismo nadie está compartiendo esta película.":
