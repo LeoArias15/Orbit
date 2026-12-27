@@ -563,6 +563,13 @@ export const en = {
   "Así se verán los subtítulos.": "This is how subtitles will look.",
   "Retroceder {seconds} segundos": "Back {seconds} seconds",
   "Avanzar {seconds} segundos": "Forward {seconds} seconds",
+
+  // Avisos
+  "Avisos": "Notifications",
+  "Capítulos nuevos": "New episodes",
+  "Cuando sale un episodio de una serie que sigues.": "When an episode of a show you follow comes out.",
+  "Versiones nuevas de Orbit": "New versions of Orbit",
+  "El aviso se abre solo. Apagado, queda el botón en la barra.": "The notice opens by itself. When off, only the button in the bar stays.",
 } as const satisfies Record<string, string>;
 
 /** Todo lo que Orbit sabe decir. */

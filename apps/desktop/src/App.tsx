@@ -18,6 +18,7 @@ import { followArrowKeys } from "./lib/arrowKeys";
 import { type Label, plural, t, useLocale } from "./lib/i18n";
 import { artOf, savedTitleView } from "./lib/titles";
 import { useAddons } from "./lib/useAddons";
+import { useNotices } from "./lib/notices";
 import { useFollowed } from "./lib/useFollowed";
 import { useLanguage } from "./lib/useLanguage";
 import { useLibrary } from "./lib/useLibrary";
@@ -109,6 +110,7 @@ export function App() {
   const installed = useAddons();
   const store = useLibrary();
   const updates = useUpdates();
+  const [{ notifyEpisodes }] = useNotices();
   const [language, setLanguage] = useLanguage();
   const [stack, setStack] = useState<View[]>([{ page: "home" }]);
   const open: Open = (view) => setStack((views) => [...views, view]);
@@ -279,7 +281,7 @@ export function App() {
           </Screen>
         </main>
       ))}
-      {stack.length === 1 && root === "home" && news.length > 0 && (
+      {notifyEpisodes && stack.length === 1 && root === "home" && news.length > 0 && (
         <EpisodeNotice
           news={news}
           close={markSeen}

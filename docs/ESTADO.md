@@ -1,12 +1,13 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.12.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.13.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
 - Los Add-ons de información con formato de Stremio, como Cinemeta: catálogos, búsqueda y fichas.
 - Las fuentes con enlace directo por HTTP que estén abiertas: archivos de video, HLS y DASH.
-- Los subtítulos que ofrecen los Add-ons, con su tamaño y su retraso ajustables durante el video.
+- Los subtítulos que ofrecen los Add-ons, con su tamaño y su retraso ajustables durante el video. En Ajustes se escogen su idioma, color, contorno y fondo, además del idioma del audio, el siguiente capítulo automático, los segundos de salto y el uso de la tarjeta gráfica.
+- En Ajustes se apagan el aviso de capítulos nuevos y el aviso de versiones nuevas.
 - Cambiar de fuente sin salir del video. Si la conexión se corta antes del final, Orbit sigue con otra.
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
 - El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. El punto azul da una vuelta de 8 segundos a la portada del destacado y al terminar pasa al siguiente. Se detiene mientras se usa.

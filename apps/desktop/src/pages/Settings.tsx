@@ -9,6 +9,7 @@ import { UpdateCheck } from "../components/UpdateNotice";
 import { platforms, platformsReady } from "../lib/backend";
 import { languageName } from "../lib/format";
 import { LOCALES, type Locale, getLocale, localeTag, setLocale, t } from "../lib/i18n";
+import { useNotices } from "../lib/notices";
 import { SEEK_STEPS, WAITS, resizeSubtitles, usePlayback, type PlaybackSettings } from "../lib/playback";
 import { useAsync } from "../lib/useAsync";
 import { useCountry } from "../lib/useCountry";
@@ -27,6 +28,7 @@ export function Settings(props: {
   const { language, setLanguage, updates, art, open } = props;
   const [country, chooseCountry] = useCountry();
   const [playback, change] = usePlayback();
+  const [notices, changeNotice] = useNotices();
   const languages = LANGUAGES.map((code) => ({ value: code, name: languageName(code) }));
   // Sin la clave de TMDB no hay plataformas, y el país no cambia nada.
   const countries = useAsync(
@@ -189,6 +191,29 @@ export function Settings(props: {
               { value: "0.9", name: t("Oscuro") },
             ]}
             onChange={(value) => change({ subtitleBackground: Number(value) })}
+          />
+        </Setting>
+      </Glass>
+      <h2 className="settings-title">{t("Avisos")}</h2>
+      <Glass art={art} className="panel settings">
+        <Setting
+          name={t("Capítulos nuevos")}
+          detail={t("Cuando sale un episodio de una serie que sigues.")}
+        >
+          <Switch
+            label={t("Capítulos nuevos")}
+            checked={notices.notifyEpisodes}
+            onChange={(on) => changeNotice("notifyEpisodes", on)}
+          />
+        </Setting>
+        <Setting
+          name={t("Versiones nuevas de Orbit")}
+          detail={t("El aviso se abre solo. Apagado, queda el botón en la barra.")}
+        >
+          <Switch
+            label={t("Versiones nuevas de Orbit")}
+            checked={notices.notifyUpdates}
+            onChange={(on) => changeNotice("notifyUpdates", on)}
           />
         </Setting>
       </Glass>

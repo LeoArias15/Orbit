@@ -568,4 +568,11 @@ export const pt: Record<Message, string> = {
   "Así se verán los subtítulos.": "É assim que as legendas vão ficar.",
   "Retroceder {seconds} segundos": "Voltar {seconds} segundos",
   "Avanzar {seconds} segundos": "Avançar {seconds} segundos",
+
+  // Avisos
+  "Avisos": "Avisos",
+  "Capítulos nuevos": "Episódios novos",
+  "Cuando sale un episodio de una serie que sigues.": "Quando sai um episódio de uma série que você segue.",
+  "Versiones nuevas de Orbit": "Versões novas do Orbit",
+  "El aviso se abre solo. Apagado, queda el botón en la barra.": "O aviso abre sozinho. Desligado, fica só o botão na barra.",
 };

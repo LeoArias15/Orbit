@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Update, type UpdateProgress, updates } from "./backend";
 import { errorText } from "./errorText";
+import { notifies } from "./notices";
 
 const CHECK_EVERY = 3 * 60 * 60_000;
 
@@ -39,7 +40,7 @@ export function useUpdates(): Updates {
     // El aviso se despliega solo una vez por versión; el botón se queda.
     if (found && announced.current !== found.version) {
       announced.current = found.version;
-      setOpen(true);
+      if (notifies("notifyUpdates")) setOpen(true);
     }
     return found;
   }, []);

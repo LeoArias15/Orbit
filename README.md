@@ -14,6 +14,7 @@ Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta 
 ## Qué hace
 
 - **Elige por ti.** Comprueba que cada fuente abra antes de ofrecerla, y prefiere la que mejor va con tu pantalla, tu computadora y tu idioma. Si una falla, sigue con otra.
+- **A tu gusto.** Subtítulos, saltos, siguiente capítulo y avisos se escogen en Ajustes.
 - **En tu idioma.** Español, inglés o portugués, a elegir en Ajustes.
 - **Siguiente capítulo solo.** Al terminar un episodio, el punto azul da una vuelta y empieza el que sigue.
 - **Saltar intro.** En los episodios donde alguien ya marcó la entrada.
