@@ -1,11 +1,12 @@
-//! Enciende y apaga el módulo P2P. Qué se puede reproducir lo decide
+//! Enciende y apaga el módulo P2P, y le pasa los torrents que traen
+//! los Add-ons. Qué archivo del torrent se reproduce lo decide
 //! `crates/orbit-p2p`, no la interfaz.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use orbit_p2p::{Catalogue, Limits, Playback, Work};
+use orbit_p2p::{Catalogue, Limits, Open, Playback, Work};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::watch;
@@ -91,7 +92,7 @@ impl P2p {
         turn
     }
 
-    async fn open(&self, info_hash: &str) -> Result<String, String> {
+    async fn open(&self, open: &Open) -> Result<String, String> {
         let settings = self.settings();
         if !settings.enabled {
             return Err("P2P está apagado. Puedes activarlo en Add-ons.".into());
@@ -102,7 +103,7 @@ impl P2p {
         let playback = tokio::select! {
             started = Playback::start(
                 Path::new(THIS_PROGRAM),
-                info_hash,
+                open,
                 &folder,
                 settings.limits(),
             ) => started?,
@@ -138,7 +139,8 @@ fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[derive(Serialize)]
 pub struct Overview {
     settings: Settings,
-    /// Los únicos torrents que se pueden reproducir.
+    /// Las obras con autor y licencia comprobados, para señalarlas.
+    /// Ya no son las únicas que se pueden reproducir.
     works: Vec<Work>,
 }
 
@@ -163,9 +165,23 @@ pub async fn p2p_configure(p2p: State<'_, P2p>, settings: Settings) -> Result<()
 }
 
 /// Devuelve la dirección local del video, o por qué no se puede ver.
+/// `file_idx` y `filename` son lo que el Add-on sabe del archivo;
+/// `trackers`, dónde encontrar a quien lo comparte.
 #[tauri::command]
-pub async fn p2p_open(p2p: State<'_, P2p>, info_hash: String) -> Result<String, String> {
-    p2p.open(&info_hash).await
+pub async fn p2p_open(
+    p2p: State<'_, P2p>,
+    info_hash: String,
+    file_idx: Option<usize>,
+    filename: Option<String>,
+    trackers: Vec<String>,
+) -> Result<String, String> {
+    let open = Open {
+        info_hash,
+        file_index: file_idx,
+        filename,
+        trackers,
+    };
+    p2p.open(&open).await
 }
 
 #[tauri::command]
@@ -202,8 +218,9 @@ mod tests {
         fs::remove_dir_all(&folder).unwrap();
 
         let off = module(&folder, Settings::default());
-        let answer =
-            tauri::async_runtime::block_on(off.open("08ada5a7a6183aae1e09d831df6748d566095a10"));
+        let answer = tauri::async_runtime::block_on(
+            off.open(&Open::new("08ada5a7a6183aae1e09d831df6748d566095a10")),
+        );
         assert!(answer.unwrap_err().contains("apagado"));
         assert!(!folder.exists());
     }
