@@ -6,7 +6,7 @@ import { Choice } from "./Choice";
 import { type Art, Glass } from "./Scene";
 
 const UPLOADS = [50, 200, 1000];
-const DISKS = [500, 2000, 5000];
+const DISKS = [500, 2000, 5000, 10000, 20000];
 
 const speedName = (kilobytes: number) =>
   t("{speed} por segundo", {
@@ -60,7 +60,7 @@ export function P2pPanel({ art }: { art: Art }) {
         />
       </header>
       <p>
-        {t("Las personas que ven la película se la pasan entre sí. Orbit solo reproduce así obras cuyo autor y licencia ya se comprobaron. Los demás torrents no se abren.")}
+        {t("Las personas que ven la película se la pasan entre sí. Con P2P activado, Orbit reproduce los torrents que traen tus Add-ons. Las obras cuyo autor y licencia ya se comprobaron se señalan como tales; en las demás no consta ni autor ni licencia.")}
       </p>
       {asking && (
         <div className="p2p-notice" role="alertdialog" aria-label={t("Antes de activar P2P")}>
@@ -121,7 +121,7 @@ export function P2pPanel({ art }: { art: Art }) {
         </p>
       )}
       <details className="muted small">
-        <summary>{t("Las {count} películas comprobadas", { count: works.length })}</summary>
+        <summary>{t("Las {count} películas con autor y licencia comprobados", { count: works.length })}</summary>
         <ul>
           {works.map(({ infoHash, name, author, license, publisher, evidence }) => (
             <li key={infoHash}>
