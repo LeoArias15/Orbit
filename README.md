@@ -1,22 +1,67 @@
-# Orbit
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/orbit-wordmark-dark.svg">
+    <img src="brand/orbit-wordmark-light.svg" alt="Orbit" width="280">
+  </picture>
+</p>
 
-**Everything connected.** Un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
+<p align="center"><strong>Everything connected.</strong><br>Películas y series de tus Add-ons, en un solo lugar y con tu biblioteca.</p>
 
-Está en la fase 3. Ya instala Add-ons con formato de Stremio, busca en todos a la vez, elige la fuente que más le conviene a tu computadora y la reproduce si es de enlace directo. También recuerda por dónde ibas, tus calificaciones y tus listas. Antes de ofrecer una fuente comprueba que abra, y si falla sigue con otra. Si lo activas, también reproduce por P2P películas con autor y licencia comprobados: ver [docs/P2P.md](docs/P2P.md).
+![Inicio de Orbit, con una película destacada y la fila de plataformas](docs/capturas/inicio.webp)
 
-Qué funciona hoy y qué no está en [docs/ESTADO.md](docs/ESTADO.md); el plan completo, en [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md). Lo que Orbit usa de otros proyectos, en [docs/CREDITOS.md](docs/CREDITOS.md).
+Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta a los Add-ons que instalaste, elige la mejor fuente para tu computadora y la reproduce ahí mismo. Entiende los Add-ons con formato de Stremio.
 
-Por ahora funciona solo en Ubuntu.
+## Qué hace
+
+- **Elige por ti.** Comprueba que cada fuente abra antes de ofrecerla, y prefiere la que mejor va con tu pantalla, tu computadora y tu idioma. Si una falla, sigue con otra.
+- **Siguiente capítulo solo.** Al terminar un episodio, el punto azul da una vuelta y empieza el que sigue.
+- **¿Qué veo hoy?** Le dices cuánto tiempo tienes y de qué humor estás, y te propone tres títulos según tus calificaciones.
+- **Calendario.** Sigue una serie y Orbit te avisa, al abrirse, cuando salió un episodio nuevo.
+- **Tu biblioteca.** Por ver, historial, calificaciones, listas y el resumen de tu año. Todo se guarda en tu computadora.
+- **Plataformas.** Qué hay en Netflix, Prime Video, Disney+ y otras en México, con un botón para abrirlo en tu navegador.
+
+| | |
+| --- | --- |
+| ![Ficha de una serie, teñida con los colores de su portada](docs/capturas/ficha.webp) | ![¿Qué veo hoy? con tres propuestas](docs/capturas/que-veo-hoy.webp) |
+| ![Calendario con los episodios del mes](docs/capturas/calendario.webp) | ![Resumen del año, con horas, meses y géneros](docs/capturas/tu-ano.webp) |
+
+Las capturas son de la aplicación real con datos de muestra. Las portadas se dibujaron para ellas.
 
 ## Instalar
 
+1. Descarga el archivo `.deb` de la [última versión](https://github.com/LeoArias15/Orbit/releases/latest).
+2. Ábrelo desde la terminal, en la carpeta donde lo guardaste:
+
 ```bash
-sudo apt install ./Orbit_0.9.0_amd64.deb
+sudo apt install ./Orbit_*_amd64.deb
 ```
 
-Desde la 0.9.0, Orbit avisa cuando hay una versión nueva y la instala desde la propia app.
+Por ahora Orbit funciona solo en Ubuntu.
 
-Para probarlo, abre Orbit, entra en Add-ons y elige «Usa el Add-on de prueba».
+## Actualizar
+
+Orbit busca versiones nuevas y te avisa en la barra de arriba. Con «Actualizar» se instala sola: tu sistema te pide la contraseña y luego reinicias Orbit. Si tienes una versión anterior a la 0.9.0, instala la nueva una vez con los pasos de arriba.
+
+## Agregar Add-ons
+
+Orbit no trae películas ni series: las muestran y ofrecen los Add-ons que tú instales.
+
+1. Entra en **Add-ons**.
+2. Pega el enlace del Add-on, que termina en `manifest.json`, y pulsa **Instalar**.
+
+Para probar sin buscar ninguno, elige **Usa el Add-on de prueba**: trae películas de dominio público y de cine abierto.
+
+Cualquiera puede crear Add-ons, publicarlos e instalarlos. Cada uno es de su autor, que elige su licencia y responde por lo que ofrece.
+
+## Qué se reproduce y qué no
+
+| Se ve en Orbit | No se ve en Orbit |
+| --- | --- |
+| Enlaces directos a archivos de video, HLS y DASH | Netflix y las demás plataformas: se abren en tu navegador |
+| Películas por P2P con autor y licencia comprobados, si lo activas ([cómo funciona](docs/P2P.md)) | Cualquier otro torrent |
+| Subtítulos de la fuente y de tus Add-ons | YouTube, y lo que pide una cuenta o tiene protección contra copia |
+
+El detalle está en [docs/ESTADO.md](docs/ESTADO.md).
 
 ## Teclas del reproductor
 
@@ -33,34 +78,16 @@ En las demás pantallas, las flechas mueven la selección, Intro abre y Esc vuel
 
 ## Desarrollo
 
-Hacen falta Node 22 o posterior, pnpm, Rust estable y estos paquetes:
+Orbit está hecho con Rust, Tauri, React y libmpv. Cómo compilarlo y qué hay en cada carpeta: [docs/DESARROLLO.md](docs/DESARROLLO.md). El plan y las decisiones: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
 
-```bash
-sudo apt install build-essential pkg-config ffmpeg libmpv-dev libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
-```
+## Créditos
 
-| Orden | Qué hace |
-| --- | --- |
-| `pnpm install` | Instala las dependencias |
-| `pnpm dev` | Abre Orbit en modo de desarrollo |
-| `pnpm build` | Crea el instalador en `target/release/bundle/deb/` |
-| `pnpm typecheck && pnpm test` | Comprueba la parte de TypeScript |
-| `cargo test --workspace` | Comprueba la parte de Rust, con videos reales creados por ffmpeg |
-| `pnpm addon:prueba` | Sirve el Add-on de prueba en `http://127.0.0.1:7000/manifest.json` |
+Este producto usa la API de TMDB, pero TMDB no lo avala ni lo certifica. La disponibilidad en cada plataforma viene de [JustWatch](https://www.justwatch.com), a través de [TMDB](https://www.themoviedb.org). Los demás proyectos que Orbit usa están en [docs/CREDITOS.md](docs/CREDITOS.md).
 
-Las plataformas necesitan una clave de TMDB al compilar: `TMDB_API_KEY=… pnpm build`. Sin ella, Orbit funciona igual y no las muestra. En GitHub está guardada como secreto del repositorio; nunca va en el código.
+## Licencia
 
-Con `RUST_LOG=debug orbit` se ve todo lo que cuenta el reproductor.
+Orbit es software libre. Copyright © 2026 LeoArias15.
 
-| Carpeta | Contenido |
-| --- | --- |
-| `apps/desktop` | Interfaz (React) y aplicación de escritorio (`src-tauri`) |
-| `crates/orbit-player` | Motor de reproducción en Rust |
-| `crates/orbit-p2p` | Módulo P2P y su catálogo de obras comprobadas |
-| `packages/addons` | Formato de Add-ons de Stremio y elección de la mejor fuente |
-| `packages/platforms` | Qué hay en cada plataforma, con datos de TMDB |
-| `packages/library` | Biblioteca: por ver, historial, calificaciones y listas |
-| `addons/cine-abierto` | Add-on de prueba |
-| `brand` | Logo, icono y colores |
+Puedes usarlo, estudiarlo, modificarlo y compartirlo según la [GNU General Public License](LICENSE), versión 3 o cualquier versión posterior. Se entrega sin ninguna garantía.
 
-En una máquina sin tarjeta de video, el video puede verse negro por un fallo del controlador llvmpipe que también afecta a mpv solo. Con `GALLIUM_DRIVER=softpipe` se ve bien, aunque muy lento.
+El nombre Orbit y su logo no son parte de esa licencia: una versión modificada debe usar otros. Los Add-ons tampoco: cada autor elige la suya.

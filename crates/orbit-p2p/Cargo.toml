@@ -3,6 +3,7 @@ name = "orbit-p2p"
 description = "Módulo P2P de Orbit: solo reproduce torrents con autor y licencia comprobados"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 anyhow = "1"

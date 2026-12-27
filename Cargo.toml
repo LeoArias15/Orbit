@@ -3,8 +3,9 @@ resolver = "2"
 members = ["crates/orbit-player", "crates/orbit-p2p", "apps/desktop/src-tauri"]
 
 [workspace.package]
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
 
 [profile.release]
 lto = "thin"

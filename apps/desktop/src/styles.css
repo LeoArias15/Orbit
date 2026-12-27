@@ -2155,6 +2155,12 @@ h3 {
   padding: 0 22px;
   font-size: 16px;
 }
+/* En una ventana angosta no cabe junto a la barra. */
+@media (max-width: 1300px) {
+  .tonight {
+    top: 86px;
+  }
+}
 .wish {
   display: grid;
   grid-template-columns: auto 1fr;

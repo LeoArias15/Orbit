@@ -234,7 +234,7 @@ export function App() {
           </Screen>
         </main>
       ))}
-      {!playing && news.length > 0 && (
+      {stack.length === 1 && root === "home" && news.length > 0 && (
         <EpisodeNotice
           news={news}
           close={markSeen}

@@ -3,6 +3,7 @@ name = "orbit-player"
 description = "Motor de reproducción de Orbit, sobre libmpv"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 libc = "0.2"
