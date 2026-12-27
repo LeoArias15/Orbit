@@ -570,6 +570,27 @@ export const en = {
   "Cuando sale un episodio de una serie que sigues.": "When an episode of a show you follow comes out.",
   "Versiones nuevas de Orbit": "New versions of Orbit",
   "El aviso se abre solo. Apagado, queda el botón en la barra.": "The notice opens by itself. When off, only the button in the bar stays.",
+  "Enviar a la tele": "Send to TV",
+  "Buscando teles en tu red…": "Looking for TVs on your network…",
+  "No apareció ninguna tele. Tiene que estar prendida, en la misma red Wi-Fi que esta computadora, y tener Chromecast o Google TV.":
+    "No TV showed up. It has to be on, on the same Wi-Fi network as this computer, and have Chromecast or Google TV.",
+  "Buscar de nuevo": "Search again",
+  "Conectando con {tv}…": "Connecting to {tv}…",
+  "Reproduciendo en {tv}": "Playing on {tv}",
+  "Seguir en la computadora": "Continue on the computer",
+  "Reintentar en la tele": "Try the TV again",
+  "No se pudo buscar teles en tu red.": "Couldn't look for TVs on your network.",
+  "Esa tele ya no aparece. Búscala de nuevo.": "That TV no longer shows up. Search for it again.",
+  "Se perdió la conexión con la tele.": "The connection to the TV was lost.",
+  "La tele no pudo abrir esta fuente. Prueba con otra.":
+    "The TV couldn't open this source. Try another one.",
+  "La fuente no responde. Prueba con otra.": "The source isn't responding. Try another one.",
+  "No se pudo conectar con la tele.": "Couldn't connect to the TV.",
+  "Esta fuente no se puede enviar a la tele. Prueba con otra.":
+    "This source can't be sent to the TV. Try another one.",
+  "No se pudo preparar el video para la tele.": "Couldn't prepare the video for the TV.",
+  "La tele no pudo abrir su reproductor.": "The TV couldn't open its player.",
+  "Se dejó de reproducir en la tele.": "It stopped playing on the TV.",
 } as const satisfies Record<string, string>;
 
 /** Todo lo que Orbit sabe decir. */

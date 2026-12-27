@@ -128,7 +128,7 @@ fn refusal(status: StatusCode) -> SourceCheck {
 }
 
 /// Manda el contenido: muchos servidores declaran mal el tipo.
-fn recognize(kind: &str, head: &[u8]) -> SourceCheck {
+pub fn recognize(kind: &str, head: &[u8]) -> SourceCheck {
     if head.is_empty() {
         return SourceCheck::Unavailable;
     }

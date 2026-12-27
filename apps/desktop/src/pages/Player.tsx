@@ -1,9 +1,6 @@
 import {
   type Addon,
-  type Subtitle,
   baseLanguage,
-  subtitleArgs,
-  subtitleUrl,
   trackLanguages,
 } from "@orbit/addons";
 import { followingVideo, inCredits, recordProgress } from "@orbit/library";
@@ -11,15 +8,15 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Playback } from "../App";
 import { Icon, Logo } from "../components/Icon";
 import { Stepper } from "../components/Stepper";
+import { Slider } from "../components/Slider";
+import { TvPicker } from "../components/TvPicker";
 import { UpNext } from "../components/UpNext";
 import { SourceOptions, sourceName } from "../components/SourcePanel";
 import {
-  type MediaOrder,
   type PlayerState,
   type Track,
-  addonClient,
+  type Tv,
   exitFullscreen,
-  mediaControls,
   player,
   toggleFullscreen,
 } from "../lib/backend";
@@ -27,9 +24,12 @@ import { errorText } from "../lib/errorText";
 import { clock, languageName, savedEpisode } from "../lib/format";
 import { localeTag, t, translateError } from "../lib/i18n";
 import { resizeSubtitles, usePlayback } from "../lib/playback";
+import { type OfferedSubtitle, useAddonSubtitles } from "../lib/addonSubtitles";
 import { useIntro } from "../lib/useIntro";
 import type { LibraryStore } from "../lib/useLibrary";
+import { useMediaControls } from "../lib/useMediaControls";
 import type { RankedSource } from "../lib/useSources";
+import { TvPlayer } from "./TvPlayer";
 
 const HIDE_CONTROLS_AFTER = 3000;
 const VOLUME_STEP = 5;
@@ -64,22 +64,66 @@ function trackName(track: Track): string {
   return language || track.title || t("Pista {number}", { number: track.id });
 }
 
-interface PlayerProps {
+export interface PlayerProps {
   playback: Playback;
   addons: Addon[];
   change: LibraryStore["change"];
   back: () => void;
 }
 
+/** A qué tele se envía el video, y con qué subtítulos. */
+interface Sent {
+  tv: Tv;
+  subtitle: OfferedSubtitle | undefined;
+  /** Idioma en el que se buscan los del siguiente episodio, si se estaban usando. */
+  subtitleLanguage: string | undefined;
+}
+
 /** Cada episodio es un video nuevo. La ventana sigue como estaba entre uno y otro. */
 export function Player(props: PlayerProps) {
   const [playback, setPlayback] = useState(props.playback);
+  const [sent, setSent] = useState<Sent>();
   useEffect(() => () => void exitFullscreen(), []);
-  return <VideoPlayer key={playback.videoId} {...props} playback={playback} go={setPlayback} />;
+  if (sent) {
+    return (
+      <TvPlayer
+        key={playback.videoId}
+        {...props}
+        {...sent}
+        playback={playback}
+        go={(playback) => {
+          setSent({ ...sent, subtitle: undefined });
+          setPlayback(playback);
+        }}
+        here={(playback) => {
+          setSent(undefined);
+          setPlayback(playback);
+        }}
+      />
+    );
+  }
+  return (
+    <VideoPlayer
+      key={playback.videoId}
+      {...props}
+      playback={playback}
+      go={setPlayback}
+      send={(playback, sent) => {
+        setSent(sent);
+        setPlayback(playback);
+      }}
+    />
+  );
 }
 
-function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) {
-  const { playback, addons, change, back, go } = props;
+interface VideoPlayerProps extends PlayerProps {
+  go: (playback: Playback) => void;
+  /** Sigue en la tele desde donde va. */
+  send: (playback: Playback, sent: Sent) => void;
+}
+
+function VideoPlayer(props: VideoPlayerProps) {
+  const { playback, addons, change, back, go, send } = props;
   const [state, setState] = useState({ ...loadingState, position: playback.start });
   const [current, setCurrent] = useState(playback.selected);
   const [failed, setFailed] = useState<string[]>([]);
@@ -89,7 +133,7 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
   const subtitleLanguage = settings.subtitleLanguage ?? playback.language;
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState<string>();
-  const [menu, setMenu] = useState<"audio" | "subtitles" | "source">();
+  const [menu, setMenu] = useState<"audio" | "subtitles" | "source" | "tv">();
   const [target, setTarget] = useState<number>();
   const controlsVisible = useControlsVisible(state.paused || menu !== undefined);
   const [ended, setEnded] = useState(false);
@@ -395,6 +439,18 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
           />
         </div>
       )}
+      {menu === "tv" && (
+        <TvPicker
+          choose={(tv) => {
+            const shown = new Set(embedded.filter((it) => it.selected).map((it) => it.title));
+            const subtitle = subtitles.find((it) => shown.has(it.title));
+            send(
+              { ...playback, start: state.position, selected: current },
+              { tv, subtitle, subtitleLanguage: subtitle?.language },
+            );
+          }}
+        />
+      )}
       {(menu === "audio" || menu === "subtitles") && (
         <div
           className="menu smoked"
@@ -550,6 +606,15 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         <button
           type="button"
           className="round"
+          aria-label={t("Enviar a la tele")}
+          aria-expanded={menu === "tv"}
+          onClick={() => setMenu(menu === "tv" ? undefined : "tv")}
+        >
+          <Icon name="tv" />
+        </button>
+        <button
+          type="button"
+          className="round"
           aria-label={t("Pantalla completa")}
           onClick={() => run(toggleFullscreen())}
         >
@@ -558,50 +623,6 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
       </footer>
     </div>
   );
-}
-
-function Slider(props: {
-  label: string;
-  value: number;
-  max: number;
-  onChange: (value: number) => void;
-  onCommit?: (value: number) => void;
-}) {
-  const { label, value, max, onChange, onCommit } = props;
-  const progress = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  return (
-    <input
-      type="range"
-      aria-label={label}
-      min={0}
-      max={max}
-      step={1}
-      value={Math.min(value, max)}
-      disabled={max <= 0}
-      style={{ "--progress": `${progress}%` } as React.CSSProperties}
-      onChange={(event) => onChange(event.target.valueAsNumber)}
-      onPointerUp={(event) => onCommit?.(event.currentTarget.valueAsNumber)}
-    />
-  );
-}
-
-/** Enseña el video en el panel del sistema y obedece lo que se pida desde ahí. */
-function useMediaControls(
-  { title, episode }: Playback,
-  hasNext: boolean,
-  obey: (order: MediaOrder) => void,
-) {
-  const latest = useRef(obey);
-  latest.current = obey;
-  useEffect(() => {
-    const image = title.poster ?? title.background;
-    void mediaControls.show({ title: title.name, episode: savedEpisode(episode), image, hasNext });
-    const listening = mediaControls.onOrder((order) => latest.current(order));
-    return () => {
-      void mediaControls.hide();
-      void listening.then((stopListening) => stopListening());
-    };
-  }, []);
 }
 
 /** Muestra los controles al mover el ratón y los oculta tras un rato quieto. */
@@ -624,12 +645,6 @@ function useControlsVisible(keep: boolean): boolean {
     };
   }, []);
   return active || keep;
-}
-
-interface OfferedSubtitle {
-  url: string;
-  title: string;
-  language: string;
 }
 
 /**
@@ -662,37 +677,4 @@ function useAutoSubtitle(
       add(subtitle);
     }
   }, [status, tracks, offered, current]);
-}
-
-/** Subtítulos de la fuente y de los Add-ons, con un nombre distinto cada uno. */
-function useAddonSubtitles(
-  playback: Playback,
-  { item: { source, stream } }: RankedSource,
-  addons: Addon[],
-): OfferedSubtitle[] {
-  const [found, setFound] = useState<Subtitle[]>([]);
-  useEffect(() => {
-    let current = true;
-    const { title, videoId } = playback;
-    void addonClient
-      .subtitles(addons, title.type, videoId, subtitleArgs(stream))
-      .then(({ results }) => {
-        if (current) setFound(results.flatMap(({ items }) => items));
-      });
-    return () => {
-      current = false;
-    };
-  }, [source.url]);
-
-  const repeated = new Map<string, number>();
-  const known = new Set<string>();
-  return [...(stream.subtitles ?? []), ...found].flatMap((subtitle) => {
-    const url = subtitleUrl(subtitle);
-    if (!url || known.has(url)) return [];
-    known.add(url);
-    const name = languageName(subtitle.lang);
-    const count = (repeated.get(name) ?? 0) + 1;
-    repeated.set(name, count);
-    return [{ url, title: count > 1 ? `${name} ${count}` : name, language: subtitle.lang }];
-  });
 }

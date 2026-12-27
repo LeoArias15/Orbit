@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChartColumn,
   Captions,
+  Cast,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -66,6 +67,7 @@ const icons = {
   audio: AudioLines,
   subtitles: Captions,
   fullscreen: Maximize,
+  tv: Cast,
 };
 
 export function Icon({ name, size = 24 }: { name: keyof typeof icons; size?: number }) {
