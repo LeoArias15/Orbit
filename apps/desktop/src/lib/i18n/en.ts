@@ -169,8 +169,8 @@ export const en = {
   "Ninguna de las fuentes comprobadas abre.": "None of the checked sources open.",
   "Se puede ver por P2P, que está apagado. Actívalo en Add-ons.":
     "It can be watched over P2P, which is off. Turn it on in Add-ons.",
-  "Tus Add-ons solo tienen torrents, y nadie ha comprobado su autor ni su licencia. Orbit no los reproduce.":
-    "Your add-ons only have torrents, and nobody has verified their author or license. Orbit doesn't play them.",
+  "Tus Add-ons solo tienen torrents en un formato que Orbit no reconoce.":
+    "Your add-ons only have torrents in a format Orbit doesn't recognize.",
   "Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este episodio.":
     "None of your add-ons have a video Orbit can play for this episode.",
   "Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este título.":
@@ -187,10 +187,10 @@ export const en = {
   "Tu pantalla es de {size}. Puede trabarse en tu computadora.":
     "Your screen is {size}. It may stutter on your computer.",
   "Fuentes que Orbit dejó fuera": "Sources Orbit left out",
-  "{count} por torrent, sin autor ni licencia comprobados":
-    "{count} torrent, with no verified author or license",
-  "{count} por torrent con licencia comprobada: se ven si activas P2P en Add-ons":
-    "{count} torrent with a verified license: watchable if you turn on P2P in Add-ons",
+  "{count} por torrent en un formato que Orbit no reconoce":
+    "{count} torrent in a format Orbit doesn't recognize",
+  "{count} por torrent: se ven si activas P2P en Add-ons":
+    "{count} torrent: watchable if you turn on P2P in Add-ons",
   "{count} de YouTube": "{count} from YouTube",
   "{count} que abren otra página": "{count} that open another page",
   "{count} con un formato desconocido": "{count} in an unknown format",
@@ -384,8 +384,8 @@ export const en = {
   "versión {version}": "version {version}",
   "Trae: {resources}": "Includes: {resources}",
   "Incluye contenido para adultos.": "Includes adult content.",
-  "Usa torrents. Orbit solo reproduce los que tienen autor y licencia comprobados.":
-    "Uses torrents. Orbit only plays those with a verified author and license.",
+  "Usa torrents. Orbit los reproduce si activas P2P en esta página.":
+    "Uses torrents. Orbit plays them if you turn on P2P on this page.",
   "Primero hay que configurarlo. Abre esta página en tu navegador y pega aquí el enlace que te dé: {url}":
     "It needs to be set up first. Open this page in your browser and paste here the link it gives you: {url}",
   Instalar: "Install",
@@ -394,8 +394,8 @@ export const en = {
   // P2P
   "Películas por P2P": "Movies over P2P",
   "Usar P2P": "Use P2P",
-  "Las personas que ven la película se la pasan entre sí. Orbit solo reproduce así obras cuyo autor y licencia ya se comprobaron. Los demás torrents no se abren.":
-    "People watching the movie share it with each other. Orbit only plays works this way when their author and license have been verified. Other torrents don't open.",
+  "Las personas que ven la película se la pasan entre sí. Con P2P activado, Orbit reproduce los torrents que traen tus Add-ons. Las obras cuyo autor y licencia ya se comprobaron se señalan como tales; en las demás no consta ni autor ni licencia.":
+    "People watching the movie share it with each other. With P2P on, Orbit plays the torrents your add-ons bring. Works whose author and license have been verified are marked as such; for the rest, neither author nor license is on record.",
   "Antes de activar P2P": "Before turning on P2P",
   "Antes de activarlo": "Before you turn it on",
   "**Otras personas ven tu dirección de internet** mientras ves una película por P2P.":
@@ -410,7 +410,7 @@ export const en = {
   "Usar hasta": "Use up to",
   "Límite de espacio": "Space limit",
   "Los cambios valen desde la siguiente película.": "Changes apply from the next movie.",
-  "Las {count} películas comprobadas": "The {count} verified movies",
+  "Las {count} películas con autor y licencia comprobados": "The {count} movies with a verified author and license",
   "{name}, de {author}. Licencia {license}, comprobada en {evidence}. Torrent publicado por {publisher}.":
     "{name}, by {author}. License {license}, verified at {evidence}. Torrent published by {publisher}.",
   "{speed} por segundo": "{speed} per second",
@@ -489,8 +489,13 @@ export const en = {
   "TMDB respondió con un error ({status}).": "TMDB responded with an error ({status}).",
   "P2P está apagado. Puedes activarlo en Add-ons.": "P2P is off. You can turn it on in Add-ons.",
   "Se dejó de abrir la película.": "The movie stopped opening.",
-  "Orbit no reproduce este torrent: nadie ha comprobado su autor ni su licencia.":
-    "Orbit doesn't play this torrent: nobody has verified its author or license.",
+  "Ese torrent no tiene un hash válido.": "That torrent doesn't have a valid hash.",
+  "Este torrent no trae ningún video que Orbit pueda reproducir.":
+    "This torrent has no video Orbit can play.",
+  "El torrent no llegó a arrancar.": "The torrent never got going.",
+  "No se pudo arrancar la descarga por P2P.": "Couldn't start the P2P download.",
+  "No se pudo elegir el video dentro del torrent.": "Couldn't pick the video inside the torrent.",
+  "No se pudo leer la lista de archivos del torrent.": "Couldn't read the torrent's file list.",
   "No se pudo iniciar el módulo P2P.": "Couldn't start the P2P module.",
   "No se pudo abrir la película por P2P.": "Couldn't open the movie over P2P.",
   "Ahora mismo nadie está compartiendo esta película.": "Nobody is sharing this movie right now.",
