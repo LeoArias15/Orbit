@@ -1707,11 +1707,7 @@ h3 {
 
 /* Plataformas */
 .platforms .carousel-track > * {
-  flex-basis: 196px;
-}
-/* Con el espacio de abajo, da para que asomen las portadas sin tapar el título. */
-.platforms header {
-  margin-bottom: 24px;
+  flex-basis: 236px;
 }
 .country-question {
   display: flex;
@@ -1721,119 +1717,109 @@ h3 {
 }
 .platform {
   position: relative;
-  height: 104px;
+  height: 132px;
   padding: 0;
   border-radius: 24px;
-}
-/* La tarjeta baja como un cajón y deja ver las portadas que guarda detrás. */
-.platform-face,
-.platform .endless {
-  transition:
-    transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1),
-    opacity 0.25s;
-}
-.platform:is(:hover, :focus-visible) :is(.platform-face, .endless) {
-  transform: translateY(28px);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .platform:focus-visible {
   outline: 0;
 }
-.platform-face {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: inherit;
-  background: linear-gradient(160deg, #4a515b, #23282f 60%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
-  overflow: hidden;
-}
-/* El color ya está pintado debajo: solo cambia su opacidad. */
-.platform-face::before {
+.platform::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgb(255 255 255 / 0.3), transparent 55%), var(--color);
+  border-radius: inherit;
+  box-shadow: 0 14px 40px var(--color);
   opacity: 0;
   transition: opacity 0.35s;
 }
+/* En blanco y negro hasta que se señala. */
+.platform-face {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(160deg, #4a515b, #23282f 60%);
+  filter: grayscale(1);
+  overflow: hidden;
+  transition: filter 0.35s;
+}
+/* Encima de las imágenes: oscurece donde va el nombre y dibuja el borde. */
 .platform-face::after {
   content: "";
   position: absolute;
-  inset: -20% auto -20% 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
-  transform: translateX(-160%) skewX(-18deg);
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: inherit;
+  background: linear-gradient(rgb(8 10 13 / 0.1) 20%, rgb(8 10 13 / 0.9));
 }
-.platform-name {
-  position: relative;
-  z-index: 1;
-  font: 600 23px/1.1 var(--title-font);
-  color: #d5dbe2;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
-  transition: color 0.35s;
-}
-/* Capa propia: la portada de en medio va sobre las otras, no sobre la tarjeta. */
-.platform-covers {
+.platform-image {
   position: absolute;
   inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.platform-covers img {
-  position: absolute;
-  bottom: 8px;
-  left: calc(50% - 32px);
-  width: 64px;
-  height: 96px;
-  border-radius: 10px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  box-shadow: 0 8px 18px rgb(0 0 0 / 0.45);
-  filter: grayscale(1);
+}
+.platform-image:not(:first-child) {
   opacity: 0;
-  transform-origin: 50% 100%;
-  transition:
-    transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1),
-    filter 0.45s,
-    opacity 0.2s;
+}
+.platform-label {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 13px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.platform-label img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.5);
+}
+.platform-name {
+  font: 600 20px/1.1 var(--title-font);
+  text-align: left;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
 }
 .platform .endless {
   opacity: 0;
+  transition: opacity 0.25s;
 }
 .platform .endless :is(.orbit-trail, .orbit-dot) {
   animation: none;
 }
 .platform:is(:hover, :focus-visible) {
   z-index: 1;
+  transform: scale(1.05);
 }
-.platform:is(:hover, :focus-visible) .platform-face::before,
+.platform:is(:hover, :focus-visible) .platform-face {
+  filter: none;
+}
+.platform:is(:hover, :focus-visible)::before {
+  opacity: 0.45;
+}
 .platform:is(:hover, :focus-visible) .endless {
   opacity: 1;
 }
-.platform:is(:hover, :focus-visible) .platform-face::after {
-  transform: translateX(330%) skewX(-18deg);
-  transition: transform 0.8s ease-out;
+/* Mientras se señala, pasan sus títulos populares. */
+.platform:is(:hover, :focus-visible) .platform-image:nth-child(2) {
+  animation: pass 6s 1.2s infinite;
 }
-.platform:is(:hover, :focus-visible) .platform-name {
-  color: #fff;
+.platform:is(:hover, :focus-visible) .platform-image:nth-child(3) {
+  animation: pass 6s 3.2s infinite;
 }
-.platform:is(:hover, :focus-visible) .platform-covers img {
-  filter: none;
-  opacity: 1;
-  transform: translateY(-20px);
-}
-.platform:is(:hover, :focus-visible) .platform-covers img:nth-child(1) {
-  transform: translate(-46px, -10px) rotate(-9deg);
-}
-.platform:is(:hover, :focus-visible) .platform-covers img:nth-child(2) {
-  z-index: 1;
-  transition-delay: 0.05s;
-}
-.platform:is(:hover, :focus-visible) .platform-covers img:nth-child(3) {
-  transform: translate(46px, -10px) rotate(9deg);
-  transition-delay: 0.1s;
+@keyframes pass {
+  8%,
+  33% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0;
+  }
 }
 .platform:is(:hover, :focus-visible) .endless .orbit-trail {
   animation: chase 2.4s linear infinite;

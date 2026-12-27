@@ -18,6 +18,7 @@ it.runIf(key)("TMDB acepta la clave y responde con el formato esperado", async (
   const list = await platforms.list("MX");
   console.log(list.map((it) => `${it.name} ${JSON.stringify(it.providers)}`).join("\n"));
   expect(list.length).toBeGreaterThan(4);
+  expect(list.every(({ logo }) => logo)).toBe(true);
   for (const platform of list) {
     const counts = await Promise.all([
       platforms.titles(platform, "movie", "popular"),

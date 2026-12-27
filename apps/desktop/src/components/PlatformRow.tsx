@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import type { Platform } from "@orbit/platforms";
+import { type Platform, cardImage } from "@orbit/platforms";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import type { Open } from "../App";
 import { platforms, platformsReady } from "../lib/backend";
@@ -11,8 +11,10 @@ import { Carousel } from "./Carousel";
 import { CountryChoice } from "./CountryChoice";
 import { EndlessOrbit } from "./Orbit";
 
-/** Portadas que asoman detrás de cada tarjeta. */
-const COVERS = 3;
+/** Imágenes de títulos populares que pasan por cada tarjeta al señalarla. */
+const IMAGES = 3;
+/** Medidas de la tarjeta, las mismas que en styles.css. */
+const CARD = { width: 236, height: 132, radius: 24 };
 
 /** Fila de Inicio con una tarjeta por plataforma. Sin clave de TMDB no aparece. */
 export function PlatformRow({ open }: { open: Open }) {
@@ -100,9 +102,9 @@ function PlatformCard({ platform, open }: { platform: Platform; open: Open }) {
     () => platforms.titles(platform, platform.providers.movie ? "movie" : "series", "popular"),
     [platform],
   );
-  const covers = (popular.status === "done" ? popular.value : [])
-    .filter(({ poster }) => poster)
-    .slice(0, COVERS);
+  const images = (popular.status === "done" ? popular.value : [])
+    .flatMap(({ background }) => background ?? [])
+    .slice(0, IMAGES);
   return (
     <button
       type="button"
@@ -116,15 +118,22 @@ function PlatformCard({ platform, open }: { platform: Platform; open: Open }) {
         })
       }
     >
-      <span className="platform-covers" aria-hidden="true">
-        {covers.map(({ id, poster }) => (
-          <img key={id} src={poster} alt="" />
-        ))}
-      </span>
       <span className="platform-face">
-        <span className="platform-name">{platform.name}</span>
+        {images.map((image) => (
+          <img
+            key={image}
+            className="platform-image"
+            src={cardImage(image)}
+            srcSet={`${cardImage(image)} 1x, ${cardImage(image, true)} 2x`}
+            alt=""
+          />
+        ))}
+        <span className="platform-label">
+          {platform.logo && <img src={platform.logo} alt="" />}
+          <span className="platform-name">{platform.name}</span>
+        </span>
       </span>
-      <EndlessOrbit width={196} height={104} radius={24} />
+      <EndlessOrbit {...CARD} />
     </button>
   );
 }

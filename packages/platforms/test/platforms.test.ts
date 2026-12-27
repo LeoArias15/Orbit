@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type FetchTmdb, Platforms, platformOf, searchUrl } from "../src";
+import { type FetchTmdb, Platforms, cardImage, platformOf, searchUrl } from "../src";
 
 const answers: Record<string, unknown> = {
   "watch/providers/movie": {
     results: [
-      { provider_id: 8, provider_name: "Netflix" },
+      { provider_id: 8, provider_name: "Netflix", logo_path: "/n.jpg" },
       { provider_id: 119, provider_name: "Amazon Prime Video" },
       { provider_id: 1, provider_name: "Otra" },
     ],
@@ -89,6 +89,15 @@ describe("Platforms", () => {
     });
     expect(await platforms.best("series", ["Terror"])).toEqual([]);
     expect(asked).toHaveLength(1);
+  });
+
+  it("da el icono de cada una y sus imágenes en tamaño de tarjeta", async () => {
+    const list = await client().platforms.list("MX");
+    expect(list.map(({ logo }) => logo)).toEqual([
+      "https://image.tmdb.org/t/p/w154/n.jpg",
+      undefined,
+    ]);
+    expect(cardImage("https://image.tmdb.org/t/p/w1280/a.jpg")).toMatch(/\/w300\/a.jpg$/);
   });
 
   it("pregunta por el país que se le pide", async () => {

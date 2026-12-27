@@ -25,7 +25,7 @@ const IMAGES = "https://image.tmdb.org/t/p";
 interface KnownPlatform {
   id: string;
   name: string;
-  /** Color que toma su tarjeta. */
+  /** Color con el que brilla su tarjeta. */
   color: string;
   /** Nombres que usa TMDB, del preferido al último. */
   names: string[];
@@ -116,6 +116,8 @@ export interface Platform {
   id: string;
   name: string;
   color: string;
+  /** Icono cuadrado de su app. */
+  logo: string | undefined;
   /** Código del país del que es la oferta: «MX». */
   country: string;
   /** Identificador en TMDB para cada tipo que ofrece en el país. */
@@ -150,10 +152,16 @@ export function searchUrl(platformId: string, title: string): string | undefined
   return search && search + encodeURIComponent(title);
 }
 
+/** La imagen de fondo de un título, en el tamaño de una tarjeta. */
+export const cardImage = (background: string, sharp = false): string =>
+  background.replace("/w1280/", sharp ? "/w780/" : "/w300/");
+
 const text = z.string().min(1).optional().catch(undefined);
 
 const providersSchema = z.object({
-  results: z.array(z.object({ provider_id: z.number(), provider_name: z.string() })),
+  results: z.array(
+    z.object({ provider_id: z.number(), provider_name: z.string(), logo_path: text }),
+  ),
 });
 const titleSchema = z
   .object({
@@ -238,16 +246,19 @@ export class Platforms {
         const path = `watch/providers/${paths[type]}`;
         const params = { watch_region: country, language: LANGUAGE };
         const { results } = read(providersSchema, await this.fetchTmdb(path, params));
-        return new Map(results.map((it) => [plain(it.provider_name), it.provider_id]));
+        return new Map(results.map((it) => [plain(it.provider_name), it]));
       }),
     );
     return known.flatMap(({ id, name, color, names }) => {
       const providers: Platform["providers"] = {};
+      let logo: string | undefined;
       types.forEach((type, index) => {
         const provider = names.map((it) => answers[index]!.get(plain(it))).find((it) => it);
-        if (provider) providers[type] = provider;
+        if (!provider) return;
+        providers[type] = provider.provider_id;
+        logo ??= provider.logo_path && `${IMAGES}/w154${provider.logo_path}`;
       });
-      return Object.keys(providers).length > 0 ? [{ id, name, color, country, providers }] : [];
+      return Object.keys(providers).length > 0 ? [{ id, name, color, logo, country, providers }] : [];
     });
   }
 
