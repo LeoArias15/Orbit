@@ -30,7 +30,7 @@ const WANTED = 4;
 export type RankedSource = Ranked<PlayableStream>;
 
 const turnOf = ({ item, verdict }: RankedSource) =>
-  verdict === "tooHeavy" ? 2 : item.work ? 1 : 0;
+  verdict === "tooHeavy" ? 2 : item.torrent ? 1 : 0;
 
 export interface Sources {
   status: "loading" | "done" | "failed";
