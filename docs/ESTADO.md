@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.11.0. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.12.0. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 
@@ -18,6 +18,8 @@
 - «¿Qué veo hoy?»: propone tres títulos según el tiempo, el humor, las calificaciones y el historial. Se decide en la computadora; a TMDB solo se le piden títulos por género y duración.
 - Calendario de las series que se siguen, con aviso al abrir Orbit cuando salió un episodio. Las fechas son las de los Add-ons. Con Orbit cerrado no avisa.
 - Tu año: horas, meses, géneros y mejor calificadas, con lo que guarda el historial. Lo visto dos veces cuenta una.
+- Las teclas multimedia, los audífonos y el panel de Ubuntu pausan, adelantan y pasan de capítulo.
+- «Saltar intro», en los episodios que alguien haya marcado en IntroDB o SkipDB. Orbit les dice qué episodio es y cuánto dura, nada más. Las series que no usan identificadores de IMDb no lo tienen.
 - Quitar un título de «Seguir viendo» sin borrar su historial.
 - Actualizaciones desde la app: Orbit busca versiones nuevas al abrirse y cada 3 horas, avisa en la barra y las instala con un clic y la contraseña del sistema. La primera que lo trae, la 0.9.0, se instala a mano.
 - Biblioteca, historial, calificaciones y listas, guardados en la computadora.

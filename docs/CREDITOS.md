@@ -28,6 +28,14 @@ Este producto usa la API de TMDB, pero TMDB no lo avala ni lo certifica. La disp
 
 Los nombres de las plataformas son marcas de sus dueños. Orbit los escribe con texto y no usa sus logos.
 
+## Entradas de los episodios
+
+Los tiempos de «Saltar intro» los marca la gente en [IntroDB](https://introdb.app) y [SkipDB](https://skipdb.tv), que los publican con la licencia [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Orbit pregunta por un episodio cuando se reproduce y no guarda ni publica copias.
+
+## Controles del sistema
+
+[mpris-server](https://github.com/SeaDve/mpris-server), con licencia MPL 2.0, comunica a Orbit con el escritorio.
+
 ## P2P
 
 | Pieza | Para qué | Licencia |

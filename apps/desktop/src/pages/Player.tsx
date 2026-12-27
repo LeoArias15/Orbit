@@ -13,16 +13,19 @@ import { Icon, Logo } from "../components/Icon";
 import { UpNext } from "../components/UpNext";
 import { SourceOptions, sourceName } from "../components/SourcePanel";
 import {
+  type MediaOrder,
   type PlayerState,
   type Track,
   addonClient,
   exitFullscreen,
+  mediaControls,
   player,
   toggleFullscreen,
 } from "../lib/backend";
 import { errorText } from "../lib/errorText";
 import { clock, languageName, savedEpisode } from "../lib/format";
 import { localeTag, t, translateError } from "../lib/i18n";
+import { useIntro } from "../lib/useIntro";
 import type { LibraryStore } from "../lib/useLibrary";
 import type { RankedSource } from "../lib/useSources";
 
@@ -37,6 +40,8 @@ const ATTEMPTS = 3;
  * margen vienen de stremio-video (MIT): ver docs/CREDITOS.md.
  */
 const END_MARGIN = 60;
+/** Con menos que esto por delante, saltar la entrada ya no sirve. */
+const INTRO_MARGIN = 2;
 const DELAY_STEP = 0.5;
 const SIZE_STEP = 0.1;
 /** Altura de los subtítulos para que la barra no los tape. */
@@ -92,6 +97,12 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
   );
   const { duration } = state;
   const credits = duration !== null && inCredits({ position: state.position, duration });
+  const intro = useIntro(playback, current.item.source.url, duration);
+  const inIntro =
+    intro !== undefined &&
+    state.status === "ready" &&
+    state.position >= intro.start &&
+    state.position < intro.end - INTRO_MARGIN;
   const subtitles = useAddonSubtitles(playback, current, addons);
 
   useEffect(() => {
@@ -220,6 +231,27 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
     else if (!(await exitFullscreen())) back();
   };
 
+  useMediaControls(playback, next !== undefined, (order) => {
+    switch (order.type) {
+      case "play":
+        return run(player.setPaused(false));
+      case "pause":
+        return run(player.setPaused(true));
+      case "toggle":
+        return togglePause();
+      case "skip":
+        return seekTo(state.position + order.seconds);
+      case "seek":
+        return seekTo(order.seconds);
+      case "volume":
+        return changeVolume(order.volume);
+      case "next":
+        return setEnded(next !== undefined);
+      case "stop":
+        return back();
+    }
+  });
+
   const shortcuts: Record<string, () => void> = {
     " ": togglePause,
     k: togglePause,
@@ -327,6 +359,12 @@ function VideoPlayer(props: PlayerProps & { go: (playback: Playback) => void }) 
         </p>
       )}
 
+      {inIntro && !menu && (
+        <button type="button" className="next-up smoked" onClick={() => seekTo(intro.end)}>
+          <Icon name="skip" size={22} />
+          {t("Saltar intro")}
+        </button>
+      )}
       {next && credits && !menu && (
         <button type="button" className="next-up smoked" onClick={() => setEnded(true)}>
           <Icon name="skip" size={22} />
@@ -559,6 +597,25 @@ function Slider(props: {
       onPointerUp={(event) => onCommit?.(event.currentTarget.valueAsNumber)}
     />
   );
+}
+
+/** Enseña el video en el panel del sistema y obedece lo que se pida desde ahí. */
+function useMediaControls(
+  { title, episode }: Playback,
+  hasNext: boolean,
+  obey: (order: MediaOrder) => void,
+) {
+  const latest = useRef(obey);
+  latest.current = obey;
+  useEffect(() => {
+    const image = title.poster ?? title.background;
+    void mediaControls.show({ title: title.name, episode: savedEpisode(episode), image, hasNext });
+    const listening = mediaControls.onOrder((order) => latest.current(order));
+    return () => {
+      void mediaControls.hide();
+      void listening.then((stopListening) => stopListening());
+    };
+  }, []);
 }
 
 /** Muestra los controles al mover el ratón y los oculta tras un rato quieto. */

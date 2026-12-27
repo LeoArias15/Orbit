@@ -221,6 +221,7 @@ export const en = {
   "La fuente no responde o su formato no es compatible.":
     "The source isn't responding or its format isn't supported.",
   "Volver a la ficha": "Back to details",
+  "Saltar intro": "Skip intro",
   "Siguiente capítulo": "Next episode",
   "Siguiente capítulo de {title}": "Next episode of {title}",
   "Orbit no encontró una fuente que funcione.": "Orbit didn't find a working source.",

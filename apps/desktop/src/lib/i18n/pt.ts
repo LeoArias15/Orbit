@@ -225,6 +225,7 @@ export const pt: Record<Message, string> = {
   "La fuente no responde o su formato no es compatible.":
     "A fonte não responde ou o formato não é compatível.",
   "Volver a la ficha": "Voltar aos detalhes",
+  "Saltar intro": "Pular abertura",
   "Siguiente capítulo": "Próximo episódio",
   "Siguiente capítulo de {title}": "Próximo episódio de {title}",
   "Orbit no encontró una fuente que funcione.": "O Orbit não encontrou uma fonte que funcione.",
