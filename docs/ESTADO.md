@@ -12,7 +12,7 @@
 - Cambiar de fuente sin salir del video. Si la conexión se corta antes del final, Orbit sigue con otra.
 - El Add-on de prueba, Cine abierto, con películas de dominio público y cine abierto.
 - El diseño de vidrio y carruseles, con ratón o con las flechas del teclado. A Fabian le gustó. El punto azul da una vuelta de 8 segundos a la portada del destacado y al terminar pasa al siguiente. Se detiene mientras se usa.
-- Películas por P2P, solo con autor y licencia comprobados. Viene apagado. Por ahora son cuatro, de Blender. Ver [P2P.md](P2P.md).
+- Películas por P2P desde los Add-ons, si se activa. Viene apagado. Las obras con autor y licencia comprobados se señalan. Ver [P2P.md](P2P.md).
 - Las plataformas en Inicio, cada una con su página de películas y series. Los datos son de TMDB y JustWatch, para el país que escoge la persona. Sirven para descubrir: Netflix y las demás no dejan ver su contenido en otras apps.
 - En cada ficha, «Fuera de Orbit»: abre el título en su plataforma y las páginas web que ofrecen los Add-ons.
 - La ficha toma los colores de la portada.
@@ -32,7 +32,7 @@
 
 ## Qué no se reproduce
 
-- Los torrents que no están en el catálogo comprobado, y por tanto los de Torrentio.
+- Pegar un magnet o abrir un archivo `.torrent` propio, por ahora.
 - Los videos de YouTube y los enlaces que abren otra página, como los de WatchHub: esos se abren en el navegador.
 - Lo que pide una cuenta o tiene protección contra copia.
 
