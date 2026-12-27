@@ -38,7 +38,6 @@ Al cerrar la fase 2, Fabian eligió empezar la fase 3 por el «Módulo P2P autor
 
 ## Por comprobar del módulo P2P
 
-- Que encuentre personas compartiendo en la red pública desde la computadora de Fabian. Hasta ahora se probó con otro cliente (aria2) en la misma máquina.
 - En un sistema con IPv6 desactivado por completo, el módulo no arranca y Orbit lo dice.
 
 ## Lo que sigue en la fase 3

@@ -288,7 +288,9 @@ mod tests {
 
         let (wrong, _) = request(&format!("{}0", engine.url), "bytes=0-").await;
         assert!(wrong.starts_with("HTTP/1.1 404"), "{wrong}");
-        assert_eq!(engine.torrent.only_files(), Some(vec![0]));
+        // Su sitio en el torrent depende del orden en que el disco da los archivos.
+        let film = sharer.catalogue.find(&sharer.info_hash).unwrap().file_index;
+        assert_eq!(engine.torrent.only_files(), Some(vec![film]));
     }
 
     #[tokio::test(flavor = "multi_thread")]
