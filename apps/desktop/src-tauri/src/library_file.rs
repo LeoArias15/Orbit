@@ -34,6 +34,27 @@ pub fn write_library(
     write(&library_path(&app)?, &json).map_err(|error| error.to_string())
 }
 
+/// Deja una copia de la biblioteca en Descargas y devuelve dónde quedó.
+#[tauri::command(async)]
+pub fn backup_library(app: AppHandle, json: String, stamp: String) -> Result<String, String> {
+    let folder = app
+        .path()
+        .download_dir()
+        .map_err(|error| error.to_string())?;
+    let path = folder.join(backup_name(&stamp)?);
+    write(&path, &json).map_err(|error| error.to_string())?;
+    Ok(path.display().to_string())
+}
+
+/// La fecha viene de la interfaz: solo cifras y guiones, para que no pueda
+/// escribir en otra carpeta.
+fn backup_name(stamp: &str) -> Result<String, String> {
+    if stamp.is_empty() || !stamp.bytes().all(|it| it.is_ascii_digit() || it == b'-') {
+        return Err("La fecha de la copia no es válida.".into());
+    }
+    Ok(format!("Orbit-biblioteca-{stamp}.json"))
+}
+
 fn read(path: &Path) -> Result<Option<String>, String> {
     match fs::read_to_string(path) {
         Ok(json) => Ok(Some(json)),
@@ -58,6 +79,16 @@ pub(crate) fn write(path: &Path, json: &str) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_backups_without_leaving_the_folder() {
+        assert_eq!(
+            backup_name("2026-12-27-101500"),
+            Ok("Orbit-biblioteca-2026-12-27-101500.json".into())
+        );
+        assert!(backup_name("../x").is_err());
+        assert!(backup_name("").is_err());
+    }
 
     #[test]
     fn keeps_the_last_version_written() {

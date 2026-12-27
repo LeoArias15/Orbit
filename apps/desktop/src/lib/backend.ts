@@ -139,6 +139,7 @@ export const saveFollowed = (shows: FollowedShow[]) => invoke<void>("save_follow
 export const libraryFile = {
   read: () => invoke<string | null>("read_library"),
   write: (json: string) => invoke<void>("write_library", { json }),
+  backup: (json: string, stamp: string) => invoke<string>("backup_library", { json, stamp }),
 };
 
 export function deviceInfo(): Promise<Device> {

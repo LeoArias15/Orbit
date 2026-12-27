@@ -55,6 +55,7 @@ fn main() {
             source_check::check_source,
             library_file::read_library,
             library_file::write_library,
+            library_file::backup_library,
             intro::find_intro,
             links::open_link,
             media::media_show,

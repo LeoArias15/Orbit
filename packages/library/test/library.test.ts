@@ -4,6 +4,7 @@ import {
   type Title,
   createList,
   deleteList,
+  clearHistory,
   emptyLibrary,
   entryOf,
   followingVideo,
@@ -100,6 +101,13 @@ describe("historial", () => {
     library = watch(library, "a", 200, 2);
     expect(names(viewedEntries(library))).toEqual(["a", "b"]);
     expect(names(viewedEntries(forgetViewings(library, title("a"))))).toEqual(["b"]);
+  });
+
+  it("borrar el historial deja lo calificado", () => {
+    let library = watch(watch(emptyLibrary, "a", 100, 0), "b", 100, 1);
+    library = clearHistory(setRating(library, title("a"), 9, at(2)));
+    expect(viewedEntries(library)).toEqual([]);
+    expect(entryOf(library, title("a"))).toMatchObject({ rating: 9 });
   });
 
   it("quitar de «Seguir viendo» conserva el historial, y verlo otra vez lo devuelve", () => {

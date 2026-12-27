@@ -2484,3 +2484,46 @@ h3 {
   margin-top: 10px;
   overflow: auto;
 }
+.setting-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+}
+.setting-confirm p {
+  flex: 1 1 100%;
+}
+.setting-message {
+  overflow-wrap: anywhere;
+}
+.setting > button {
+  flex: none;
+}
+.shortcuts .setting {
+  margin: 0;
+  padding-block: 10px;
+}
+kbd {
+  display: inline-block;
+  min-width: 34px;
+  margin-left: 8px;
+  padding: 4px 10px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 8px;
+  font: inherit;
+  text-align: center;
+}
+/* «Menos animaciones». La cuenta del siguiente capítulo sigue: es un reloj. */
+[data-calm] *:not(.orbit, .orbit *),
+[data-calm] ::before,
+[data-calm] ::after {
+  animation: none !important;
+  transition: none !important;
+}
+[data-calm] .carousel-track > * {
+  opacity: 1 !important;
+}
+[data-calm] .orbit.endless {
+  display: none;
+}

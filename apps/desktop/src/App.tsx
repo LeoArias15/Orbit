@@ -179,6 +179,8 @@ export function App() {
             updates={updates}
             art={art}
             open={open}
+            library={library}
+            change={change}
           />
         );
       case "import":

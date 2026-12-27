@@ -55,7 +55,7 @@ export function PlatformRow({ open }: { open: Open }) {
       action={
         <>
           {countryChoice}
-          <Chooser all={all} hidden={hidden} setShown={setShown} />
+          <PlatformChooser all={all} hidden={hidden} setShown={setShown} />
         </>
       }
     >
@@ -141,15 +141,16 @@ function PlatformCard({ platform, open }: { platform: Platform; open: Open }) {
   );
 }
 
-function Chooser(props: {
+export function PlatformChooser(props: {
   all: Platform[];
   hidden: string[];
   setShown: (id: string, shown: boolean) => void;
+  className?: string;
 }) {
-  const { all, hidden, setShown } = props;
+  const { all, hidden, setShown, className = "link" } = props;
   return (
     <Popover.Root>
-      <Popover.Trigger className="link">{t("Elegir")}</Popover.Trigger>
+      <Popover.Trigger className={className}>{t("Elegir")}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="floating" sideOffset={8} align="end">
           <Popover.Popup className="popup" aria-label={t("Plataformas en Inicio")}>
