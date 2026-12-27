@@ -7,6 +7,7 @@ import {
   type Device,
   type PlayableSource,
   type SourceCheck,
+  type TorrentSource,
   remember,
 } from "@orbit/addons";
 import { Platforms } from "@orbit/platforms";
@@ -100,7 +101,7 @@ export interface P2pWork {
 
 export interface P2pOverview {
   settings: P2pSettings;
-  /** Los únicos torrents que el módulo acepta. */
+  /** Las obras comprobadas, para señalarlas. No son las únicas que se reproducen. */
   works: P2pWork[];
 }
 
@@ -109,8 +110,20 @@ const P2P = "orbit-p2p:";
 export const p2p = {
   overview: () => invoke<P2pOverview>("p2p_overview"),
   configure: (settings: P2pSettings) => invoke<void>("p2p_configure", { settings }),
-  /** El módulo la cambia por una dirección local al reproducirla. */
-  source: ({ infoHash }: P2pWork): PlayableSource => ({ url: P2P + infoHash, headers: {} }),
+  /**
+   * Un torrent como fuente. El módulo P2P lo cambia por una dirección
+   * local al reproducirlo. El archivo y los trackers viajan en la
+   * propia dirección para que dos fuentes del mismo torrent con
+   * distinto archivo no se confundan entre sí.
+   */
+  source: ({ infoHash, fileIdx, filename, trackers }: TorrentSource): PlayableSource => {
+    const params = new URLSearchParams();
+    if (fileIdx !== undefined) params.set("file", String(fileIdx));
+    if (filename) params.set("name", filename);
+    for (const tracker of trackers) params.append("tr", tracker);
+    const query = params.toString();
+    return { url: P2P + infoHash + (query ? `?${query}` : ""), headers: {} };
+  },
 };
 
 const isP2p = ({ url }: PlayableSource) => url.startsWith(P2P);
@@ -118,7 +131,18 @@ const isP2p = ({ url }: PlayableSource) => url.startsWith(P2P);
 /** El reproductor recibe siempre un enlace HTTP, venga de donde venga. */
 async function webUrl(source: PlayableSource): Promise<string> {
   if (isP2p(source)) {
-    return invoke<string>("p2p_open", { infoHash: source.url.slice(P2P.length) });
+    const rest = source.url.slice(P2P.length);
+    const mark = rest.indexOf("?");
+    const infoHash = mark < 0 ? rest : rest.slice(0, mark);
+    const params = new URLSearchParams(mark < 0 ? "" : rest.slice(mark + 1));
+    const file = params.get("file");
+    const fileIdx = file !== null && /^\d+$/.test(file) ? Number(file) : null;
+    return invoke<string>("p2p_open", {
+      infoHash,
+      fileIdx,
+      filename: params.get("name"),
+      trackers: params.getAll("tr"),
+    });
   }
   await invoke<void>("p2p_close");
   return source.url;
