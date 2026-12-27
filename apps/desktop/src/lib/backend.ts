@@ -220,6 +220,40 @@ export const player = {
     listen<PlayerEvent>("player", ({ payload }) => handler(payload)),
 };
 
+/** Segundos desde el inicio del video. */
+export interface Intro {
+  start: number;
+  end: number;
+}
+
+export const findIntro = (episode: {
+  imdb: string;
+  season: number;
+  episode: number;
+  duration: number;
+}) => invoke<Intro | null>("find_intro", episode);
+
+/** Mismos nombres que en apps/desktop/src-tauri/src/media.rs. */
+export interface MediaVideo {
+  title: string;
+  episode: string | undefined;
+  image: string | undefined;
+  hasNext: boolean;
+}
+
+/** Lo que se pide con las teclas multimedia, los audífonos o el panel del sistema. */
+export type MediaOrder =
+  | { type: "play" | "pause" | "toggle" | "stop" | "next" }
+  | { type: "skip" | "seek"; seconds: number }
+  | { type: "volume"; volume: number };
+
+export const mediaControls = {
+  show: (video: MediaVideo) => invoke<void>("media_show", { video }),
+  hide: () => invoke<void>("media_show", { video: null }),
+  onOrder: (handler: (order: MediaOrder) => void): Promise<UnlistenFn> =>
+    listen<MediaOrder>("media", ({ payload }) => handler(payload)),
+};
+
 export async function toggleFullscreen(): Promise<void> {
   const window = getCurrentWindow();
   await window.setFullscreen(!(await window.isFullscreen()));

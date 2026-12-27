@@ -4,8 +4,10 @@ compile_error!("Orbit solo funciona en Linux por ahora");
 mod addon_http;
 mod commands;
 mod device;
+mod intro;
 mod library_file;
 mod links;
+mod media;
 mod p2p;
 mod source_check;
 mod tmdb;
@@ -39,7 +41,9 @@ fn main() {
             source_check::check_source,
             library_file::read_library,
             library_file::write_library,
+            intro::find_intro,
             links::open_link,
+            media::media_show,
             tmdb::tmdb_ready,
             tmdb::tmdb_get,
             updates::update_check,
@@ -67,9 +71,11 @@ fn main() {
             let window = app.get_webview_window("main").ok_or("falta la ventana")?;
             let keep_awake = video::KeepAwake::new(&window)?;
             let handle = app.handle().clone();
+            app.manage(media::MediaControls::new(app.handle())?);
             let player = Arc::new(Player::new(move |event| {
                 if let PlayerEvent::State { state } = &event {
                     keep_awake.follow(state);
+                    handle.state::<media::MediaControls>().follow(state);
                 }
                 if let Err(error) = handle.emit("player", &event) {
                     log::error!("no se pudo avisar a la interfaz: {error}");
