@@ -16,7 +16,7 @@
 - La ficha toma los colores de la portada.
 - Al terminar un episodio, el punto azul cuenta 10 segundos y empieza el siguiente. En los créditos se puede saltar antes. Los especiales y lo que no se ha estrenado no cuentan.
 - «¿Qué veo hoy?»: propone tres títulos según el tiempo, el humor, las calificaciones y el historial. Se decide en la computadora; a TMDB solo se le piden títulos por género y duración.
-- Calendario de las series que se siguen, con aviso al abrir Orbit cuando salió un episodio. Las fechas son las de los Add-ons. Con Orbit cerrado no avisa.
+- Calendario de las series que se siguen, con aviso al abrir Orbit cuando salió un episodio. Las fechas son las de los Add-ons. Con Orbit cerrado avisa el sistema: un temporizador (`orbit-avisos.timer`) pregunta cada 3 horas a los mismos Add-ons. Se enciende al abrir Orbit una vez, y la computadora tiene que estar prendida.
 - Tu año: horas, meses, géneros y mejor calificadas, con lo que guarda el historial. Lo visto dos veces cuenta una.
 - Las teclas multimedia, los audífonos y el panel de Ubuntu pausan, adelantan y pasan de capítulo.
 - «Saltar intro», en los episodios que alguien haya marcado en IntroDB o SkipDB. Orbit les dice qué episodio es y cuánto dura, nada más. Las series que no usan identificadores de IMDb no lo tienen.

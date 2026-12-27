@@ -39,6 +39,8 @@
         "depends": ["libmpv2", "libegl1", "pkexec"],
         "recommends": ["va-driver-all"],
         "files": {
+          "/usr/lib/systemd/user/orbit-avisos.service": "systemd/orbit-avisos.service",
+          "/usr/lib/systemd/user/orbit-avisos.timer": "systemd/orbit-avisos.timer",
           "/usr/share/doc/orbit/LICENSE": "../../../LICENSE",
           "/usr/share/doc/orbit/CREDITOS.md": "../../../docs/CREDITOS.md"
         }

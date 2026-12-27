@@ -19,7 +19,7 @@ Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta 
 - **Saltar intro.** En los episodios donde alguien ya marcó la entrada.
 - **Controles de Ubuntu.** Pausa, adelanta y pasa de capítulo con las teclas multimedia, los audífonos o el panel del sistema.
 - **¿Qué veo hoy?** Le dices cuánto tiempo tienes y de qué humor estás, y te propone tres títulos según tus calificaciones.
-- **Calendario.** Sigue una serie y Orbit te avisa, al abrirse, cuando salió un episodio nuevo.
+- **Calendario.** Sigue una serie y Orbit te avisa cuando sale un episodio nuevo, también si está cerrado.
 - **Tu biblioteca.** Por ver, historial, calificaciones, listas y el resumen de tu año. Todo se guarda en tu computadora. Puedes traer lo que tenías en Letterboxd.
 - **Plataformas.** Qué hay en Netflix, Prime Video, Disney+ y otras en tu país, con un botón para abrirlo en tu navegador.
 

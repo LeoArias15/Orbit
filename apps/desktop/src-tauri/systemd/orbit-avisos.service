@@ -1,0 +1,7 @@
+[Unit]
+Description=Episodios nuevos de las series que sigues en Orbit
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/orbit --avisos
+Nice=10

@@ -8,6 +8,7 @@ mod intro;
 mod library_file;
 mod links;
 mod media;
+mod notices;
 mod p2p;
 mod source_check;
 mod tmdb;
@@ -30,6 +31,14 @@ fn main() {
         return;
     }
 
+    if std::env::args().nth(1).as_deref() == Some(notices::ARG) {
+        if let Err(error) = notices::run() {
+            log::error!("avisos: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
         .manage(addon_http::client())
@@ -44,6 +53,7 @@ fn main() {
             intro::find_intro,
             links::open_link,
             media::media_show,
+            notices::save_followed,
             tmdb::tmdb_ready,
             tmdb::tmdb_get,
             updates::update_check,
@@ -84,6 +94,7 @@ fn main() {
             video::attach(&window, Arc::clone(&player))?;
             app.manage(player);
             updates::clean(app.handle());
+            notices::enable_timer();
             app.manage(p2p::P2p::new(app.handle())?);
             Ok(())
         })

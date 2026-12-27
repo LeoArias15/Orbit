@@ -1,4 +1,4 @@
-import type { Addon, Video } from "@orbit/addons";
+import { type Addon, type Video, metaUrls } from "@orbit/addons";
 import {
   type Entry,
   type Library,
@@ -9,7 +9,8 @@ import {
 } from "@orbit/library";
 import { load } from "@tauri-apps/plugin-store";
 import { useEffect, useState } from "react";
-import { loadMeta } from "./sources";
+import { type FollowedShow, saveFollowed } from "./backend";
+import { loadMeta, metaOrder } from "./sources";
 import { savedTitleView, videosInOrder } from "./titles";
 
 /** Orbit puede quedarse abierto varios días. */
@@ -58,6 +59,11 @@ export function useFollowed(addons: Addon[] | undefined, library: Library | unde
     };
   }, [addons, keys, turn]);
 
+  const watched = addons && library && JSON.stringify(followed.map((it) => toWatch(it, addons)));
+  useEffect(() => {
+    if (watched) saveFollowed(JSON.parse(watched) as FollowedShow[]).catch(console.error);
+  }, [watched]);
+
   const now = new Date();
   const news: NewEpisode[] =
     seenAt === undefined
@@ -79,4 +85,15 @@ export function useFollowed(addons: Addon[] | undefined, library: Library | unde
       .catch(console.error);
   };
   return { shows, news, markSeen };
+}
+
+function toWatch({ title, followedAt, viewings }: Entry, addons: Addon[]): FollowedShow {
+  const { addon } = savedTitleView(title, addons);
+  return {
+    key: keyOf(title),
+    name: title.name,
+    urls: metaUrls(metaOrder(addon, addons), title.type, title.id),
+    since: followedAt,
+    seen: viewings.map(({ videoId }) => videoId),
+  };
 }

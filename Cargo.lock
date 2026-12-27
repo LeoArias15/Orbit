@@ -3348,6 +3348,7 @@ name = "orbit"
 version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
+ "chrono",
  "env_logger",
  "gdkwayland-sys",
  "gdkx11-sys",
@@ -3366,6 +3367,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-store",
  "tokio",
+ "zbus",
 ]
 
 [[package]]

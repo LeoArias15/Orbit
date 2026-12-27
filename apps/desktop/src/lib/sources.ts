@@ -40,15 +40,16 @@ export interface WebLink {
 /** `p2pOff` es un torrent comprobado que se vería con P2P encendido. */
 export type Unsupported = Map<Exclude<StreamKind, "direct"> | "p2pOff", number>;
 
-/** La ficha de quien trajo el título tiene preferencia. */
-export function loadMeta(
+/** Quien trajo el título tiene preferencia para dar su ficha. */
+export function metaOrder(addon: Addon | undefined, addons: Addon[]): Addon[] {
+  return addon ? [addon, ...addons.filter((it) => it.manifestUrl !== addon.manifestUrl)] : addons;
+}
+
+export const loadMeta = (
   addon: Addon | undefined,
   addons: Addon[],
   { type, id }: MetaPreview,
-): Promise<Meta | undefined> {
-  const others = addons.filter((it) => it.manifestUrl !== addon?.manifestUrl);
-  return addonClient.meta(addon ? [addon, ...others] : addons, type, id);
-}
+): Promise<Meta | undefined> => addonClient.meta(metaOrder(addon, addons), type, id);
 
 export async function gatherStreams(
   addon: Addon | undefined,

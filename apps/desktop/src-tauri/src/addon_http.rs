@@ -21,7 +21,11 @@ pub fn client() -> Client {
 
 #[tauri::command]
 pub async fn fetch_addon_json(client: State<'_, Client>, url: String) -> Result<Value, String> {
-    let mut response = client.get(&url).send().await.map_err(|error| {
+    fetch(&client, &url).await
+}
+
+pub async fn fetch(client: &Client, url: &str) -> Result<Value, String> {
+    let mut response = client.get(url).send().await.map_err(|error| {
         log::warn!("{error:?}");
         if error.is_timeout() {
             "El Add-on tardó demasiado en responder."

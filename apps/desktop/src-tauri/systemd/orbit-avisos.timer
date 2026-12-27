@@ -1,0 +1,10 @@
+[Unit]
+Description=Busca episodios nuevos para Orbit cada 3 horas
+
+[Timer]
+OnCalendar=00/3:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

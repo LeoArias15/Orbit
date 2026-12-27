@@ -66,6 +66,12 @@ export function supports(
   });
 }
 
+/** Dónde pueden tener la ficha de un título, en el orden en que se pregunta. */
+export const metaUrls = (addons: Addon[], type: string, id: string): string[] =>
+  addons
+    .filter((it) => supports(it.manifest, "meta", type, id))
+    .map((it) => resourceUrl(it.manifestUrl, "meta", type, id));
+
 function supportsExtra(catalog: Catalog, name: string): boolean {
   return Boolean(
     catalog.extra?.some((extra) => extra.name === name) ||
@@ -138,9 +144,8 @@ export class AddonClient {
 
   /** Ficha del primer Add-on, por orden de instalación, que la tenga. */
   async meta(addons: Addon[], type: string, id: string): Promise<Meta | undefined> {
-    for (const addon of addons.filter((it) => supports(it.manifest, "meta", type, id))) {
+    for (const url of metaUrls(addons, type, id)) {
       try {
-        const url = resourceUrl(addon.manifestUrl, "meta", type, id);
         return (await this.request(url, metaResponseSchema)).meta;
       } catch {
         // Otro Add-on puede tenerla.

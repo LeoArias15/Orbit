@@ -124,6 +124,18 @@ async function webUrl(source: PlayableSource): Promise<string> {
   return source.url;
 }
 
+/** Mismos nombres que en apps/desktop/src-tauri/src/notices.rs. */
+export interface FollowedShow {
+  key: string;
+  name: string;
+  urls: string[];
+  since: string | undefined;
+  seen: string[];
+}
+
+/** Deja anotado de qué avisar cuando Orbit está cerrado. */
+export const saveFollowed = (shows: FollowedShow[]) => invoke<void>("save_followed", { shows });
+
 export const libraryFile = {
   read: () => invoke<string | null>("read_library"),
   write: (json: string) => invoke<void>("write_library", { json }),
