@@ -632,4 +632,11 @@ export const pt: Record<Message, string> = {
   "No se pudo preparar el video para la tele.": "Não foi possível preparar o vídeo para a TV.",
   "La tele no pudo abrir su reproductor.": "A TV não conseguiu abrir o player.",
   "Se dejó de reproducir en la tele.": "A reprodução parou na TV.",
+  "Sincronización": "Sincronização",
+  "Servidor Orbit Web": "Servidor Orbit Web",
+  "Add-ons, biblioteca, vistos y ajustes se sincronizan solos con la web.":
+    "Add-ons, biblioteca, assistidos e ajustes sincronizam sozinhos com a web.",
+  "Token de sincronización": "Token de sincronização",
+  "El que muestra Orbit Web al arrancar, en data/token.txt.":
+    "O que o Orbit Web mostra ao iniciar, em data/token.txt.",
 };
