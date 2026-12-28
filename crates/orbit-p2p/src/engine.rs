@@ -234,7 +234,7 @@ impl Engine {
                     let live = stats.live.as_ref();
                     let _ = status.send(Status {
                         phase: "downloading".to_owned(),
-                        peers: live.map(|live| live.snapshot.peer_stats.live),
+                        peers: live.map(|live| live.snapshot.peer_stats.live as u64),
                         download_mbps: live.map_or(0.0, |live| live.download_speed.mbps),
                         downloaded_bytes: stats
                             .file_progress
@@ -261,7 +261,7 @@ impl Engine {
                     .stats()
                     .live
                     .as_ref()
-                    .map_or(0, |live| live.snapshot.peer_stats.live);
+                    .map_or(0, |live| live.snapshot.peer_stats.live as u64);
                 if peers == 0 {
                     anyhow!("Nadie está compartiendo esta fuente ahora mismo: no se encontró ningún peer en {} segundos.", FIND_PEERS.as_secs())
                 } else {
@@ -271,7 +271,7 @@ impl Engine {
             .and_then(|result| result.context("Se detuvo la descarga por P2P."));
         poller.abort();
         edges?;
-        report("ready", torrent.stats().live.as_ref().map(|live| live.snapshot.peer_stats.live), 0.0, bytes.min(EDGE * 2), bytes);
+        report("ready", torrent.stats().live.as_ref().map(|live| live.snapshot.peer_stats.live as u64), 0.0, bytes.min(EDGE * 2), bytes);
 
         let url = server::serve(Arc::clone(&torrent), file_index).await?;
         Ok(Self {
