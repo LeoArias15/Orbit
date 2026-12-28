@@ -107,6 +107,21 @@ export interface P2pOverview {
 
 const P2P = "orbit-p2p:";
 
+/** Cómo va la apertura de un torrent, en vivo desde el módulo P2P. */
+export interface P2pStatus {
+  phase: "metadata" | "downloading" | "ready";
+  /** Personas conectadas; null mientras se busca la lista de archivos. */
+  peers: number | null;
+  downloadMbps: number;
+  downloadedBytes: number;
+  totalBytes: number;
+  elapsedSeconds: number;
+}
+
+/** Avisa de cada cambio de estado mientras se abre un torrent. */
+export const onP2pStatus = (handler: (status: P2pStatus) => void): Promise<UnlistenFn> =>
+  listen<P2pStatus>("p2p-status", ({ payload }) => handler(payload));
+
 export const p2p = {
   overview: () => invoke<P2pOverview>("p2p_overview"),
   configure: (settings: P2pSettings) => invoke<void>("p2p_configure", { settings }),

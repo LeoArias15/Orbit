@@ -1,6 +1,6 @@
 # Estado de Orbit
 
-27 de diciembre de 2026, versión 0.15.3. Fase 2 cerrada, fase 3 en curso.
+27 de diciembre de 2026, versión 0.15.4. Fase 2 cerrada, fase 3 en curso.
 
 ## Qué funciona hoy
 

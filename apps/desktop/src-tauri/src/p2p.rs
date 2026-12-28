@@ -6,9 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use orbit_p2p::{Catalogue, Limits, Open, Playback, Work};
+use orbit_p2p::{Catalogue, Limits, Open, Playback, Status, Work};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::watch;
 
 use crate::library_file;
@@ -92,7 +92,11 @@ impl P2p {
         turn
     }
 
-    async fn open(&self, open: &Open) -> Result<String, String> {
+    async fn open(
+        &self,
+        open: &Open,
+        on_status: impl Fn(Status) + Send + 'static,
+    ) -> Result<String, String> {
         let settings = self.settings();
         if !settings.enabled {
             return Err("P2P está apagado. Puedes activarlo en Add-ons.".into());
@@ -106,6 +110,7 @@ impl P2p {
                 open,
                 &folder,
                 settings.limits(),
+on_status,
             ) => started?,
             _ = turns.wait_for(|current| *current != turn) => {
                 orbit_p2p::clean(&folder);
@@ -169,6 +174,7 @@ pub async fn p2p_configure(p2p: State<'_, P2p>, settings: Settings) -> Result<()
 /// `trackers`, dónde encontrar a quien lo comparte.
 #[tauri::command]
 pub async fn p2p_open(
+    app: AppHandle,
     p2p: State<'_, P2p>,
     info_hash: String,
     file_idx: Option<usize>,
@@ -181,7 +187,10 @@ pub async fn p2p_open(
         filename,
         trackers,
     };
-    p2p.open(&open).await
+    p2p.open(&open, move |status| {
+        let _ = app.emit("p2p-status", &status);
+    })
+    .await
 }
 
 #[tauri::command]
@@ -219,7 +228,7 @@ mod tests {
 
         let off = module(&folder, Settings::default());
         let answer = tauri::async_runtime::block_on(
-            off.open(&Open::new("08ada5a7a6183aae1e09d831df6748d566095a10")),
+            off.open(&Open::new("08ada5a7a6183aae1e09d831df6748d566095a10"), |_| {}),
         );
         assert!(answer.unwrap_err().contains("apagado"));
         assert!(!folder.exists());

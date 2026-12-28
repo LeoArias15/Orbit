@@ -13,10 +13,12 @@ import { TvPicker } from "../components/TvPicker";
 import { UpNext } from "../components/UpNext";
 import { SourceOptions, sourceName } from "../components/SourcePanel";
 import {
+  type P2pStatus,
   type PlayerState,
   type Track,
   type Tv,
   exitFullscreen,
+  onP2pStatus,
   player,
   toggleFullscreen,
 } from "../lib/backend";
@@ -122,11 +124,34 @@ interface VideoPlayerProps extends PlayerProps {
   send: (playback: Playback, sent: Sent) => void;
 }
 
+/** Qué se ve mientras un torrent carga: peers, velocidad y avance reales. */
+function p2pLoadingText(status: P2pStatus): string {
+  if (status.phase === "metadata") {
+    return t("Buscando quién comparte esta fuente… ({seconds} s)", {
+      seconds: status.elapsedSeconds,
+    });
+  }
+  const peers = status.peers ?? 0;
+  const speed = status.downloadMbps.toLocaleString(localeTag(), {
+    maximumFractionDigits: 1,
+  });
+  const percent =
+    status.totalBytes > 0
+      ? Math.min(100, Math.round((status.downloadedBytes / status.totalBytes) * 100))
+      : 0;
+  return t("Cargando… {peers} peers · {speed} MB/s · {percent} %", {
+    peers,
+    speed,
+    percent,
+  });
+}
+
 function VideoPlayer(props: VideoPlayerProps) {
   const { playback, addons, change, back, go, send } = props;
   const [state, setState] = useState({ ...loadingState, position: playback.start });
   const [current, setCurrent] = useState(playback.selected);
-  const [failed, setFailed] = useState<string[]>([]);
+  const [failed, setFailed] = useState<Map<string, string>>(new Map());
+  const [p2pStatus, setP2pStatus] = useState<P2pStatus>();
   const [subtitleDelay, setSubtitleDelay] = useState(0);
   const [settings, changeSettings] = usePlayback();
   const { seekStep, subtitleSize } = settings;
@@ -171,7 +196,7 @@ function VideoPlayer(props: VideoPlayerProps) {
     // El motor recuerda el tamaño del video anterior.
     void player.setSubtitleScale(settings.subtitleSize);
     let source = playback.selected;
-    const failed: string[] = [];
+    const failed = new Map<string, string>();
     /** Fallos seguidos, sin que nada llegara a verse. */
     let misses = 0;
     /** Donde seguiría otra fuente si esta falla. */
@@ -185,6 +210,7 @@ function VideoPlayer(props: VideoPlayerProps) {
       change((library) => recordProgress(library, title, progress, new Date()));
     };
     const load = () => {
+      setP2pStatus(undefined);
       setCurrent(source);
       setState((state) => ({ ...state, status: "loading", position: reached, tracks: [] }));
       setSubtitleDelay(0);
@@ -213,11 +239,11 @@ function VideoPlayer(props: VideoPlayerProps) {
     const tryNext = (message: string) => {
       if (!open) return;
       saveProgress();
-      playback.reject(source.item.source);
-      failed.push(source.item.source.url);
-      setFailed([...failed]);
+      playback.reject(source.item.source, message);
+      failed.set(source.item.source.url, message);
+      setFailed(new Map(failed));
       misses += 1;
-      const next = playback.sources.find(({ item }) => !failed.includes(item.source.url));
+      const next = playback.sources.find(({ item }) => !failed.has(item.source.url));
       if (!next || misses >= ATTEMPTS) {
         setFailure(message);
         return;
@@ -262,6 +288,21 @@ function VideoPlayer(props: VideoPlayerProps) {
       saveProgress();
       void listening.then((stopListening) => stopListening());
       void player.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let open = true;
+    void onP2pStatus((status) => {
+      if (open) setP2pStatus(status);
+    }).then((unlisten) => {
+      if (open) stop = unlisten;
+      else unlisten();
+    });
+    return () => {
+      open = false;
+      stop?.();
     };
   }, []);
 
@@ -336,8 +377,8 @@ function VideoPlayer(props: VideoPlayerProps) {
       <div className="empty opaque">
         <h1>{t("No se pudo reproducir")}</h1>
         <p className="muted">
-          {failed.length > 1
-            ? t("Orbit probó {count} fuentes y ninguna funcionó.", { count: failed.length })
+          {failed.size > 1
+            ? t("Orbit probó {count} fuentes y ninguna funcionó.", { count: failed.size })
             : t("La fuente no responde o su formato no es compatible.")}
         </p>
         <p className="muted small address">{failure}</p>
@@ -384,7 +425,7 @@ function VideoPlayer(props: VideoPlayerProps) {
       />
       {busy && (
         <p className="busy" role="status">
-          {t("Cargando…")}
+          {p2pStatus && state.status === "loading" ? p2pLoadingText(p2pStatus) : t("Cargando…")}
         </p>
       )}
       <header className="player-top">
@@ -428,9 +469,10 @@ function VideoPlayer(props: VideoPlayerProps) {
         <div className="menu smoked" role="group" aria-label={t("Fuente")}>
           <h2>{t("Fuente")}</h2>
           <SourceOptions
-            sources={playback.sources.filter(({ item }) => !failed.includes(item.source.url))}
+            sources={playback.sources}
             selected={current}
             language={playback.language}
+            failed={failed}
             select={(source) => {
               playback.select(source);
               switchTo.current?.(source);

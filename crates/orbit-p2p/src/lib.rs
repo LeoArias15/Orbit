@@ -16,4 +16,4 @@ mod sandbox;
 mod server;
 
 pub use catalogue::{inspect_user_torrent, Catalogue, License, TorrentVideo, UserTorrent, Work};
-pub use process::{clean, run_process, Limits, Open, Playback, PROCESS_ARG};
+pub use process::{clean, run_process, Limits, Open, Playback, Status, PROCESS_ARG};

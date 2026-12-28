@@ -13,7 +13,7 @@ use std::net::SocketAddr;
 use std::num::NonZeroU32;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Context};
 use librqbit::limits::LimitsConfig;
@@ -24,7 +24,7 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio::time::timeout;
 
 use crate::catalogue::{is_video, Catalogue};
-use crate::process::{Limits, Open};
+use crate::process::{Limits, Open, Status};
 use crate::server;
 
 /// Personas a las que se conecta a la vez, como mucho.
@@ -62,7 +62,20 @@ impl Engine {
         folder: &Path,
         limits: Limits,
         network: Network,
+        status: tokio::sync::mpsc::UnboundedSender<Status>,
     ) -> anyhow::Result<Self> {
+        let started = Instant::now();
+        let report = |phase: &str, peers, download_mbps, downloaded_bytes, total_bytes| {
+            let _ = status.send(Status {
+                phase: phase.to_owned(),
+                peers,
+                download_mbps,
+                downloaded_bytes,
+                total_bytes,
+                elapsed_seconds: started.elapsed().as_secs(),
+            });
+        };
+        report("metadata", None, 0.0, 0, 0);
         let info_hash = open.info_hash.to_lowercase();
         if info_hash.len() != 40 || !info_hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err(anyhow!("Ese torrent no tiene un hash válido."));
@@ -132,6 +145,22 @@ impl Engine {
                 // En pausa hasta saber qué archivo es: si no, empezaría
                 // a bajar el torrent entero, paquete de serie incluido.
                 let magnet = format!("magnet:?xt=urn:btih:{info_hash}");
+                let heartbeat = {
+                    let status = status.clone();
+                    tokio::spawn(async move {
+                        loop {
+                            tokio::time::sleep(Duration::from_secs(1)).await;
+                            let _ = status.send(Status {
+                                phase: "metadata".to_owned(),
+                                peers: None,
+                                download_mbps: 0.0,
+                                downloaded_bytes: 0,
+                                total_bytes: 0,
+                                elapsed_seconds: started.elapsed().as_secs(),
+                            });
+                        }
+                    })
+                };
                 let added = timeout(
                     FIND_METADATA,
                     session.add_torrent(
@@ -147,11 +176,12 @@ impl Engine {
                 .await
                 .map_err(|_| {
                     anyhow!(
-                        "Ahora mismo nadie está compartiendo esta película: \
-                         no se pudo leer la lista de archivos del torrent."
+                        "Nadie está compartiendo esta fuente ahora mismo: no se pudo leer la lista de archivos del torrent en {} segundos.", FIND_METADATA.as_secs()
                     )
                 })?
-                .context("No se pudo abrir la película por P2P.")?;
+                .context("No se pudo abrir la película por P2P.");
+                heartbeat.abort();
+                let added = added?;
                 let torrent = added
                     .into_handle()
                     .context("No se pudo abrir la película por P2P.")?;
@@ -195,16 +225,53 @@ impl Engine {
             }
         };
 
+        let poller = {
+            let status = status.clone();
+            let torrent = Arc::clone(&torrent);
+            tokio::spawn(async move {
+                loop {
+                    let stats = torrent.stats();
+                    let live = stats.live.as_ref();
+                    let _ = status.send(Status {
+                        phase: "downloading".to_owned(),
+                        peers: live.map(|live| live.snapshot.peer_stats.live),
+                        download_mbps: live.map_or(0.0, |live| live.download_speed.mbps),
+                        downloaded_bytes: stats
+                            .file_progress
+                            .get(file_index)
+                            .copied()
+                            .unwrap_or(stats.progress_bytes),
+                        total_bytes: bytes,
+                        elapsed_seconds: started.elapsed().as_secs(),
+                    });
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                }
+            })
+        };
         let edges = async {
             tokio::try_join!(
                 read_edge(&torrent, file_index, bytes, 0),
                 read_edge(&torrent, file_index, bytes, bytes.saturating_sub(EDGE)),
             )
         };
-        timeout(FIND_PEERS, edges)
+        let edges = timeout(FIND_PEERS, edges)
             .await
-            .map_err(|_| anyhow!("Ahora mismo nadie está compartiendo esta película."))?
-            .context("Se detuvo la descarga por P2P.")?;
+            .map_err(|_| {
+                let peers = torrent
+                    .stats()
+                    .live
+                    .as_ref()
+                    .map_or(0, |live| live.snapshot.peer_stats.live);
+                if peers == 0 {
+                    anyhow!("Nadie está compartiendo esta fuente ahora mismo: no se encontró ningún peer en {} segundos.", FIND_PEERS.as_secs())
+                } else {
+                    anyhow!("Esta fuente va demasiado lenta: hay {peers} peers pero el video no llegó a arrancar en {} segundos.", FIND_PEERS.as_secs())
+                }
+            })
+            .and_then(|result| result.context("Se detuvo la descarga por P2P."));
+        poller.abort();
+        edges?;
+        report("ready", torrent.stats().live.as_ref().map(|live| live.snapshot.peer_stats.live), 0.0, bytes.min(EDGE * 2), bytes);
 
         let url = server::serve(Arc::clone(&torrent), file_index).await?;
         Ok(Self {
@@ -425,6 +492,7 @@ mod tests {
             folder.path(),
             LIMITS,
             Network::Only(vec![sharer.address]),
+            tokio::sync::mpsc::unbounded_channel().0,
         )
         .await
         .unwrap();
@@ -461,6 +529,7 @@ mod tests {
             folder.path(),
             LIMITS,
             Network::Only(vec![sharer.address]),
+            tokio::sync::mpsc::unbounded_channel().0,
         )
         .await
         .unwrap();
@@ -489,6 +558,7 @@ mod tests {
                 folder.path(),
                 LIMITS,
                 Network::Only(vec![]),
+                tokio::sync::mpsc::unbounded_channel().0,
             )
             .await;
             let message = answer.err().unwrap().to_string();
@@ -511,6 +581,7 @@ mod tests {
             folder.path(),
             limits,
             Network::Only(vec![sharer.address]),
+            tokio::sync::mpsc::unbounded_channel().0,
         )
         .await;
         let message = answer.err().unwrap().to_string();

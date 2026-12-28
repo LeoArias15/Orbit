@@ -25,7 +25,7 @@ fn program() -> PathBuf {
 async fn refusal(open: &Open, limits: Limits) -> String {
     let parent = tempfile::tempdir().unwrap();
     let folder = parent.path().join("p2p");
-    let answer = Playback::start(&program(), open, &folder, limits).await;
+    let answer = Playback::start(&program(), open, &folder, limits, |_| {}).await;
     assert!(!folder.exists(), "deja archivos");
     answer.err().expect("no debía reproducirse")
 }

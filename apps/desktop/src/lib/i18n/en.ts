@@ -2,6 +2,10 @@
 export const en = {
   // Generales
   "Cargando…": "Loading…",
+  "Buscando quién comparte esta fuente… ({seconds} s)": "Looking for who shares this source… ({seconds} s)",
+  "Cargando… {peers} peers · {speed} MB/s · {percent} %": "Loading… {peers} peers · {speed} MB/s · {percent}%",
+  "Falló: {reason}": "Failed: {reason}",
+  "Falló al reproducirla": "Failed to play",
   "Comprobando…": "Checking…",
   "Buscando…": "Searching…",
   Volver: "Back",

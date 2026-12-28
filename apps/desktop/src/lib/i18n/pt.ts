@@ -4,6 +4,10 @@ import type { Message } from "./en";
 export const pt: Record<Message, string> = {
   // Generales
   "Cargando…": "Carregando…",
+  "Buscando quién comparte esta fuente… ({seconds} s)": "Procurando quem compartilha esta fonte… ({seconds} s)",
+  "Cargando… {peers} peers · {speed} MB/s · {percent} %": "Carregando… {peers} peers · {speed} MB/s · {percent}%",
+  "Falló: {reason}": "Falhou: {reason}",
+  "Falló al reproducirla": "Falhou ao reproduzir",
   "Comprobando…": "Verificando…",
   "Buscando…": "Buscando…",
   Volver: "Voltar",
