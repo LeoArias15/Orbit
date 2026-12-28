@@ -11,7 +11,8 @@ on:
       - pnpm-lock.yaml
       - .github/workflows/tele.yml
   push:
-    branches: [main]
+    # `tele` es para publicar la app de la tele sin esperar a `main`.
+    branches: [main, tele]
     paths: *rutas
 
 permissions:
@@ -38,7 +39,7 @@ jobs:
           java-version: 21
           cache: gradle
       - run: pnpm install --frozen-lockfile
-      # Solo lo que ya está en main se firma. Android no actualiza Orbit sin esta firma.
+      # Solo se firma lo que ya está en main o en tele. Android no actualiza Orbit sin esta firma.
       - name: Llave
         if: github.event_name == 'push'
         env:
