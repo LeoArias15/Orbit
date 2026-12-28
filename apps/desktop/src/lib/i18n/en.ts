@@ -494,6 +494,9 @@ export const en = {
   "P2P está apagado. Puedes activarlo en Add-ons.": "P2P is off. You can turn it on in Add-ons.",
   "Se dejó de abrir la película.": "The movie stopped opening.",
   "Ese torrent no tiene un hash válido.": "That torrent doesn't have a valid hash.",
+  "Nadie está compartiendo esta fuente ahora mismo: no se pudo leer la lista de archivos del torrent en {0} segundos.": "Nobody is sharing this source right now: the torrent file list couldn't be read in {0} seconds.",
+  "Nadie está compartiendo esta fuente ahora mismo: no se encontró ningún peer en {0} segundos.": "Nobody is sharing this source right now: no peers were found in {0} seconds.",
+  "Esta fuente va demasiado lenta: hay {0} peers pero el video no llegó a arrancar en {1} segundos.": "This source is too slow: there are {0} peers but the video didn't start in {1} seconds.",
   "Este torrent no trae ningún video que Orbit pueda reproducir.":
     "This torrent has no video Orbit can play.",
   "El torrent no llegó a arrancar.": "The torrent never got going.",

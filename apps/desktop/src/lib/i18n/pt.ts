@@ -498,6 +498,9 @@ export const pt: Record<Message, string> = {
     "O P2P está desligado. Você pode ativá-lo em Add-ons.",
   "Se dejó de abrir la película.": "O filme deixou de abrir.",
   "Ese torrent no tiene un hash válido.": "Esse torrent não tem um hash válido.",
+  "Nadie está compartiendo esta fuente ahora mismo: no se pudo leer la lista de archivos del torrent en {0} segundos.": "Ninguém está compartilhando esta fonte agora: não foi possível ler a lista de arquivos do torrent em {0} segundos.",
+  "Nadie está compartiendo esta fuente ahora mismo: no se encontró ningún peer en {0} segundos.": "Ninguém está compartilhando esta fonte agora: nenhum peer foi encontrado em {0} segundos.",
+  "Esta fuente va demasiado lenta: hay {0} peers pero el video no llegó a arrancar en {1} segundos.": "Esta fonte está lenta demais: há {0} peers, mas o vídeo não começou em {1} segundos.",
   "Este torrent no trae ningún video que Orbit pueda reproducir.":
     "Este torrent não traz nenhum vídeo que o Orbit consiga reproduzir.",
   "El torrent no llegó a arrancar.": "O torrent não chegou a começar.",
