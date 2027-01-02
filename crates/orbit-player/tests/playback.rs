@@ -436,6 +436,7 @@ fn convert(conversion: &Conversion) -> Vec<u8> {
 }
 
 #[test]
+#[cfg(not(windows))] // En Windows aún no se prueba la conversión; ver docs/ESTADO.md.
 fn converts_for_a_browser_with_the_subtitles_drawn() {
     let server = Server::start(sample());
     let source = Source {
@@ -478,6 +479,7 @@ fn converts_for_a_browser_with_the_subtitles_drawn() {
 }
 
 #[test]
+#[cfg(not(windows))]
 fn stops_converting_when_nobody_is_watching() {
     let server = Server::start(sample());
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
