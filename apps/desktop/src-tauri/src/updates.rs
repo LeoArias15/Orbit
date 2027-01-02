@@ -1,12 +1,14 @@
 //! Busca versiones nuevas de Orbit, comprueba su firma y las instala.
 //!
-//! El instalador se ejecuta como administrador, así que nada se instala sin la
+//! El instalador puede cambiar los programas de la computadora, así que nada se instala sin la
 //! firma de `actualizaciones.pub` ni sin que la persona lo pida.
 
-use std::fs::{self, DirBuilder};
-use std::os::unix::fs::DirBuilderExt;
+#[cfg_attr(target_os = "linux", path = "updates/linux.rs")]
+#[cfg_attr(windows, path = "updates/windows.rs")]
+mod system;
+
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::sync::{Mutex as StdMutex, PoisonError};
 use std::time::Duration;
 
@@ -16,7 +18,6 @@ use reqwest::Client;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use tauri::{ipc::Channel, AppHandle, Manager, State};
-use tokio::process::Command;
 use tokio::sync::Mutex;
 
 const LATEST: &str = "https://api.github.com/repos/LeoArias15/Orbit/releases/latest";
@@ -69,7 +70,7 @@ impl Release {
     }
 
     fn asset(&self, suffix: &str) -> Option<&Asset> {
-        let name = format!("Orbit_{}_amd64.deb{suffix}", self.version()?);
+        let name = format!("{}{suffix}", system::installer_name(&self.version()?));
         self.assets.iter().find(|asset| asset.name == name)
     }
 
@@ -87,6 +88,10 @@ impl Release {
             .version()
             .ok_or("No se entiende la última versión publicada.")?;
         if version <= *current {
+            return Ok(None);
+        }
+        // Una versión puede salir antes en un sistema que en otro.
+        if cfg!(windows) && self.installer().is_none() {
             return Ok(None);
         }
         let (Some(installer), Some(_)) = (self.installer(), self.signature()) else {
@@ -200,9 +205,9 @@ pub async fn update_install(
             "No se pudo guardar la actualización en el disco."
         })?;
     }
-    check_package(&file, &version).await?;
+    system::check_package(&file, &version).await?;
     let _ = on_progress.send(Progress::Installing);
-    install(&file).await?;
+    system::install(&app, &file).await?;
     clean(&app);
     Ok(())
 }
@@ -262,56 +267,14 @@ fn verify(key: &str, bytes: &[u8], signature: &[u8]) -> Result<(), String> {
     }
 }
 
-/// La carpeta es solo de esta persona, para que nadie más cambie el archivo
-/// entre la comprobación y la instalación.
+/// Guarda el instalador en una carpeta nueva.
 fn save(folder: &Path, file: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let _ = fs::remove_dir_all(folder);
     if let Some(parent) = folder.parent() {
         fs::create_dir_all(parent)?;
     }
-    DirBuilder::new().mode(0o700).create(folder)?;
+    system::create_private(folder)?;
     fs::write(file, bytes)
-}
-
-/// La firma vale para cualquier versión: esto evita que una anterior se haga
-/// pasar por la nueva.
-async fn check_package(file: &Path, version: &Version) -> Result<(), String> {
-    let output = Command::new("dpkg-deb")
-        .args(["--show", "--showformat=${Package} ${Version}"])
-        .arg(file)
-        .output()
-        .await
-        .map_err(|error| error.to_string())?;
-    if output.stdout == format!("orbit {version}").as_bytes() {
-        Ok(())
-    } else {
-        Err("El instalador no corresponde a la versión anunciada, así que no se instaló.".into())
-    }
-}
-
-/// `pkexec` abre la ventana de contraseña del sistema: Orbit no la ve.
-async fn install(file: &Path) -> Result<(), String> {
-    let output = Command::new("pkexec")
-        .args(["apt-get", "install", "--yes", "--no-remove"])
-        .args(["-o", "DPkg::Lock::Timeout=120"])
-        .arg(file)
-        .stdin(Stdio::null())
-        .output()
-        .await
-        .map_err(|error| {
-            log::warn!("pkexec: {error}");
-            "No se encontró la ventana de contraseña del sistema."
-        })?;
-    if output.status.success() {
-        return Ok(());
-    }
-    log::warn!("apt-get: {}", String::from_utf8_lossy(&output.stderr));
-    Err(match output.status.code() {
-        Some(126) => "No se instaló porque no se confirmó la contraseña.",
-        Some(127) => "El sistema no pudo pedir tu contraseña.",
-        _ => "El sistema no pudo instalar la actualización. Inténtalo de nuevo en unos minutos.",
-    }
-    .into())
 }
 
 #[cfg(test)]
@@ -340,13 +303,21 @@ mod tests {
     #[test]
     fn offers_only_newer_signed_versions() {
         let current = Version::new(0, 9, 0);
-        let signed = ["Orbit_0.10.0_amd64.deb", "Orbit_0.10.0_amd64.deb.sig"];
+        let installer = system::installer_name(&Version::new(0, 10, 0));
+        let signature = format!("{installer}.sig");
+        let signed = [installer.as_str(), signature.as_str()];
         let update = release("v0.10.0", &signed).update_from(&current).unwrap();
         assert_eq!(update.unwrap().version, "0.10.0");
         assert!(release("v0.10.0", &signed[..1])
             .update_from(&current)
             .is_err());
-        assert!(release("v0.11.0", &signed).update_from(&current).is_err());
+        // Sin el instalador de este sistema: en Windows, todavía no hay nada que ofrecer.
+        let missing = release("v0.11.0", &signed).update_from(&current);
+        assert!(if cfg!(windows) {
+            missing == Ok(None)
+        } else {
+            missing.is_err()
+        });
         assert!(release("nada", &signed).update_from(&current).is_err());
         for tag in ["v0.9.0", "v0.8.1"] {
             assert_eq!(release(tag, &[]).update_from(&current), Ok(None), "{tag}");

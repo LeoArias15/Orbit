@@ -3408,6 +3408,7 @@ dependencies = [
  "tauri-plugin-store",
  "tokio",
  "tokio-rustls",
+ "windows",
  "zbus",
 ]
 
@@ -3428,6 +3429,7 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
+ "windows",
 ]
 
 [[package]]

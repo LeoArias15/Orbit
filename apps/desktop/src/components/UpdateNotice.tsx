@@ -87,7 +87,9 @@ function Notice({ updates }: { updates: Updates }) {
           <p className="small">
             {stage.step === "downloading"
               ? t("Descargando. Puedes seguir usando Orbit.")
-              : t("Instalando. Tu sistema te pide la contraseña.")}
+              : navigator.userAgent.includes("Windows")
+                ? t("Instalando. Orbit se cierra y se vuelve a abrir sola.")
+                : t("Instalando. Tu sistema te pide la contraseña.")}
           </p>
         </div>
       )}

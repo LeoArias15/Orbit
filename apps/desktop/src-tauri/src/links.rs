@@ -1,5 +1,6 @@
 //! Abre páginas web en el navegador de la persona.
 
+#[cfg(target_os = "linux")]
 use gtk::prelude::*;
 use reqwest::Url;
 use tauri::WebviewWindow;
@@ -9,16 +10,36 @@ use tauri::WebviewWindow;
 #[tauri::command]
 pub fn open_link(window: WebviewWindow, url: String) -> Result<(), String> {
     let page = web_page(&url).ok_or("Orbit solo abre páginas web seguras.")?;
-    let window = window.gtk_window().map_err(|error| error.to_string())?;
-    gtk::show_uri_on_window(
-        Some(window.upcast_ref::<gtk::Window>()),
-        page.as_str(),
-        gtk::current_event_time(),
-    )
-    .map_err(|error| {
+    open(&window, page.as_str()).map_err(|error| {
         log::warn!("no se abrió el navegador: {error}");
         "No se pudo abrir tu navegador.".into()
     })
+}
+
+#[cfg(target_os = "linux")]
+fn open(window: &WebviewWindow, page: &str) -> Result<(), String> {
+    let window = window.gtk_window().map_err(|error| error.to_string())?;
+    gtk::show_uri_on_window(
+        Some(window.upcast_ref::<gtk::Window>()),
+        page,
+        gtk::current_event_time(),
+    )
+    .map_err(|error| error.to_string())
+}
+
+#[cfg(windows)]
+fn open(_window: &WebviewWindow, page: &str) -> Result<(), String> {
+    use windows::core::{w, HSTRING};
+    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+
+    let page = HSTRING::from(page);
+    // SAFETY: las cadenas viven durante la llamada.
+    let answer = unsafe { ShellExecuteW(None, w!("open"), &page, None, None, SW_SHOWNORMAL) };
+    // Por herencia de Windows 3.1, más de 32 es que se abrió.
+    match answer.0 as isize {
+        33.. => Ok(()),
+        code => Err(format!("ShellExecute respondió {code}")),
+    }
 }
 
 fn web_page(url: &str) -> Option<Url> {

@@ -68,7 +68,7 @@ export const updates = {
   current: getVersion,
   /** La versión más nueva, si no es la que está abierta. */
   check: () => invoke<Update | null>("update_check"),
-  /** Descarga, comprueba la firma y pide la contraseña del sistema. */
+  /** Descarga, comprueba la firma e instala. En Ubuntu pide la contraseña; en Windows cierra Orbit. */
   install: (follow: (progress: UpdateProgress) => void) =>
     invoke<void>("update_install", { onProgress: new Channel<UpdateProgress>(follow) }),
   restart: () => invoke<void>("update_restart"),

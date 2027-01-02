@@ -18,7 +18,8 @@
         "height": 700,
         "minWidth": 800,
         "minHeight": 500,
-        "transparent": true
+        "transparent": true,
+        "windowClassname": "OrbitWindow"
       }
     ],
     "security": {

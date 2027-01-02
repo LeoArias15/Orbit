@@ -14,10 +14,11 @@ const LIMITS: Limits = Limits {
 };
 
 fn program() -> PathBuf {
+    let name = format!("examples/modulo{}", std::env::consts::EXE_SUFFIX);
     let tests = std::env::current_exe().unwrap();
     tests
         .ancestors()
-        .map(|folder| folder.join("examples/modulo"))
+        .map(|folder| folder.join(&name))
         .find(|program| program.exists())
         .expect("cargo test compila el ejemplo")
 }
