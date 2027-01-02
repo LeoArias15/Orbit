@@ -14,7 +14,7 @@ import { ArtContext, Frost } from "./components/Scene";
 import { EpisodeNotice } from "./components/EpisodeNotice";
 import { Thumb } from "./components/Thumb";
 import { UpdateButton } from "./components/UpdateNotice";
-import { followArrowKeys } from "./lib/arrowKeys";
+import { followArrowKeys, OPEN_POPUP } from "./lib/arrowKeys";
 import { type Label, plural, t, useLocale } from "./lib/i18n";
 import { artOf, savedTitleView } from "./lib/titles";
 import { useAddons } from "./lib/useAddons";
@@ -133,7 +133,7 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // Con un menú abierto, Escape solo lo cierra. El reproductor tiene el suyo.
-      if (event.key !== "Escape" || document.querySelector(".floating, .player, .up-next")) return;
+      if (event.key !== "Escape" || document.querySelector(`${OPEN_POPUP}, .player, .up-next`)) return;
       // El navegador de la tele, si no, quita el foco.
       event.preventDefault();
       goBack.current();

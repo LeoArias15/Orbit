@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
+import { OPEN_POPUP } from "./arrowKeys";
 import { exitApp, onKeyboard, setTyping } from "./backend";
 import { ON_TV } from "./device";
 
@@ -44,7 +45,7 @@ export function useRemote(props: {
     }
     // El botón principal puede tardar: aparece al encontrar una fuente.
     const choose = () => {
-      if (document.querySelector(".floating")) return;
+      if (document.querySelector(OPEN_POPUP)) return;
       const choice = firstChoice();
       if (choice && choice !== document.activeElement) choice.focus({ preventScroll: true });
     };

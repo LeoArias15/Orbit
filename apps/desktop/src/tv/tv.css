@@ -12,3 +12,8 @@
 .back {
   display: none;
 }
+
+/* La tele es más baja: con tres líneas de título, el botón se encimaba con lo de abajo. */
+.featured h1 {
+  font-size: 50px;
+}

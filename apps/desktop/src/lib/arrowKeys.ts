@@ -1,5 +1,8 @@
 import { ON_TV } from "./device";
 
+/** Un selector enfocado deja su lista ya montada pero oculta: esa no cuenta. */
+export const OPEN_POPUP = ".floating:not([hidden])";
+
 export type Direction = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
 const FOCUSABLE =
@@ -7,6 +10,8 @@ const FOCUSABLE =
 
 /** Lo que se sale del eje cuesta más que la distancia: se busca lo de enfrente. */
 const SIDE_COST = 3;
+/** Más que cualquier distancia dentro de una página. */
+const BAR_COST = 1e6;
 
 const isText = (element: Element | null) =>
   element instanceof HTMLInputElement && ["text", "search", "url"].includes(element.type);
@@ -54,15 +59,19 @@ export function moveFocus(direction: Direction, area: ParentNode = document): vo
     (element) => element !== active && element.getClientRects().length > 0,
   );
   if (!active || active === document.body || !area.contains(active)) {
-    const inPage = places.filter((element) => element.closest("main, .floating"));
+    const inPage = places.filter((element) => element.closest(`main, ${OPEN_POPUP}`));
     (lastPlace && active === document.body ? nearest(inPage, lastPlace) : inPage[0])?.focus();
     return;
   }
   const from = active.getBoundingClientRect();
   let best: HTMLElement | undefined;
   let least = Infinity;
+  // La barra flota encima: con la página bajada, primero va lo que quedó más arriba.
+  const inPage = active.closest("main:not([hidden])");
+  const scrolled = ON_TV && inPage !== null && inPage.scrollTop > 0;
   for (const element of places) {
-    const price = cost(from, element.getBoundingClientRect(), direction);
+    const bar = scrolled && !inPage.contains(element) ? BAR_COST : 0;
+    const price = cost(from, element.getBoundingClientRect(), direction) + bar;
     if (price < least) [best, least] = [element, price];
   }
   if (!best) return;
@@ -96,18 +105,20 @@ export function followArrowKeys(): () => void {
     const active = document.activeElement;
     // El reproductor y las listas desplegables tienen sus propias teclas.
     if (document.querySelector(".player")) return;
-    const popup = [...document.querySelectorAll(".floating")].at(-1);
+    const popup = [...document.querySelectorAll(OPEN_POPUP)].at(-1);
     if (popup?.querySelector("[role='listbox'], [role='menu']")) return;
     if (pressChoice(event) || !event.key.startsWith("Arrow")) return;
     const direction = event.key as Direction;
     if (isText(active) && (direction === "ArrowLeft" || direction === "ArrowRight")) return;
     event.preventDefault();
+    // En la tele va antes que los botones: una lista cerrada se abriría con la flecha.
+    if (ON_TV) event.stopPropagation();
     moveFocus(direction, popup);
   };
   const recover = (place: DOMRect) => {
     const { activeElement } = document;
     if (activeElement && activeElement !== document.body) return;
-    if (!document.hasFocus() || document.querySelector(".floating, .player")) return;
+    if (!document.hasFocus() || document.querySelector(`${OPEN_POPUP}, .player`)) return;
     const places = [...document.querySelectorAll<HTMLElement>("main:not([hidden]) :enabled")];
     nearest(places.filter((it) => it.matches(FOCUSABLE) && it.getClientRects().length > 0), place)?.focus();
   };
@@ -117,10 +128,10 @@ export function followArrowKeys(): () => void {
     // En la tele siempre hay algo elegido, también si lo que se pulsó desaparece.
     if (ON_TV) setTimeout(recover, 200, lastPlace);
   };
-  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keydown", onKeyDown, ON_TV);
   window.addEventListener("focusout", remember);
   return () => {
-    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keydown", onKeyDown, ON_TV);
     window.removeEventListener("focusout", remember);
   };
 }

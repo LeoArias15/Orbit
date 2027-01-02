@@ -18,7 +18,7 @@ Pide Android 7 o posterior y un WebView de la versión 105 o posterior, que se a
 ## Qué no tiene
 
 - El módulo P2P, los avisos con Orbit cerrado, enviar a otra tele e importar de Letterboxd.
-- La biblioteca y los Add-ons de la computadora: cada aparato guarda los suyos.
+- La biblioteca y los Add-ons de la computadora: cada aparato guarda los suyos. La tele empieza con los de `lib/starterAddons.ts`; cada uno se pone una sola vez, así que quitarlo es definitivo. Ahí no va ninguno con clave de nadie: el APK es público.
 - El grosor del contorno de los subtítulos: solo se puede poner o quitar.
 
 ## Compilar

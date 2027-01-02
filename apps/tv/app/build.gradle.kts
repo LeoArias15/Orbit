@@ -3,7 +3,7 @@ plugins {
 }
 
 // La versión de la tele va aparte de la de escritorio.
-val version = "0.1.0"
+val version = "0.1.1"
 
 android {
     namespace = "app.orbit.tv"
