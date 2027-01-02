@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var web: WebView? = null
     private var player: VideoPlayer? = null
     private var bridge: Bridge? = null
+    private var p2p: P2pEngine? = null
 
     /** Quien espera lo que se está dictando. */
     private var heard: CompletableDeferred<String?>? = null
@@ -112,7 +113,10 @@ class MainActivity : ComponentActivity() {
         val services = Web()
         val sources = SourceChecker(services.http)
         val updates = Updates(this, services.http)
-        val bridge = Bridge(this, scope, services, sources, Files(filesDir), updates)
+        val p2p = P2pEngine(this)
+        val bridge = Bridge(this, scope, services, sources, Files(filesDir), updates, p2p)
+        p2p.onStatus = { status -> runOnUiThread { bridge.emit("p2p-status", status) } }
+        this.p2p = p2p
         val player =
             VideoPlayer(
                 context = this,
@@ -233,6 +237,7 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
         scope.cancel()
         player?.release()
+        p2p?.release()
         web?.destroy()
     }
 

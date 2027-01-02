@@ -3,7 +3,7 @@ plugins {
 }
 
 // La versión de la tele va aparte de la de escritorio.
-val version = "0.1.3"
+val version = "0.1.4"
 
 android {
     namespace = "app.orbit.tv"
@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.leoarias15.orbit.tv"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionName = version
         versionCode = version.split(".").fold(0) { code, part -> code * 1000 + part.toInt() }
@@ -19,6 +19,8 @@ android {
         val tmdbKey = System.getenv("TMDB_API_KEY").orEmpty().trim()
         require(tmdbKey.all { it.isLetterOrDigit() || it in "._-" }) { "TMDB_API_KEY no es válida" }
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbKey\"")
+        // Las teles son ARM; x86_64 es para el emulador.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     // La llave está solo en los secretos de GitHub. Sin ella, el APK sale sin firmar.
@@ -77,6 +79,8 @@ dependencies {
     // AC3, DTS y otros sonidos que muchas teles no traen. GPL-3.0, como Orbit.
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
     implementation("androidx.activity:activity:1.13.1")
+    // libtorrent para Android: el motor P2P de la tele, como orbit-p2p en el escritorio.
+    implementation("com.frostwire:jlibtorrent-android:2.1.3.5@aar")
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")

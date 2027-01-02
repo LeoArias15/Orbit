@@ -10,6 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // El motor torrent de la tele (libtorrent para Android).
+        maven { url = uri("https://dl.frostwire.com/maven") }
     }
 }
 rootProject.name = "orbit-tv"

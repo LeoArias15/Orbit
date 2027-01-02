@@ -1,5 +1,10 @@
 /** Inglés. Las claves son los textos en español, tal como están en el código. */
 export const en = {
+  "Las {count} películas con autor y licencia comprobados": "The {count} movies with a verified author and license",
+  "Las personas que ven la película se la pasan entre sí. Con P2P activado, Orbit reproduce los torrents que traen tus Add-ons. Las obras cuyo autor y licencia ya se comprobaron se señalan como tales; en las demás no consta ni autor ni licencia.":
+    "People watching the movie share it with each other. With P2P on, Orbit plays the torrents your add-ons bring. Works whose author and license have been verified are marked as such; for the rest, neither author nor license is on record.",
+  "Buscando quién comparte esta fuente… ({seconds} s)": "Looking for who shares this source… ({seconds} s)",
+  "Cargando… {peers} peers · {speed} MB/s · {percent} %": "Loading… {peers} peers · {speed} MB/s · {percent}%",
   // Generales
   "Cargando…": "Loading…",
   "Comprobando…": "Checking…",

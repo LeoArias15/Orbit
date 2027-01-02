@@ -2,6 +2,11 @@ import type { Message } from "./en";
 
 /** Portugués de Brasil. */
 export const pt: Record<Message, string> = {
+  "Las {count} películas con autor y licencia comprobados": "Os {count} filmes com autor e licença verificados",
+  "Las personas que ven la película se la pasan entre sí. Con P2P activado, Orbit reproduce los torrents que traen tus Add-ons. Las obras cuyo autor y licencia ya se comprobaron se señalan como tales; en las demás no consta ni autor ni licencia.":
+    "As pessoas que veem o filme o passam entre si. Com o P2P ativado, o Orbit reproduz os torrents que seus Add-ons trazem. As obras cujo autor e licença já foram verificados são sinalizadas como tais; nas demais, não constam nem autor nem licença.",
+  "Buscando quién comparte esta fuente… ({seconds} s)": "Procurando quem compartilha esta fonte… ({seconds} s)",
+  "Cargando… {peers} peers · {speed} MB/s · {percent} %": "Carregando… {peers} peers · {speed} MB/s · {percent}%",
   // Generales
   "Cargando…": "Carregando…",
   "Comprobando…": "Verificando…",

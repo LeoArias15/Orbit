@@ -16,10 +16,12 @@ import { TvPicker } from "../components/TvPicker";
 import { UpNext } from "../components/UpNext";
 import { SourceOptions, sourceName } from "../components/SourcePanel";
 import {
+  type P2pStatus,
   type PlayerState,
   type Track,
   type Tv,
   exitFullscreen,
+  onP2pStatus,
   player,
   toggleFullscreen,
 } from "../lib/backend";
@@ -90,6 +92,28 @@ interface Sent {
 }
 
 /** Cada episodio es un video nuevo. La ventana sigue como estaba entre uno y otro. */
+/** Qué se ve mientras un torrent carga: peers, velocidad y avance reales. */
+function p2pLoadingText(status: P2pStatus): string {
+  if (status.phase === "metadata") {
+    return t("Buscando quién comparte esta fuente… ({seconds} s)", {
+      seconds: status.elapsedSeconds,
+    });
+  }
+  const peers = status.peers ?? 0;
+  const speed = status.downloadMbps.toLocaleString(localeTag(), {
+    maximumFractionDigits: 1,
+  });
+  const percent =
+    status.totalBytes > 0
+      ? Math.min(100, Math.round((status.downloadedBytes / status.totalBytes) * 100))
+      : 0;
+  return t("Cargando… {peers} peers · {speed} MB/s · {percent} %", {
+    peers,
+    speed,
+    percent,
+  });
+}
+
 export function Player(props: PlayerProps) {
   const [playback, setPlayback] = useState(props.playback);
   const [sent, setSent] = useState<Sent>();
@@ -135,6 +159,22 @@ interface VideoPlayerProps extends PlayerProps {
 function VideoPlayer(props: VideoPlayerProps) {
   const { playback, addons, change, back, go, send } = props;
   const [state, setState] = useState({ ...loadingState, position: playback.start });
+  const [p2pStatus, setP2pStatus] = useState<P2pStatus>();
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let open = true;
+    void onP2pStatus((status) => {
+      if (open) setP2pStatus(status);
+    }).then((unlisten) => {
+      if (open) stop = unlisten;
+      else unlisten();
+    });
+    return () => {
+      open = false;
+      stop?.();
+    };
+  }, []);
   const [current, setCurrent] = useState(playback.selected);
   const [failed, setFailed] = useState<string[]>([]);
   const [subtitleDelay, setSubtitleDelay] = useState(0);
@@ -573,7 +613,7 @@ function VideoPlayer(props: VideoPlayerProps) {
       )}
       {busy && (
         <p className="busy" role="status">
-          {t("Cargando…")}
+          {p2pStatus && state.status === "loading" ? p2pLoadingText(p2pStatus) : t("Cargando…")}
         </p>
       )}
       <header className="player-top">

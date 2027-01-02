@@ -8,15 +8,96 @@ export interface PlayableSource {
   headers: Record<string, string>;
 }
 
+/** Un torrent tal como lo trae un Add-on, listo para el módulo P2P. */
+export interface TorrentSource {
+  /** Hash v1, en hexadecimal y minúsculas. */
+  infoHash: string;
+  /** Qué archivo del torrent es el video, si el Add-on lo dice. */
+  fileIdx: number | undefined;
+  /** Cómo se llama ese archivo, si el Add-on lo dice. */
+  filename: string | undefined;
+  /** Trackers para encontrar a quien lo comparte, además de la DHT. */
+  trackers: string[];
+}
+
 function isWebUrl(value: string | undefined): value is string {
   return value !== undefined && /^https?:\/\//i.test(value) && URL.canParse(value);
 }
 
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+/** Hash en hexadecimal, venga en hexadecimal o en base32 como en algunos magnets. */
+function normalizeHash(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const hash = value.trim();
+  if (/^[\da-f]{40}$/i.test(hash)) return hash.toLowerCase();
+  if (!/^[a-z2-7]{32}$/i.test(hash)) return undefined;
+  let bits = 0;
+  let held = 0;
+  let hex = "";
+  for (const letter of hash.toUpperCase()) {
+    held = (held << 5) | BASE32.indexOf(letter);
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      hex += ((held >> bits) & 0xff).toString(16).padStart(2, "0");
+      held &= (1 << bits) - 1;
+    }
+  }
+  return hex.length === 40 ? hex : undefined;
+}
+
+const TRACKER_SCHEMES = ["udp://", "http://", "https://", "ws://", "wss://"];
+
+/** Trackers sin repetidos ni direcciones raras, vengan de donde vengan. */
+function cleanTrackers(values: string[]): string[] {
+  const trackers: string[] = [];
+  for (const value of values) {
+    const tracker = value.trim().replace(/^tracker:/i, "");
+    const known = TRACKER_SCHEMES.some((scheme) => tracker.startsWith(scheme));
+    if (known && tracker.length <= 2048 && !trackers.includes(tracker)) {
+      trackers.push(tracker);
+    }
+    if (trackers.length >= 32) break;
+  }
+  return trackers;
+}
+
+/**
+ * El torrent de una fuente, si lo es y se entiende. Un enlace directo
+ * manda sobre el hash que lo acompañe: no enseña la dirección a nadie.
+ */
+export function torrentSource(stream: Stream): TorrentSource | undefined {
+  let rawHash: string | undefined;
+  let fromMagnet: string[] = [];
+  if (stream.url?.toLowerCase().startsWith("magnet:")) {
+    let magnet: URL;
+    try {
+      magnet = new URL(stream.url);
+    } catch {
+      return undefined;
+    }
+    const xt = magnet.searchParams
+      .getAll("xt")
+      .find((value) => value.toLowerCase().startsWith("urn:btih:"));
+    rawHash = xt?.slice("urn:btih:".length);
+    fromMagnet = magnet.searchParams.getAll("tr");
+  } else if (!isWebUrl(stream.url)) {
+    rawHash = stream.infoHash;
+  }
+  const infoHash = normalizeHash(rawHash);
+  if (infoHash === undefined) return undefined;
+  return {
+    infoHash,
+    fileIdx: stream.fileIdx,
+    filename: stream.behaviorHints?.filename,
+    trackers: cleanTrackers([...fromMagnet, ...(stream.sources ?? [])]),
+  };
+}
+
 /** Hash del torrent de una fuente, si lo es. */
 export function torrentHash(stream: Stream): string | undefined {
-  const magnet = /^magnet:.*?\burn:btih:([\da-f]{40})\b/i.exec(stream.url ?? "")?.[1];
-  const hash = magnet ?? (isWebUrl(stream.url) ? undefined : stream.infoHash);
-  return hash?.toLowerCase();
+  return torrentSource(stream)?.infoHash;
 }
 
 export function streamKind(stream: Stream): StreamKind {

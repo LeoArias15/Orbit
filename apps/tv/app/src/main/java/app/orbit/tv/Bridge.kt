@@ -8,7 +8,6 @@ import androidx.webkit.JavaScriptReplyProxy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -22,6 +21,7 @@ class Bridge(
     private val sources: SourceChecker,
     private val files: Files,
     private val updates: Updates,
+    private val p2p: P2pEngine,
 ) {
     lateinit var player: VideoPlayer
     private var page: JavaScriptReplyProxy? = null
@@ -84,13 +84,19 @@ class Bridge(
             "open_link" -> open(args.getString("url"))
             "update_check" -> updates.check()
             "update_install" -> install(args.getInt("onProgress"))
-            // El módulo P2P y los avisos con Orbit cerrado son de la app de escritorio.
-            "p2p_overview" -> noP2p()
-            "p2p_close",
+            // Los avisos con Orbit cerrado son de la app de escritorio.
+            "p2p_overview" -> p2p.overview()
+            "p2p_configure" -> done { p2p.configure(p2pSettings(args.getJSONObject("settings"))) }
+            "p2p_open" ->
+                p2p.open(
+                    args.getString("infoHash"),
+                    if (args.isNull("fileIdx")) null else args.getInt("fileIdx"),
+                    if (args.isNull("filename")) null else args.getString("filename"),
+                    args.list("trackers"),
+                )
+            "p2p_close" -> done { p2p.close() }
             "save_followed",
             "media_show" -> JSONObject.NULL
-            "p2p_open",
-            "p2p_configure" -> throw OrbitError("El módulo P2P no está en la tele.")
             "player_load" ->
                 done {
                     player.load(
@@ -166,11 +172,12 @@ class Bridge(
         return JSONObject.NULL
     }
 
-    private fun noP2p(): JSONObject {
-        val settings =
-            JSONObject().put("enabled", false).put("uploadKilobytes", 0).put("diskMegabytes", 0)
-        return JSONObject().put("settings", settings).put("works", JSONArray())
-    }
+    private fun p2pSettings(settings: JSONObject) =
+        P2pEngine.Settings(
+            enabled = settings.getBoolean("enabled"),
+            uploadKilobytes = settings.getInt("uploadKilobytes"),
+            diskMegabytes = settings.getInt("diskMegabytes"),
+        )
 }
 
 private fun JSONObject.texts(name: String): Map<String, String> {
