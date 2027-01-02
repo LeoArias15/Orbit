@@ -58,6 +58,7 @@ class Bridge(
     private suspend fun run(command: String, args: JSONObject): Any =
         when (command) {
             "app_version" -> BuildConfig.VERSION_NAME
+            "last_crash" -> CrashLog.last(activity) ?: JSONObject.NULL
             "exit_app" -> done { activity.finish() }
             "set_typing" -> done { typing = args.getBoolean("typing") }
             "can_listen" -> activity.canListen()

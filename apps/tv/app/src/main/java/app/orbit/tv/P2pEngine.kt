@@ -6,6 +6,7 @@ import android.util.Log
 import com.frostwire.jlibtorrent.Priority
 import com.frostwire.jlibtorrent.SessionHandle
 import com.frostwire.jlibtorrent.SessionManager
+import com.frostwire.jlibtorrent.SessionParams
 import com.frostwire.jlibtorrent.TorrentFlags
 import com.frostwire.jlibtorrent.TorrentHandle
 import com.frostwire.jlibtorrent.TorrentInfo
@@ -18,6 +19,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
 import java.util.concurrent.Executors
+import java.util.concurrent.ThreadFactory
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,7 +48,17 @@ class P2pEngine(context: Context) {
     @Volatile private var pieceLength: Int = 0
     @Volatile private var token: String = ""
     @Volatile private var statusThread: Thread? = null
-    private val clients = Executors.newCachedThreadPool()
+    private val clients =
+        Executors.newCachedThreadPool(
+            ThreadFactory { task ->
+                Thread(task, "orbit-p2p-cliente").apply {
+                    isDaemon = true
+                    setUncaughtExceptionHandler { _, error ->
+                        Log.w("Orbit", "cliente P2P", error)
+                    }
+                }
+            }
+        )
 
     /** Avisa a la interfaz de cómo va la carga. Lo pone el Bridge. */
     var onStatus: ((JSONObject) -> Unit)? = null
@@ -84,7 +96,16 @@ class P2pEngine(context: Context) {
             ?: synchronized(this) {
                 session
                     ?: SessionManager().also {
-                        it.start()
+                        val params = SessionParams()
+                        params.setPosixDiskIO()
+                        params.settings.apply {
+                            connectionsLimit(60)
+                            activeDownloads(1)
+                            activeSeeds(0)
+                            maxPeerlistSize(200)
+                            maxQueuedDiskBytes(2 * 1024 * 1024)
+                        }
+                        it.start(params)
                         it.uploadRateLimit(settings().uploadKilobytes * 1024)
                         session = it
                     }
@@ -144,8 +165,6 @@ class P2pEngine(context: Context) {
             if (StatFs(folder.path).availableBytes < file.size) {
                 throw OrbitError("No hay espacio libre en la tele para este video.")
             }
-            folder.deleteRecursively()
-            folder.mkdirs()
             val priorities =
                 Array(files.size) { index ->
                     if (index == file.index) Priority.NORMAL else Priority.IGNORE
@@ -208,12 +227,12 @@ class P2pEngine(context: Context) {
     private fun waitEdges(torrent: TorrentHandle, file: P2pLogic.TorrentFile, started: Long) {
         val first = (file.offset / pieceLength).toInt()
         val last = ((file.offset + file.size - 1) / pieceLength).toInt()
-        torrent.setPieceDeadline(first, 0)
-        if (last != first) torrent.setPieceDeadline(last, 0)
+        runCatching { torrent.setPieceDeadline(first, 0) }
+        if (last != first) runCatching { torrent.setPieceDeadline(last, 0) }
         val deadline = System.currentTimeMillis() + 60_000
         while (System.currentTimeMillis() < deadline) {
             emitStatus("downloading", torrent, file, started)
-            if (torrent.havePiece(first) && torrent.havePiece(last)) return
+            if (have(torrent, first) && have(torrent, last)) return
             Thread.sleep(500)
         }
         val peers = runCatching { torrent.status().numPeers() }.getOrDefault(0)
@@ -250,6 +269,17 @@ class P2pEngine(context: Context) {
     }
 
     private fun answer(client: Socket, file: P2pLogic.TorrentFile) {
+        try {
+            answerOrThrow(client, file)
+        } catch (error: Exception) {
+            // ExoPlayer cierra conexiones al buscar o salir: eso no es un cierre de la app.
+            Log.w("Orbit", "sirviendo torrent: ${error.message}")
+            runCatching { client.close() }
+        }
+    }
+
+    private fun answerOrThrow(client: Socket, file: P2pLogic.TorrentFile) {
+        client.soTimeout = 30_000
         client.use { socket ->
             val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
             val request = reader.readLine() ?: return
@@ -316,16 +346,16 @@ class P2pEngine(context: Context) {
     private fun waitPiece(file: P2pLogic.TorrentFile, position: Long): Boolean {
         val torrent = handle ?: return false
         val piece = ((file.offset + position) / pieceLength).toInt()
-        if (torrent.havePiece(piece)) return true
-        torrent.setPieceDeadline(piece, 0)
+        if (have(torrent, piece)) return true
+        runCatching { torrent.setPieceDeadline(piece, 0) }
         val next = piece + 1
         if ((next.toLong() * pieceLength) < file.offset + file.size) {
-            torrent.setPieceDeadline(next, 1000)
+            runCatching { torrent.setPieceDeadline(next, 1000) }
         }
         val deadline = System.currentTimeMillis() + 120_000
         while (System.currentTimeMillis() < deadline) {
             if (handle == null) return false
-            if (torrent.havePiece(piece)) return true
+            if (have(torrent, piece)) return true
             Thread.sleep(100)
         }
         return false
@@ -336,7 +366,7 @@ class P2pEngine(context: Context) {
         statusThread =
             thread(name = "orbit-p2p-status", isDaemon = true) {
                 while (handle === torrent && !Thread.currentThread().isInterrupted) {
-                    emitStatus("downloading", torrent, file, started)
+                    runCatching { emitStatus("downloading", torrent, file, started) }
                     try {
                         Thread.sleep(1000)
                     } catch (_: InterruptedException) {
@@ -388,6 +418,9 @@ class P2pEngine(context: Context) {
         )
     }
 
+    private fun have(torrent: TorrentHandle, piece: Int): Boolean =
+        runCatching { torrent.havePiece(piece) }.getOrDefault(false)
+
     /** Cierra la fuente y borra lo descargado, como en el escritorio. */
     fun close() {
         statusThread?.interrupt()
@@ -400,8 +433,6 @@ class P2pEngine(context: Context) {
         if (torrent != null) {
             runCatching { session?.remove(torrent, SessionHandle.DELETE_FILES) }
         }
-        folder.deleteRecursively()
-        folder.mkdirs()
     }
 
     fun release() {

@@ -171,6 +171,9 @@ export const saveFollowed = (shows: FollowedShow[]) => invoke<void>("save_follow
 /** Cierra Orbit. Solo en la tele, donde no hay ventana con su botón. */
 export const exitApp = () => invoke<void>("exit_app");
 
+/** Último cierre inesperado en la tele, para diagnosticarlo en Ajustes. */
+export const lastCrash = () => invoke<string | null>("last_crash").catch(() => null);
+
 /** Avisa a la tele de si se está en un campo de texto, para que OK abra el teclado. */
 /** Pulsaron OK sobre un campo de texto. */
 export const onKeyboard = (handler: () => void): Promise<UnlistenFn> => listen("keyboard", handler);

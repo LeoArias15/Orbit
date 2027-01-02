@@ -10,7 +10,7 @@ import { Setting, Switch } from "../components/Setting";
 import { Stepper } from "../components/Stepper";
 import { TmdbCredit } from "../components/TmdbCredit";
 import { UpdateCheck } from "../components/UpdateNotice";
-import { platforms, platformsReady } from "../lib/backend";
+import { lastCrash, platforms, platformsReady } from "../lib/backend";
 import { ON_TV } from "../lib/device";
 import { languageName } from "../lib/format";
 import { LOCALES, type Locale, getLocale, localeTag, setLocale, t } from "../lib/i18n";
@@ -279,6 +279,7 @@ export function Settings(props: {
           detail={t("Software libre, con licencia GPL-3.0 o posterior.")}
         />
         <UpdateCheck updates={updates} />
+        {ON_TV && <LastCrash />}
         {countries.status === "done" && countries.value.length > 0 && <TmdbCredit />}
       </Glass>
       <p className="hint muted">
@@ -338,5 +339,14 @@ function Shortcut({ keys, does }: { keys: string[]; does: string }) {
         ))}
       </span>
     </p>
+  );
+}
+
+/** El último cierre inesperado de la tele, si lo hubo. */
+function LastCrash() {
+  const crash = useAsync(() => lastCrash(), []);
+  if (crash.status !== "done" || !crash.value) return null;
+  return (
+    <Setting name={t("Último cierre inesperado")} detail={crash.value.split("\n").slice(0, 3).join(" · ")} />
   );
 }

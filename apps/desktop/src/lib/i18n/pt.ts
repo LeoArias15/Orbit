@@ -618,6 +618,7 @@ export const pt: Record<Message, string> = {
   "Subir y bajar el volumen": "Aumentar e diminuir o volume",
   "Salir": "Sair",
   "Acerca de": "Sobre",
+  "Último cierre inesperado": "Último fechamento inesperado",
   "Software libre, con licencia GPL-3.0 o posterior.": "Software livre, com licença GPL-3.0 ou posterior.",
   "Enviar a la tele": "Enviar para a TV",
   "Buscando teles en tu red…": "Procurando TVs na sua rede…",

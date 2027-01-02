@@ -613,6 +613,7 @@ export const en = {
   "Subir y bajar el volumen": "Volume up and down",
   "Salir": "Exit",
   "Acerca de": "About",
+  "Último cierre inesperado": "Last unexpected exit",
   "Software libre, con licencia GPL-3.0 o posterior.": "Free software, licensed GPL-3.0 or later.",
   "Enviar a la tele": "Send to TV",
   "Buscando teles en tu red…": "Looking for TVs on your network…",

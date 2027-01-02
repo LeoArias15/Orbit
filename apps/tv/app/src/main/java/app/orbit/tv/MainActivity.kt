@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)
         val version = WebViewCompat.getCurrentWebViewPackage(this)?.versionName
         val major = version?.substringBefore('.')?.toIntOrNull() ?: 0
         if (major < MIN_WEBVIEW || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
