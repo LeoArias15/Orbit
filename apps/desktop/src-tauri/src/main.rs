@@ -1,10 +1,15 @@
-#[cfg(not(target_os = "linux"))]
-compile_error!("Orbit solo funciona en Linux por ahora");
+// En Windows, que no se abra además una consola.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+#[cfg(not(any(target_os = "linux", windows)))]
+compile_error!("Orbit solo funciona en Linux y Windows por ahora");
 
 mod addon_http;
 mod cast;
 mod commands;
 mod device;
+#[cfg(windows)]
+mod instance;
 mod intro;
 mod library_file;
 mod links;
@@ -14,12 +19,18 @@ mod p2p;
 mod source_check;
 mod tmdb;
 mod updates;
+#[cfg_attr(windows, path = "video_windows.rs")]
 mod video;
 
 use std::sync::Arc;
 
 use orbit_player::{Player, PlayerEvent};
 use tauri::{Emitter, Manager};
+
+/// El mismo `identifier` que en tauri.conf.json. El instalador lo pone en el acceso
+/// directo, y Windows lo usa para saber de quién son los avisos y los controles.
+#[cfg(windows)]
+const APP_ID: &str = "io.github.leoarias15.orbit";
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
@@ -38,6 +49,22 @@ fn main() {
             std::process::exit(1);
         }
         return;
+    }
+
+    #[cfg(windows)]
+    {
+        if instance::raise() {
+            return;
+        }
+        // SAFETY: la cadena vive durante la llamada.
+        let named = unsafe {
+            windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(
+                &windows::core::HSTRING::from(APP_ID),
+            )
+        };
+        if let Err(error) = named {
+            log::warn!("Windows no acepta el nombre de Orbit: {error}");
+        }
     }
 
     tauri::Builder::default()
@@ -89,7 +116,7 @@ fn main() {
             app.manage(cast::Cast::default());
             let handle = app.handle().clone();
             app.manage(media::MediaControls::new(app.handle())?);
-            let player = Arc::new(Player::new(move |event| {
+            let listener = move |event: PlayerEvent| {
                 if let PlayerEvent::State { state } = &event {
                     handle.state::<video::KeepAwake>().follow(state);
                     handle.state::<media::MediaControls>().follow(state);
@@ -97,8 +124,13 @@ fn main() {
                 if let Err(error) = handle.emit("player", &event) {
                     log::error!("no se pudo avisar a la interfaz: {error}");
                 }
-            })?);
+            };
+            #[cfg(target_os = "linux")]
+            let player = Arc::new(Player::new(listener)?);
+            #[cfg(target_os = "linux")]
             video::attach(&window, Arc::clone(&player))?;
+            #[cfg(windows)]
+            let player = Arc::new(Player::in_window(video::create(&window)?, listener)?);
             app.manage(player);
             updates::clean(app.handle());
             notices::enable_timer();

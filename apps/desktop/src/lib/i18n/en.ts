@@ -431,6 +431,8 @@ export const en = {
   "Tienes la {current}. Pesa {size}.": "You have {current}. Download size: {size}.",
   Descarga: "Download",
   "Descargando. Puedes seguir usando Orbit.": "Downloading. You can keep using Orbit.",
+  "Instalando. Orbit se cierra y se vuelve a abrir sola.":
+    "Installing. Orbit will close and reopen by itself.",
   "Instalando. Tu sistema te pide la contraseña.":
     "Installing. Your system asks for your password.",
   "Tienes la más reciente.": "You have the latest one.",
@@ -530,6 +532,8 @@ export const en = {
     "The update isn't signed by Orbit, so it wasn't installed.",
   "El instalador no corresponde a la versión anunciada, así que no se instaló.":
     "The installer doesn't match the announced version, so it wasn't installed.",
+  "No se pudo abrir el instalador de la actualización.":
+    "The update's installer couldn't be opened.",
   "No se encontró la ventana de contraseña del sistema.":
     "The system's password window wasn't found.",
   "No se instaló porque no se confirmó la contraseña.":

@@ -59,6 +59,26 @@ impl Player {
         Self::with_options(&[("vo", "libmpv"), ("hwdec", "auto-safe")], listener)
     }
 
+    /// Crea un reproductor que dibuja por su cuenta dentro de `window`, un `HWND`.
+    #[cfg(windows)]
+    pub fn in_window(
+        window: isize,
+        listener: impl Fn(PlayerEvent) + Send + Sync + 'static,
+    ) -> Result<Self> {
+        let window = window.to_string();
+        let output = [
+            ("wid", window.as_str()),
+            ("vo", "gpu-next,gpu"),
+            ("hwdec", "auto-safe"),
+            // El ratón, el teclado y las teclas multimedia los atiende Orbit.
+            ("input-cursor", "no"),
+            ("input-vo-keyboard", "no"),
+            ("cursor-autohide", "no"),
+            ("media-controls", "no"),
+        ];
+        Self::with_options(&output, listener)
+    }
+
     /// Crea un reproductor que decodifica sin pantalla ni sonido, para pruebas.
     pub fn headless(listener: impl Fn(PlayerEvent) + Send + Sync + 'static) -> Result<Self> {
         Self::with_options(&[("vo", "null"), ("ao", "null")], listener)

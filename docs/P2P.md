@@ -32,7 +32,7 @@ Qué archivo se reproduce, en este orden: el que indica el Add-on con `fileIdx`,
 | Archivos | Solo el video elegido. Los subtítulos llegan por el Add-on. |
 | Formatos | mp4, m4v, mkv, webm, mov, avi, ts, m2ts, mpg, mpeg, wmv y flv. Hashes v1, en hexadecimal o en base32. |
 
-- **Proceso aislado.** No puede leer los archivos de la persona y solo escribe en su carpeta temporal (Landlock). Se cierra al salir del video, al cambiar de fuente, al apagar P2P o si Orbit se cae.
+- **Proceso aislado.** No puede leer los archivos de la persona y solo escribe en su carpeta temporal (Landlock, solo en Linux; en Windows va en un proceso aparte, sin este aislamiento de archivos). Se cierra al salir del video, al cambiar de fuente, al apagar P2P o si Orbit se cae.
 - **Lo descargado se borra** al salir del video y, si hubo un apagón, al volver a abrir Orbit. Volver a ver la película la descarga otra vez. Junto al video quedan trozos de los archivos vecinos del torrent, porque comparten partes con él; no se abren.
 - **La dirección local** cambia cada vez, es secreta y solo funciona dentro de la computadora.
 - **Los enlaces directos van antes** si no se traban, porque no enseñan la dirección de internet a otras personas.

@@ -342,14 +342,31 @@ fn check_space(needed: u64, folder: &Path, limits: Limits) -> anyhow::Result<()>
             limits.disk_bytes / MEGABYTE
         ));
     }
-    let disk = rustix::fs::statvfs(folder).context("No se pudo revisar el espacio en disco.")?;
-    if needed > disk.f_bavail * disk.f_frsize {
+    let free = free_space(folder).context("No se pudo revisar el espacio en disco.")?;
+    if needed > free {
         return Err(anyhow!(
             "No hay espacio en el disco: esta película necesita {} MB mientras la ves.",
             needed.div_ceil(MEGABYTE)
         ));
     }
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn free_space(folder: &Path) -> anyhow::Result<u64> {
+    let disk = rustix::fs::statvfs(folder)?;
+    Ok(disk.f_bavail * disk.f_frsize)
+}
+
+#[cfg(windows)]
+fn free_space(folder: &Path) -> anyhow::Result<u64> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+
+    let mut free = 0;
+    // SAFETY: los dos valores viven durante la llamada.
+    unsafe { GetDiskFreeSpaceExW(&HSTRING::from(folder), Some(&mut free), None, None)? };
+    Ok(free)
 }
 
 async fn read_edge(

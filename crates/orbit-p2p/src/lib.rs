@@ -12,6 +12,7 @@
 mod catalogue;
 mod engine;
 mod process;
+#[cfg_attr(windows, path = "sandbox_windows.rs")]
 mod sandbox;
 mod server;
 

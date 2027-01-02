@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "resources": {
+      "../../../target/libmpv/libmpv-2.dll": "libmpv-2.dll",
+      "../../../target/libmpv/vulkan-1.dll": "vulkan-1.dll",
+      "../../../target/libmpv/VulkanRT-License.txt": "VulkanRT-License.txt",
+      "../../../LICENSE": "LICENSE.txt",
+      "../../../docs/CREDITOS.md": "CREDITOS.md"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "windows/instalador.nsh",
+        "languages": ["Spanish", "English", "PortugueseBR"]
+      }
+    }
+  }
+}

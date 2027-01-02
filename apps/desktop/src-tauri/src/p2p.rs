@@ -14,7 +14,16 @@ use tokio::sync::watch;
 use crate::library_file;
 
 /// Vale también después de actualizar Orbit con la aplicación abierta.
-const THIS_PROGRAM: &str = "/proc/self/exe";
+#[cfg(target_os = "linux")]
+fn this_program() -> std::io::Result<PathBuf> {
+    Ok("/proc/self/exe".into())
+}
+
+/// Windows no deja actualizar Orbit con la aplicación abierta.
+#[cfg(windows)]
+fn this_program() -> std::io::Result<PathBuf> {
+    std::env::current_exe()
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -101,12 +110,13 @@ impl P2p {
         if !settings.enabled {
             return Err("P2P está apagado. Puedes activarlo en Add-ons.".into());
         }
+        let program = this_program().map_err(|error| error.to_string())?;
         let turn = self.close().await;
         let mut turns = self.turn.subscribe();
         let folder = self.folder.join(turn.to_string());
         let playback = tokio::select! {
             started = Playback::start(
-                Path::new(THIS_PROGRAM),
+                &program,
                 open,
                 &folder,
                 settings.limits(),

@@ -434,6 +434,8 @@ export const pt: Record<Message, string> = {
   "Tienes la {current}. Pesa {size}.": "Você tem a {current}. Tamanho: {size}.",
   Descarga: "Download",
   "Descargando. Puedes seguir usando Orbit.": "Baixando. Você pode continuar usando o Orbit.",
+  "Instalando. Orbit se cierra y se vuelve a abrir sola.":
+    "Instalando. O Orbit fecha e abre de novo sozinho.",
   "Instalando. Tu sistema te pide la contraseña.": "Instalando. Seu sistema pede a senha.",
   "Tienes la más reciente.": "Você tem a mais recente.",
   "Buscar actualizaciones": "Buscar atualizações",
@@ -535,6 +537,8 @@ export const pt: Record<Message, string> = {
     "A atualização não traz a assinatura do Orbit, por isso não foi instalada.",
   "El instalador no corresponde a la versión anunciada, así que no se instaló.":
     "O instalador não corresponde à versão anunciada, por isso não foi instalado.",
+  "No se pudo abrir el instalador de la actualización.":
+    "Não foi possível abrir o instalador da atualização.",
   "No se encontró la ventana de contraseña del sistema.":
     "A janela de senha do sistema não foi encontrada.",
   "No se instaló porque no se confirmó la contraseña.":
