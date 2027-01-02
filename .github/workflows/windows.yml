@@ -38,8 +38,6 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       - name: Instalar y probar
-        env:
-          ORBIT_PRINT_SHOTS: 1
         run: |
           version=$(node -p "require('./package.json').version")
           "target/release/bundle/nsis/Orbit_${version}_x64-setup.exe" //S
