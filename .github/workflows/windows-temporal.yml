@@ -4,6 +4,7 @@ on:
 
   push:
     branches: [claude/project-thread-m7dnb1]
+    paths-ignore: ['**/rapido-temporal.yml', '**/*.mjs', '**/*.ps1']
 
 permissions:
   contents: read
@@ -33,6 +34,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - name: libmpv y ffmpeg
         run: |
           bash apps/desktop/src-tauri/windows/libmpv.sh
@@ -44,6 +47,10 @@ jobs:
         run: pnpm build
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapido
+          path: target/release/bundle/nsis/*-setup.exe
       - name: Instalar y probar
         run: |
           version=$(node -p "require('./package.json').version")

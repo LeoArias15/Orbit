@@ -96,21 +96,9 @@ async function until(what, attempt, seconds = 30) {
   throw new Error(`No pasó a tiempo: ${what}. ${last ?? ""}`);
 }
 
-const page = await until("abrir la ventana", async () => {
-  const pages = await (await fetch("http://127.0.0.1:9222/json")).json();
-  return pages.find(({ type }) => type === "page");
-}, 60);
-const socket = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((resolve, reject) => {
-  socket.onopen = resolve;
-  socket.onerror = reject;
-});
+let socket;
 let next = 0;
 const waiting = new Map();
-socket.onmessage = ({ data: text }) => {
-  const { id, result } = JSON.parse(text);
-  waiting.get(id)?.(result);
-};
 /** Ejecuta código en la interfaz y devuelve su resultado. */
 async function run(expression) {
   const id = ++next;
@@ -164,6 +152,20 @@ const check = (fact, what) => {
 };
 
 try {
+  const page = await until("abrir la ventana", async () => {
+    const pages = await (await fetch("http://127.0.0.1:9222/json")).json();
+    return pages.find(({ type }) => type === "page");
+  }, 60);
+  socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = reject;
+  });
+  socket.onmessage = ({ data: text }) => {
+    const { id, result } = JSON.parse(text);
+    waiting.get(id)?.(result);
+  };
+
   await until("mostrar la interfaz", () => run(`Boolean(document.querySelector("nav"))`));
   await sleep(3000);
   capture("inicio");
