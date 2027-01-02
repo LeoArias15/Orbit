@@ -4,11 +4,13 @@
 //! reproducción y [`RenderContext`] dibuja el video en un contexto OpenGL que
 //! aporta la aplicación.
 
+mod converter;
 mod handle;
 mod player;
 mod render;
 mod state;
 
+pub use converter::{Conversion, Converter, Subtitle};
 pub use player::{Options, Player, Source};
 pub use render::{NativeDisplay, RenderContext};
 pub use state::{PlayerEvent, PlayerState, Status, Track, TrackKind};

@@ -622,6 +622,11 @@ export const pt: Record<Message, string> = {
   "Salir": "Sair",
   "Acerca de": "Sobre",
   "Software libre, con licencia GPL-3.0 o posterior.": "Software livre, com licença GPL-3.0 ou posterior.",
+  "Ver juntos": "Assistir juntos",
+  "Sigue en tu navegador: abre la sala y pasa el código.": "Continue no navegador: abra a sala e passe o código.",
+  "Viendo juntos en tu navegador · {time}": "Assistindo juntos no navegador · {time}",
+  "Abrir la página de nuevo": "Abrir a página de novo",
+  "No se pudo preparar el video para verlo juntos.": "Não foi possível preparar o vídeo para assistir juntos.",
   "Enviar a la tele": "Enviar para a TV",
   "Buscando teles en tu red…": "Procurando TVs na sua rede…",
   "No apareció ninguna tele. Tiene que estar prendida, en la misma red Wi-Fi que esta computadora, y tener Chromecast o Google TV.":

@@ -318,6 +318,40 @@ export const tvPlayer = {
     listen<PlayerEvent>("cast", ({ payload }) => handler(payload)),
 };
 
+/** Mismos nombres que en apps/desktop/src-tauri/src/juntos.rs. */
+export interface TogetherVideo {
+  start: number;
+  duration: number | null;
+  title: string;
+  languages: string[];
+  /** Si no se eligió ninguno, se busca en estos idiomas. */
+  subtitleLanguages: string[];
+  audio: number | null;
+  subtitleTrack: number | null;
+  subtitleUrl: string | null;
+  subtitleDelay: number;
+  subtitleScale: number;
+}
+
+/** El video se ve en Cinito, en el navegador, que se lo transmite a la otra persona. */
+export const together = {
+  /** Da la dirección de la página, o nada si ya se pidió otra cosa. */
+  open: async (source: PlayableSource, video: TogetherVideo): Promise<string | undefined> => {
+    const mine = ++turn;
+    const url = await webUrl(source);
+    if (mine !== turn) return undefined;
+    return invoke<string>("together_open", {
+      video: { ...video, url, headers: source.headers },
+    });
+  },
+  close: async () => {
+    turn += 1;
+    await Promise.all([invoke<void>("together_close"), invoke<void>("p2p_close")]);
+  },
+  onEvent: (handler: (event: PlayerEvent) => void): Promise<UnlistenFn> =>
+    listen<PlayerEvent>("together", ({ payload }) => handler(payload)),
+};
+
 /** Segundos desde el inicio del video. */
 export interface Intro {
   start: number;

@@ -13,6 +13,33 @@ use crate::{Error, Result};
 /// Cada cuánto se avisa, como mucho, del avance de la reproducción.
 const POSITION_INTERVAL: Duration = Duration::from_millis(250);
 
+/// Lo que vale para todo lo que mpv abre en Orbit.
+pub(crate) const COMMON: &[(&str, &str)] = &[
+    // Nada de la configuración de mpv del usuario, ni scripts, ni
+    // programas externos.
+    ("config", "no"),
+    ("load-scripts", "no"),
+    ("ytdl", "no"),
+    ("terminal", "no"),
+    // La interfaz es de Orbit.
+    ("osc", "no"),
+    ("osd-level", "0"),
+    ("input-default-bindings", "no"),
+    ("idle", "yes"),
+    // No buscar archivos sueltos junto al video.
+    ("sub-auto", "no"),
+    // Con el audio en el idioma preferido no hacen falta.
+    ("subs-with-matching-audio", "no"),
+    ("audio-file-auto", "no"),
+    ("cache", "yes"),
+    ("demuxer-max-bytes", "150MiB"),
+    ("demuxer-max-back-bytes", "50MiB"),
+    ("network-timeout", "30"),
+    // mpv no comprueba los certificados si no se le pide.
+    ("tls-verify", "yes"),
+    ("user-agent", concat!("Orbit/", env!("CARGO_PKG_VERSION"))),
+];
+
 type Listener = Box<dyn Fn(PlayerEvent) + Send + Sync>;
 
 /// Lo que se va a reproducir.
@@ -89,32 +116,7 @@ impl Player {
         listener: impl Fn(PlayerEvent) + Send + Sync + 'static,
     ) -> Result<Self> {
         let handle = Handle::create()?;
-        let common = [
-            // Nada de la configuración de mpv del usuario, ni scripts, ni
-            // programas externos.
-            ("config", "no"),
-            ("load-scripts", "no"),
-            ("ytdl", "no"),
-            ("terminal", "no"),
-            // La interfaz es de Orbit.
-            ("osc", "no"),
-            ("osd-level", "0"),
-            ("input-default-bindings", "no"),
-            ("idle", "yes"),
-            // No buscar archivos sueltos junto al video.
-            ("sub-auto", "no"),
-            // Con el audio en el idioma preferido no hacen falta.
-            ("subs-with-matching-audio", "no"),
-            ("audio-file-auto", "no"),
-            ("cache", "yes"),
-            ("demuxer-max-bytes", "150MiB"),
-            ("demuxer-max-back-bytes", "50MiB"),
-            ("network-timeout", "30"),
-            // mpv no comprueba los certificados si no se le pide.
-            ("tls-verify", "yes"),
-            ("user-agent", concat!("Orbit/", env!("CARGO_PKG_VERSION"))),
-        ];
-        for (name, value) in common.iter().chain(output) {
+        for (name, value) in COMMON.iter().chain(output) {
             handle.set_option(name, value)?;
         }
         handle.initialize()?;
@@ -310,7 +312,7 @@ impl Shared {
 
 /// Los Add-ons dan direcciones: solo se aceptan de la web, para que ninguno
 /// pueda abrir archivos o dispositivos de la computadora.
-fn web_url(text: &str) -> Result<Url> {
+pub(crate) fn web_url(text: &str) -> Result<Url> {
     let url = Url::parse(text).map_err(|_| Error::InvalidUrl)?;
     match url.scheme() {
         "http" | "https" if url.has_host() => Ok(url),
@@ -323,7 +325,7 @@ fn hex_color(text: &str) -> Option<&str> {
     (digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit())).then_some(text)
 }
 
-fn header_field(name: &str, value: &str) -> Result<String> {
+pub(crate) fn header_field(name: &str, value: &str) -> Result<String> {
     let valid_name = !name.is_empty()
         && name
             .bytes()
@@ -441,7 +443,7 @@ fn apply_property(
 }
 
 /// SAFETY: `pointer` es nulo o una cadena C que vive al menos `'a`.
-unsafe fn text<'a>(pointer: *const c_char) -> Option<&'a str> {
+pub(crate) unsafe fn text<'a>(pointer: *const c_char) -> Option<&'a str> {
     if pointer.cast::<c_void>().is_null() {
         return None;
     }

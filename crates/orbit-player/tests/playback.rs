@@ -1,7 +1,7 @@
 //! Reproduce un video real, creado con ffmpeg y servido por HTTP local.
 
 use std::fs;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::Command;
@@ -10,7 +10,10 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use orbit_player::{Options, Player, PlayerEvent, PlayerState, Source, Status, TrackKind};
+use orbit_player::{
+    Conversion, Converter, Options, Player, PlayerEvent, PlayerState, Source, Status, Subtitle,
+    TrackKind,
+};
 
 const SUBTITLES: &str = "1\n00:00:00,000 --> 00:00:05,000\nHola\n";
 
@@ -395,4 +398,102 @@ fn never_opens_local_files() {
     };
     assert!(player.load(&source).is_err());
     assert!(player.add_subtitle("/etc/hostname", "", "").is_err());
+}
+
+/// Lo que dice ffprobe de un video: códecs, alto y duración.
+fn inspect(video: &[u8], name: &str) -> String {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    fs::write(&path, video).unwrap();
+    let output = Command::new("ffprobe")
+        .args(["-v", "error", "-of", "csv=p=0", "-show_entries"])
+        .arg("stream=codec_name,height:format=duration")
+        .arg(&path)
+        .output()
+        .expect("estas pruebas necesitan ffprobe");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+/// Un cuadro de la parte de abajo, donde van los subtítulos.
+fn bottom(name: &str) -> Vec<u8> {
+    let output = Command::new("ffmpeg")
+        .args(["-v", "error", "-ss", "1", "-i"])
+        .arg(PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name))
+        .args(["-vf", "crop=iw:40:0:ih-40", "-frames:v", "1"])
+        .args(["-f", "rawvideo", "-pix_fmt", "gray", "-"])
+        .output()
+        .unwrap();
+    output.stdout
+}
+
+fn convert(conversion: &Conversion) -> Vec<u8> {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let _converter = Converter::start(conversion, port).unwrap();
+    let mut video = Vec::new();
+    let (mut stream, _) = listener.accept().unwrap();
+    stream.read_to_end(&mut video).unwrap();
+    video
+}
+
+#[test]
+fn converts_for_a_browser_with_the_subtitles_drawn() {
+    let server = Server::start(sample());
+    let source = Source {
+        url: format!("{}/video.mkv", server.base),
+        headers: vec![("X-Orbit".into(), "uno, dos".into())],
+        start: 2.0,
+        ..Source::default()
+    };
+    let mut conversion = Conversion {
+        source,
+        subtitle_scale: 1.0,
+        ..Conversion::default()
+    };
+    let plain = convert(&conversion);
+    let found = inspect(&plain, "sin.mp4");
+    assert!(found.contains("h264,180"), "{found}");
+    assert!(found.contains("aac"), "{found}");
+    let duration: f64 = found.lines().last().unwrap().trim().parse().unwrap();
+    assert!((duration - 18.0).abs() < 0.5, "{found}");
+    assert!(server.requests.lock().unwrap()[0].contains("X-Orbit: uno, dos\n"));
+
+    // La imagen se mueve poco ahí abajo: lo que cambia es el texto.
+    let without = bottom("sin.mp4");
+    let drawn = |frame: &[u8]| {
+        let changed = |(one, other): &(&u8, &u8)| one.abs_diff(**other) > 100;
+        frame.iter().zip(&without).filter(changed).count()
+    };
+    for (subtitle, name) in [
+        (Subtitle::Track(1), "suyo.mp4"),
+        (
+            Subtitle::Url(format!("{}/es.srt", server.base)),
+            "aparte.mp4",
+        ),
+    ] {
+        conversion.subtitle = Some(subtitle);
+        inspect(&convert(&conversion), name);
+        let changed = drawn(&bottom(name));
+        assert!((50..1500).contains(&changed), "{name}: {changed}");
+    }
+}
+
+#[test]
+fn stops_converting_when_nobody_is_watching() {
+    let server = Server::start(sample());
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let conversion = Conversion {
+        source: Source {
+            url: format!("{}/video.mkv", server.base),
+            ..Source::default()
+        },
+        ..Conversion::default()
+    };
+    let port = listener.local_addr().unwrap().port();
+    let converter = Converter::start(&conversion, port).unwrap();
+    let (mut stream, _) = listener.accept().unwrap();
+    stream.read_exact(&mut [0; 1000]).unwrap();
+    let before = Instant::now();
+    drop(converter);
+    assert!(before.elapsed() < Duration::from_secs(1));
+    drop(stream);
 }
