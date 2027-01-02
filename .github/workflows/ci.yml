@@ -72,7 +72,7 @@ jobs:
           fi
           body=$(printf '%s\n' "$COMMIT_MESSAGE" | tail -n +2 | sed -e 's/\[release\]//g' -e '/^[[:space:]]*$/d')
           if [ -z "$body" ]; then body="- Mejoras y arreglos."; fi
-          printf '%s\n\n## Instalar\n\nPara Ubuntu:\n\n```bash\nsudo apt install ./Orbit_%s_amd64.deb\n```\n' "$body" "$version" > /tmp/notas.md
+          printf '%s\n\n## Instalar\n\nPara Ubuntu:\n\n```bash\nsudo apt install ./Orbit_%s_amd64.deb\n```\n\nPara Windows: descarga y abre `Orbit_%s_x64-setup.exe`.\n' "$body" "$version" "$version" > /tmp/notas.md
           gh release create "v$version" --title "Orbit $version" --notes-file /tmp/notas.md \
             "target/release/bundle/deb/Orbit_${version}_amd64.deb" \
             "target/release/bundle/deb/Orbit_${version}_amd64.deb.sig"

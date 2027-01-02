@@ -5,7 +5,7 @@ on:
     branches: [main, "claude/**"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -60,6 +60,23 @@ jobs:
             "$(cygpath -w "$PWD/target/release/bundle/nsis/Orbit_${version}_x64-setup.exe")"
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+
+      # Con [release] en el commit, el instalador firmado se suma al
+      # release que crea el workflow de Ubuntu para esta versión.
+      - name: Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          for i in $(seq 1 40); do
+            if gh release view "v$version" >/dev/null 2>&1; then break; fi
+            echo "Esperando el release v$version…"
+            sleep 30
+          done
+          gh release upload "v$version" --clobber \
+            "target/release/bundle/nsis/Orbit_${version}_x64-setup.exe" \
+            "target/release/bundle/nsis/Orbit_${version}_x64-setup.exe.sig"
       - uses: actions/upload-artifact@v4
         with:
           name: orbit-windows
