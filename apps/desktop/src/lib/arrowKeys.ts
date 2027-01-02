@@ -76,6 +76,8 @@ export function moveFocus(direction: Direction, area: ParentNode = document): vo
   }
   if (!best) return;
   best.focus({ preventScroll: true });
+  // El teclado de la tele ya se queda a la vista.
+  if (best.closest(".tv-keyboard")) return;
   if (ON_TV && best.closest(".featured, .detail-text, .nav")) {
     // Lo de arriba se ve entero, con su título.
     document.querySelector("main:not([hidden])")?.scrollTo({ top: 0, behavior: "smooth" });

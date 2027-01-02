@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -26,6 +27,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -33,6 +35,7 @@ import androidx.media3.ui.SubtitleView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import org.json.JSONObject
@@ -51,6 +54,37 @@ class MainActivity : ComponentActivity() {
     private var web: WebView? = null
     private var player: VideoPlayer? = null
     private var bridge: Bridge? = null
+
+    /** Quien espera lo que se está dictando. */
+    private var heard: CompletableDeferred<String?>? = null
+    private val voice =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val texts = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            heard?.complete(texts?.firstOrNull())
+        }
+
+    fun canListen(): Boolean =
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(packageManager) != null
+
+    /** El micrófono lo maneja la tele: Orbit solo recibe el texto, sin pedir permiso. */
+    suspend fun listen(language: String): String? {
+        val answer = CompletableDeferred<String?>()
+        heard?.complete(null)
+        heard = answer
+        val request =
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH,
+                )
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+        try {
+            voice.launch(request)
+        } catch (error: ActivityNotFoundException) {
+            throw OrbitError("Esta tele no puede escuchar.")
+        }
+        return answer.await()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

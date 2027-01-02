@@ -7,6 +7,9 @@ import { followingVideo, inCredits, recordProgress } from "@orbit/library";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Playback } from "../App";
 import { Icon, Logo } from "../components/Icon";
+import { type RemoteAction, RemoteControls } from "../components/RemoteControls";
+import { Poster } from "../components/Poster";
+import { Aura } from "../components/Scene";
 import { Stepper } from "../components/Stepper";
 import { Slider } from "../components/Slider";
 import { TvPicker } from "../components/TvPicker";
@@ -52,7 +55,7 @@ const SEEK_WAIT = 450;
 const SEEK_FASTER_EVERY = 6;
 const SEEK_FASTEST = 6;
 /** Altura de los subtítulos para que la barra no los tape. */
-const ABOVE_CONTROLS = 84;
+const ABOVE_CONTROLS = ON_TV ? 72 : 84;
 
 const loadingState: PlayerState = {
   status: "loading",
@@ -289,7 +292,6 @@ function VideoPlayer(props: VideoPlayerProps) {
     if (menu) {
       setMenu(undefined);
       // Se vuelve al botón que lo abrió.
-      if (ON_TV) document.querySelector<HTMLElement>(".player [aria-expanded='true']")?.focus();
     } else if (ON_TV && controlsVisible && !state.paused && !ended) hideControls();
     else if (!(await exitFullscreen())) back();
   };
@@ -371,7 +373,11 @@ function VideoPlayer(props: VideoPlayerProps) {
     if (event.key.startsWith("Arrow")) {
       const area = screen.querySelector(".menu") ?? screen;
       // Con los controles ocultos, la primera pulsación solo los enseña.
-      if (controlsVisible) moveFocus(event.key as Direction, area);
+      if (!controlsVisible) return true;
+      // La barra es tan ancha que lo «más cercano» sería un botón cualquiera.
+      const first = screen.querySelector<HTMLElement>(".remote-actions button:enabled");
+      if (first && active === slider && event.key === "ArrowDown") first.focus();
+      else moveFocus(event.key as Direction, area);
       return true;
     }
     if (event.key !== "Enter" || (active instanceof HTMLButtonElement && screen.contains(active))) {
@@ -380,12 +386,18 @@ function VideoPlayer(props: VideoPlayerProps) {
     togglePause();
     return true;
   };
+  /** El botón que abrió el menú: al cerrarlo, el foco vuelve ahí. */
+  const opener = useRef<string>(undefined);
   const latestOnRemote = useRef(onRemote);
   latestOnRemote.current = onRemote;
   /** «Saltar intro» y «Siguiente capítulo» se pulsan con OK aunque no haya controles. */
   const offers = (inIntro || (next !== undefined && credits)) && !menu;
   useEffect(() => {
-    if (!ON_TV || menu) return;
+    if (!ON_TV) return;
+    if (menu) {
+      opener.current = menu;
+      return;
+    }
     const screen = document.querySelector(".player");
     const active = document.activeElement;
     const offer = screen?.querySelector<HTMLElement>(".next-up");
@@ -393,16 +405,17 @@ function VideoPlayer(props: VideoPlayerProps) {
       if (offer) offer.focus();
       else if (active instanceof HTMLElement) active.blur();
     } else if (!screen?.contains(active)) {
-      (offer ?? screen?.querySelector<HTMLElement>(".play"))?.focus();
+      const button = screen?.querySelector<HTMLElement>(`[data-menu='${opener.current}']:enabled`);
+      (button ?? offer ?? screen?.querySelector<HTMLElement>("input[type='range']"))?.focus();
+      opener.current = undefined;
     }
   }, [controlsVisible, offers, menu]);
   // Un menú se abre con lo elegido enfocado.
   useEffect(() => {
     if (!ON_TV || !menu) return;
     const panel = document.querySelector(".player .menu");
-    panel
-      ?.querySelector<HTMLElement>("[aria-pressed='true'], input:checked, button, input")
-      ?.focus();
+    const chosen = panel?.querySelector<HTMLElement>("[aria-pressed='true'], input:checked");
+    (chosen ?? panel?.querySelector<HTMLElement>("button, input"))?.focus();
   }, [menu]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -449,6 +462,11 @@ function VideoPlayer(props: VideoPlayerProps) {
   // Al elegir un subtítulo de un Add-on, pasa a ser una pista más.
   const loaded = new Set(embedded.filter((it) => it.external).map((it) => it.title));
   const offered = subtitles.filter((subtitle) => !loaded.has(subtitle.title));
+  // Con el control no se recorren decenas de idiomas: primero, el de la persona.
+  if (ON_TV) {
+    const own = ({ language }: OfferedSubtitle) => baseLanguage(language) === subtitleLanguage;
+    offered.sort((a, b) => Number(own(b)) - Number(own(a)));
+  }
   const position = target ?? state.position;
   const busy = state.status === "loading" || state.buffering;
 
@@ -463,6 +481,74 @@ function VideoPlayer(props: VideoPlayerProps) {
     setMenu(undefined);
   };
 
+  const steppers = (
+    <>
+      <Stepper
+        name={t("Tamaño")}
+        value={`${Math.round(subtitleSize * 100)} %`}
+        less={t("Letra más pequeña")}
+        more={t("Letra más grande")}
+        step={(way) => {
+          const size = resizeSubtitles(subtitleSize, way);
+          changeSettings({ subtitleSize: size });
+          run(player.setSubtitleScale(size));
+        }}
+      />
+      <Stepper
+        name={t("Retraso")}
+        value={`${subtitleDelay.toLocaleString(localeTag())} s`}
+        less={t("Adelantar los subtítulos")}
+        more={t("Retrasar los subtítulos")}
+        step={(way) => {
+          const delay = subtitleDelay + way * DELAY_STEP;
+          setSubtitleDelay(delay);
+          run(player.setSubtitleDelay(delay));
+        }}
+      />
+    </>
+  );
+  const toggleMenu = (name: NonNullable<typeof menu>) => () =>
+    setMenu(menu === name ? undefined : name);
+  const heard = audio.find((track) => track.selected);
+  const read = embedded.find((track) => track.selected);
+  const actions: RemoteAction[] = [
+    {
+      name: t("Audio"),
+      icon: "audio",
+      detail: heard && trackName(heard),
+      menu: "audio",
+      open: menu === "audio",
+      disabled: audio.length === 0,
+      act: toggleMenu("audio"),
+    },
+    {
+      name: t("Subtítulos"),
+      icon: "subtitles",
+      detail: read ? ((read.external && read.title) || trackName(read)) : t("No"),
+      menu: "subtitles",
+      open: menu === "subtitles",
+      disabled: embedded.length + offered.length === 0,
+      act: toggleMenu("subtitles"),
+    },
+    ...(next
+      ? [{ name: t("Siguiente capítulo"), icon: "skip" as const, act: () => setEnded(true) }]
+      : []),
+    {
+      name: t("Desde el principio"),
+      icon: "rewind",
+      disabled: state.duration === null,
+      act: () => seekTo(0),
+    },
+    {
+      name: t("Fuente"),
+      icon: "link",
+      detail: sourceName(current),
+      menu: "source",
+      open: menu === "source",
+      act: toggleMenu("source"),
+    },
+  ];
+
   return (
     <div
       className={controlsVisible ? "player" : "player quiet"}
@@ -474,6 +560,17 @@ function VideoPlayer(props: VideoPlayerProps) {
         onClick={() => (menu ? setMenu(undefined) : togglePause())}
         onDoubleClick={() => run(toggleFullscreen())}
       />
+      {state.soundOnly && (
+        <div className="sound-only">
+          <Aura image={playback.title.poster ?? playback.title.background} />
+          <Poster
+            meta={{
+              name: playback.title.name,
+              poster: playback.title.poster ?? playback.title.background,
+            }}
+          />
+        </div>
+      )}
       {busy && (
         <p className="busy" role="status">
           {t("Cargando…")}
@@ -494,7 +591,7 @@ function VideoPlayer(props: VideoPlayerProps) {
           {[playback.title.name, savedEpisode(playback.episode)].filter(Boolean).join(" · ")}
         </h1>
         <span className="spacer" />
-        <button
+        {!ON_TV && <button
           type="button"
           className="source-chip smoked"
           aria-expanded={menu === "source"}
@@ -502,7 +599,7 @@ function VideoPlayer(props: VideoPlayerProps) {
         >
           <Logo size={26} />
           {sourceName(current)}
-        </button>
+        </button>}
       </header>
       {notice && (
         <p className="notice" role="alert">
@@ -571,6 +668,7 @@ function VideoPlayer(props: VideoPlayerProps) {
             ))}
           {menu === "subtitles" && (
             <>
+              {ON_TV && steppers}
               <button
                 type="button"
                 className="option"
@@ -601,33 +699,21 @@ function VideoPlayer(props: VideoPlayerProps) {
                   {title}
                 </button>
               ))}
-              <Stepper
-                name={t("Tamaño")}
-                value={`${Math.round(subtitleSize * 100)} %`}
-                less={t("Letra más pequeña")}
-                more={t("Letra más grande")}
-                step={(way) => {
-                  const size = resizeSubtitles(subtitleSize, way);
-                  changeSettings({ subtitleSize: size });
-                  run(player.setSubtitleScale(size));
-                }}
-              />
-              <Stepper
-                name={t("Retraso")}
-                value={`${subtitleDelay.toLocaleString(localeTag())} s`}
-                less={t("Adelantar los subtítulos")}
-                more={t("Retrasar los subtítulos")}
-                step={(way) => {
-                  const delay = subtitleDelay + way * DELAY_STEP;
-                  setSubtitleDelay(delay);
-                  run(player.setSubtitleDelay(delay));
-                }}
-              />
+              {!ON_TV && steppers}
             </>
           )}
         </div>
       )}
 
+      {ON_TV ? (
+        <RemoteControls
+          position={position}
+          duration={state.duration}
+          paused={state.paused}
+          seeking={target !== undefined}
+          actions={actions}
+        />
+      ) : (
       <footer className="player-bottom smoked">
         <button
           type="button"
@@ -666,9 +752,6 @@ function VideoPlayer(props: VideoPlayerProps) {
           }}
         />
         <span className="time">{state.duration === null ? "–" : clock(state.duration)}</span>
-        {/* El volumen de la tele es el de su control. */}
-        {!ON_TV && (
-          <>
             <button
               type="button"
               className="round"
@@ -685,8 +768,6 @@ function VideoPlayer(props: VideoPlayerProps) {
                 onChange={changeVolume}
               />
             </div>
-          </>
-        )}
         <button
           type="button"
           className="round"
@@ -707,8 +788,6 @@ function VideoPlayer(props: VideoPlayerProps) {
         >
           <Icon name="subtitles" />
         </button>
-        {!ON_TV && (
-          <>
             <button
               type="button"
               className="round"
@@ -726,9 +805,8 @@ function VideoPlayer(props: VideoPlayerProps) {
             >
               <Icon name="fullscreen" />
             </button>
-          </>
-        )}
       </footer>
+      )}
     </div>
   );
 }

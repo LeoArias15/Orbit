@@ -82,6 +82,14 @@ export const pt: Record<Message, string> = {
   "Quitar {name} de «Seguir viendo»": "Remover {name} de “Continuar assistindo”",
   "Quitar de «Seguir viendo»": "Remover de “Continuar assistindo”",
   "Ver todo": "Ver tudo",
+  "No": "Não",
+  "Teclado": "Teclado",
+  "Esta tele no puede escuchar.": "Esta TV não consegue ouvir.",
+  "Borrar letra": "Apagar letra",
+  "Borrar todo": "Apagar tudo",
+  "Hablar": "Falar",
+  "Usar el celular": "Usar o celular",
+  "Ideas para empezar": "Ideias para começar",
   "Cargar más": "Carregar mais",
 
   // Plataformas

@@ -145,6 +145,12 @@ export const onKeyboard = (handler: () => void): Promise<UnlistenFn> => listen("
 
 export const setTyping = (typing: boolean) => invoke<void>("set_typing", { typing });
 
+/** Si la tele sabe pasar la voz a texto. Solo en la tele. */
+export const canListen = () => invoke<boolean>("can_listen");
+
+/** Lo que se dijo, o `null` si se canceló. */
+export const listenToVoice = (language: string) => invoke<string | null>("listen", { language });
+
 export const libraryFile = {
   read: () => invoke<string | null>("read_library"),
   write: (json: string) => invoke<void>("write_library", { json }),
@@ -182,6 +188,8 @@ export interface PlayerState {
   volume: number;
   muted: boolean;
   tracks: Track[];
+  /** Solo hay sonido. Solo lo dice la tele. */
+  soundOnly?: boolean;
 }
 
 export type PlayerEvent =

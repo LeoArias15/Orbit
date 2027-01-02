@@ -17,3 +17,202 @@
 .featured h1 {
   font-size: 50px;
 }
+
+/* Reproductor: la barra en una fila y los botones en otra, para que no se estorben. */
+.player-bottom.remote {
+  flex-direction: column;
+  align-items: stretch;
+  right: var(--side);
+  bottom: 32px;
+  left: var(--side);
+  gap: 10px;
+  padding: 14px 20px 16px;
+  border-radius: 32px;
+}
+.player-top {
+  right: var(--side);
+  left: var(--side);
+  top: 32px;
+}
+.remote-bar,
+.remote-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.remote-bar .time {
+  font-size: 18px;
+}
+.remote-state {
+  display: grid;
+}
+.remote-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+.remote-track input[type="range"]:focus-visible {
+  outline: none;
+  background-size: 100% 12px;
+}
+.remote-track input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px rgb(34 204 255 / 0.35);
+  transform: scale(1.25);
+}
+.remote-target {
+  position: absolute;
+  bottom: 44px;
+  left: calc(var(--at) * 100%);
+  padding: 6px 16px;
+  border-radius: 20px;
+  background: var(--text);
+  color: var(--dark);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+.remote-actions button {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.remote-actions button:disabled {
+  opacity: 0.4;
+}
+.remote-actions button:is(:focus-visible, [aria-expanded="true"]) {
+  outline: none;
+  background: var(--text);
+  color: var(--dark);
+}
+.remote-actions svg {
+  flex: none;
+}
+.remote-detail {
+  overflow: hidden;
+  max-width: 150px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  opacity: 0.75;
+}
+.menu.smoked {
+  z-index: 3;
+  top: 32px;
+  right: var(--side);
+  bottom: 32px;
+  align-content: start;
+  width: 440px;
+  max-height: none;
+  background: #101318;
+}
+.next-up {
+  right: var(--side);
+  bottom: 184px;
+}
+/* Con el control se quita desde la ficha: a la equis no se llega. */
+.started-remove {
+  display: none;
+}
+
+/* Buscar: el teclado a un lado y los resultados al otro. */
+.tv-search {
+  display: grid;
+  grid-template-columns: 396px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.tv-keyboard {
+  position: sticky;
+  top: 0;
+}
+.tv-query {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 20px;
+  border-radius: 28px;
+}
+.tv-query svg {
+  flex: none;
+}
+.tv-query input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: 600 22px/1.2 var(--title-font);
+}
+.tv-query:focus-within {
+  border-color: var(--accent);
+}
+.tv-keys {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.tv-keys button,
+.tv-keys-wide button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 20px;
+  font-weight: 600;
+}
+.tv-keys-wide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tv-keys-wide button {
+  flex: 1 1 30%;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.tv-keyboard button:focus-visible {
+  outline: none;
+  background: var(--text);
+  color: var(--dark);
+}
+.tv-results {
+  min-width: 0;
+}
+.tv-results .grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tv-results > .block:first-child,
+.tv-results > .search-tools {
+  margin-top: 0;
+}
+
+/* Música y radio: sin imagen propia, su portada. */
+.sound-only {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  padding-bottom: 110px;
+  background: var(--background);
+  pointer-events: none;
+}
+.sound-only .poster {
+  width: 230px;
+}

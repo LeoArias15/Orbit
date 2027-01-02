@@ -32,7 +32,7 @@
 
 ## Orbit para la tele
 
-La misma interfaz en Android TV y Google TV, con el control remoto y otro reproductor. Va con su propia versión, la 0.1.1. Cómo está hecha, qué no tiene y cómo se publica: [TELE.md](TELE.md).
+La misma interfaz en Android TV y Google TV, con el control remoto y otro reproductor. Va con su propia versión, la 0.1.2. Cómo está hecha, qué no tiene y cómo se publica: [TELE.md](TELE.md).
 
 ## Qué no se reproduce
 

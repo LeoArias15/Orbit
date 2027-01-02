@@ -80,6 +80,14 @@ export const en = {
   "Quitar {name} de «Seguir viendo»": "Remove {name} from “Continue watching”",
   "Quitar de «Seguir viendo»": "Remove from “Continue watching”",
   "Ver todo": "See all",
+  "No": "Off",
+  "Teclado": "Keyboard",
+  "Esta tele no puede escuchar.": "This TV can't listen.",
+  "Borrar letra": "Delete letter",
+  "Borrar todo": "Clear all",
+  "Hablar": "Speak",
+  "Usar el celular": "Use your phone",
+  "Ideas para empezar": "Ideas to get started",
   "Cargar más": "Load more",
 
   // Plataformas

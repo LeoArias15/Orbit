@@ -15,10 +15,12 @@ import { Carousel } from "../components/Carousel";
 import { Icon } from "../components/Icon";
 import { Orbit } from "../components/Orbit";
 import { PlatformRow } from "../components/PlatformRow";
+import { useKeptFocus } from "../components/RemoteControls";
 import { Poster, TitleCard } from "../components/Poster";
 import { Ring } from "../components/Ring";
 import { type Art, Backdrop, Glass, useAnnouncedArt } from "../components/Scene";
 import { addonClient } from "../lib/backend";
+import { ON_TV } from "../lib/device";
 import { clock, remaining, savedEpisode, summary, typeName } from "../lib/format";
 import { t } from "../lib/i18n";
 import { artOf, savedTitleView, toTitle } from "../lib/titles";
@@ -34,6 +36,9 @@ const FEATURED_SIZE = 5;
 const FEATURED_STARTED = 2;
 /** Tiempo que dura cada destacado: da para leer su descripción. */
 const FEATURED_SECONDS = 8;
+
+/** En la tele, lo que espera desde la última tecla pulsada en el banner. */
+const REST = 4000;
 
 /** Tiempo para arrepentirse de quitar un título. */
 const UNDO_TIME = 8000;
@@ -171,6 +176,21 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
   }, [slide && titleKey(slide.preview), nextKey]);
   const description = useDescription(slide?.preview);
   const visible = useVisible(section, slide !== undefined);
+  const first = slide && known.get(titleKey(slide.preview));
+  const keepFocus = useKeptFocus(ON_TV, [slide && titleKey(slide.preview), first]);
+  // Con el control siempre hay algo enfocado: solo espera tras pulsar una tecla.
+  const resting = useRef(0);
+  useEffect(() => () => window.clearTimeout(resting.current), []);
+  const hold = () => {
+    if (!ON_TV) return;
+    setHeld(true);
+    window.clearTimeout(resting.current);
+    resting.current = window.setTimeout(() => {
+      // En las miniaturas se está eligiendo: ahí no cambia solo.
+      if (document.activeElement?.closest(".picker")) hold();
+      else setHeld(false);
+    }, REST);
+  };
   if (!slide) return <div className="featured" data-scene />;
 
   const { preview, addon, entry } = slide;
@@ -187,8 +207,15 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
       // Solo cuenta señalar el texto o los botones: el ratón suele descansar en la imagen.
       onPointerOver={({ target }) => setHeld(isControl(target))}
       onPointerLeave={() => setHeld(false)}
-      onFocus={({ target }) => setHeld(target.matches(":focus-visible"))}
-      onBlur={() => setHeld(false)}
+      onFocus={({ target }) => {
+        if (!ON_TV) return setHeld(target.matches(":focus-visible"));
+        keepFocus(target);
+      }}
+      onBlur={({ relatedTarget }) => {
+        if (!ON_TV) return setHeld(false);
+        if (relatedTarget) keepFocus(relatedTarget);
+      }}
+      onKeyUp={hold}
     >
       <Backdrop art={art} />
       <div className="featured-text" key={titleKey(preview)}>
@@ -242,7 +269,10 @@ function Featured(props: HomeProps & { started: Entry[]; row: Row | undefined })
                 type="button"
                 aria-label={it.preview.name}
                 aria-pressed={it === slide}
-                onClick={() => setChosen(titleKey(it.preview))}
+                onFocus={() => ON_TV && setChosen(titleKey(it.preview))}
+                onClick={() =>
+                  ON_TV && it === slide ? open(view) : setChosen(titleKey(it.preview))
+                }
               >
                 <Poster meta={{ name: it.preview.name, poster: poster ?? wide }} />
                 {it === slide && (
@@ -355,16 +385,18 @@ function CatalogRow({ addon, catalog, open }: Row & { open: Open }) {
   }
   const { items, hasMore } = page.value;
   if (items.length === 0) return null;
+  const more = hasMore || items.length > ROW_SIZE;
+  const openAll = () => open({ page: "catalog", addon, catalog });
   return (
     <Carousel
       title={name}
       detail={detail}
       action={
-        (hasMore || items.length > ROW_SIZE) && (
+        more && !ON_TV && (
           <button
             type="button"
             className="link"
-            onClick={() => open({ page: "catalog", addon, catalog })}
+            onClick={openAll}
           >
             {t("Ver todo")}
           </button>
@@ -378,6 +410,8 @@ function CatalogRow({ addon, catalog, open }: Row & { open: Open }) {
           onOpen={() => open({ page: "detail", addon, preview })}
         />
       ))}
+      {/* Con el control se llega al final de la fila, no a su encabezado. */}
+      {more && ON_TV && <TitleCard key="more" meta={{ name: t("Ver todo") }} onOpen={openAll} />}
     </Carousel>
   );
 }

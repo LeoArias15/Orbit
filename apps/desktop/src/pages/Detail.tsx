@@ -4,7 +4,9 @@ import {
   type Library,
   entryOf,
   nextVideo,
+  startedEntries,
   resumePoint,
+  setDismissed,
   setFollowed,
   setRating,
   setSaved,
@@ -23,6 +25,7 @@ import { type Art, Aura, Backdrop, Glass, useAnnouncedArt } from "../components/
 import { SourcePanel } from "../components/SourcePanel";
 import { WebLinks } from "../components/WebLinks";
 import { addonClient } from "../lib/backend";
+import { ON_TV } from "../lib/device";
 import { clock, episodeName, episodeNumber, genreName, remaining, summary } from "../lib/format";
 import { t } from "../lib/i18n";
 import { loadMeta } from "../lib/sources";
@@ -101,6 +104,13 @@ export function Detail(props: {
     playSelected(resume);
   }, [source]);
 
+  /** En la tele, OK en un episodio lo reproduce: el botón queda muy arriba. */
+  const chooseEpisode = (chosen: Video) => {
+    if (ON_TV && chosen.id === video?.id && source) return playSelected(resume);
+    autoplay.current = ON_TV;
+    setPicked(chosen);
+  };
+
   const searching = !loaded || sources.status === "loading";
   const saved = entry?.savedAt !== undefined;
   const followed = entry?.followedAt !== undefined;
@@ -160,6 +170,15 @@ export function Detail(props: {
             </button>
           )}
           <ListMenu title={title} library={library} change={change} />
+          {ON_TV && entry && startedEntries(library).includes(entry) && (
+            <button
+              type="button"
+              className="secondary glass"
+              onClick={() => change((current) => setDismissed(current, title, true, now()))}
+            >
+              {t("Quitar de «Seguir viendo»")}
+            </button>
+          )}
         </div>
       </div>
       {!loaded && <p className="muted">{t("Cargando…")}</p>}
@@ -174,7 +193,7 @@ export function Detail(props: {
       )}
       {loaded && <WebLinks meta={meta} links={sources.links} art={art} />}
       {hasEpisodes && video && (
-        <Episodes art={art} videos={videos} chosen={video} entry={entry} choose={setPicked} />
+        <Episodes art={art} videos={videos} chosen={video} entry={entry} choose={chooseEpisode} />
       )}
       <div className="detail-facts">
         {meta.cast && meta.cast.length > 0 && (

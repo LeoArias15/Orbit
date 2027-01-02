@@ -18,6 +18,7 @@ import {
   Link,
   ListPlus,
   Maximize,
+  Mic,
   Minus,
   Pause,
   Play,
@@ -27,6 +28,7 @@ import {
   Search,
   Settings,
   SkipForward,
+  Smartphone,
   Sparkles,
   Trash2,
   Volume2,
@@ -68,6 +70,8 @@ const icons = {
   subtitles: Captions,
   fullscreen: Maximize,
   tv: Cast,
+  voice: Mic,
+  phone: Smartphone,
 };
 
 export function Icon({ name, size = 24 }: { name: keyof typeof icons; size?: number }) {

@@ -60,6 +60,8 @@ class Bridge(
             "app_version" -> BuildConfig.VERSION_NAME
             "exit_app" -> done { activity.finish() }
             "set_typing" -> done { typing = args.getBoolean("typing") }
+            "can_listen" -> activity.canListen()
+            "listen" -> activity.listen(args.getString("language")) ?: JSONObject.NULL
             "read_store" -> read(args.getString("file"))
             "write_store" -> write(args.getString("file"), args.getString("json"))
             "read_library" -> read(Files.LIBRARY)

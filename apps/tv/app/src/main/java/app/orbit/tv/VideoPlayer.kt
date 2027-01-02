@@ -82,6 +82,8 @@ class VideoPlayer(
     /** Falta decidir si este video necesita subtítulos. */
     private var undecided = false
     private var tracks = emptyList<Track>()
+    /** Es música o radio: hay sonido y ninguna imagen. */
+    private var soundOnly = false
     private val external = mutableListOf<External>()
     private var shown: External? = null
     @Volatile private var delayUs = 0L
@@ -140,6 +142,7 @@ class VideoPlayer(
         this.subtitleLanguages = subtitleLanguages.ifEmpty { languages }.map(::sameLanguage)
         undecided = true
         tracks = emptyList()
+        soundOnly = false
         external.clear()
         show(null)
         player.trackSelectionParameters =
@@ -312,6 +315,7 @@ class VideoPlayer(
                 .flatMap { group -> (0 until group.length).map { Track(group, it) } }
                 .filter { it.group.isTrackSupported(it.index) }
         if (all.groups.isEmpty()) return
+        soundOnly = all.groups.none { it.type == C.TRACK_TYPE_VIDEO }
         // Sin esto, ExoPlayer pondría solo el sonido de un video que la tele no entiende.
         if (all.containsType(C.TRACK_TYPE_VIDEO) && !all.isTypeSupported(C.TRACK_TYPE_VIDEO)) {
             return fail(WRONG_FORMAT)
@@ -392,6 +396,7 @@ class VideoPlayer(
                 .put("paused", !player.playWhenReady)
                 .put("buffering", player.playbackState == Player.STATE_BUFFERING)
                 .put("volume", 100)
+                .put("soundOnly", soundOnly)
                 .put("muted", player.volume == 0f)
                 .put("tracks", trackList())
         emit(JSONObject().put("type", "state").put("state", state))

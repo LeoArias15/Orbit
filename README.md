@@ -43,7 +43,7 @@ sudo apt install ./Orbit_*_amd64.deb
 ### En Android TV
 
 1. Instala **Downloader** desde la tienda de la tele y dale permiso para instalar apps desconocidas.
-2. Escribe en Downloader `github.com/LeoArias15/Orbit/releases/download/tv-v0.1.1/Orbit-TV.apk`. Después, Orbit se actualiza desde la propia app.
+2. Escribe en Downloader `github.com/LeoArias15/Orbit/releases/download/tv-v0.1.2/Orbit-TV.apk`. Después, Orbit se actualiza desde la propia app.
 
 La tele guarda su propia biblioteca y sus propios Add-ons. Ya trae tres, que puedes quitar: Cinemeta, OpenSubtitles v3 y Cine abierto. Lo que cambia frente a la de escritorio está en [docs/TELE.md](docs/TELE.md).
 

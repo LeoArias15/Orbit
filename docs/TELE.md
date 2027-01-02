@@ -2,6 +2,16 @@
 
 Es la misma interfaz de la app de escritorio, compilada para Android TV y Google TV, con otro reproductor. Está en `apps/tv`.
 
+## Cómo se maneja
+
+Sigue las [guías de Google para tele](https://developer.android.com/training/tv/playback/controls) y lo que hacen Netflix y HBO Max.
+
+- Siempre hay algo enfocado y se llega a todo con las flechas. Atrás vuelve, y desde Inicio sale sin preguntar.
+- En el video, izquierda y derecha lo mueven, OK lo pausa, y arriba o abajo enseñan los controles sin pausar. La barra va en su propia fila; los botones de audio y subtítulos, debajo.
+- El banner de Inicio cambia solo aunque tenga el foco, menos justo después de pulsar una tecla o al elegir en las miniaturas.
+- Buscar trae su teclado, que ocupa un lado. «Hablar» usa el dictado de la tele, y «Usar el celular» abre el teclado de Android, que es el que se conecta con el del teléfono.
+- OK en un episodio lo reproduce. «Ver todo» es la última tarjeta de la fila.
+
 ## Cómo está hecha
 
 | Pieza | Qué es |

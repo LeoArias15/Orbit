@@ -5,6 +5,13 @@
     <!-- Para instalar las versiones nuevas de Orbit. Android pregunta cada vez. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Para saber si la tele puede pasar la voz a texto. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <uses-feature
         android:name="android.software.leanback"
         android:required="false" />

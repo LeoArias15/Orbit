@@ -1,6 +1,7 @@
 import {
   type Addon,
   type MetaPreview,
+  browsableCatalogs,
   isSameTitle,
   searchableCatalogs,
 } from "@orbit/addons";
@@ -13,8 +14,9 @@ import { TitleCard } from "../components/Poster";
 import { RelatedTitles } from "../components/RelatedTitles";
 import { Ambient, type Art, Glass } from "../components/Scene";
 import { Segments } from "../components/Segments";
+import { TvKeyboard } from "../components/TvKeyboard";
 import { addonClient, platforms, platformsReady } from "../lib/backend";
-import { TEXT_FIELD } from "../lib/device";
+import { ON_TV, TEXT_FIELD } from "../lib/device";
 import { errorText } from "../lib/errorText";
 import { typeName } from "../lib/format";
 import { plural, t } from "../lib/i18n";
@@ -106,37 +108,8 @@ export function Search(props: {
       </div>
     );
   }
-  return (
+  const results = (
     <>
-      <Ambient art={art} />
-      <h1 className="unseen">{t("Buscar")}</h1>
-      <Glass art={art} className="search">
-        <Icon name="search" size={28} />
-        <input
-          {...TEXT_FIELD}
-          id="search"
-          aria-label={t("Busca por título o describe lo que quieres ver")}
-          placeholder={t("Un título, o algo como «carros en Tokio»")}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-          autoFocus
-        />
-        {text && (
-          <button
-            type="button"
-            className="round"
-            aria-label={t("Borrar la búsqueda")}
-            onClick={() => {
-              setText("");
-              document.getElementById("search")?.focus();
-            }}
-          >
-            <Icon name="close" />
-          </button>
-        )}
-      </Glass>
       <div className="search-tools">
         {all.size > 1 && (
           <Segments
@@ -207,6 +180,85 @@ export function Search(props: {
         </p>
       ))}
     </>
+  );
+  return (
+    <>
+      <Ambient art={art} />
+      <h1 className="unseen">{t("Buscar")}</h1>
+      {ON_TV ? (
+        <div className="tv-search">
+          <TvKeyboard
+            label={t("Busca por título o describe lo que quieres ver")}
+            placeholder={t("Buscar")}
+            text={text}
+            change={setText}
+          />
+          <div className="tv-results">
+            {query ? results : <Ideas addons={addons} open={open} />}
+          </div>
+        </div>
+      ) : (
+        <>
+          <Glass art={art} className="search">
+            <Icon name="search" size={28} />
+            <input
+              {...TEXT_FIELD}
+              id="search"
+              aria-label={t("Busca por título o describe lo que quieres ver")}
+              placeholder={t("Un título, o algo como «carros en Tokio»")}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+            />
+            {text && (
+              <button
+                type="button"
+                className="round"
+                aria-label={t("Borrar la búsqueda")}
+                onClick={() => {
+                  setText("");
+                  document.getElementById("search")?.focus();
+                }}
+              >
+                <Icon name="close" />
+              </button>
+            )}
+          </Glass>
+          {results}
+        </>
+      )}
+    </>
+  );
+}
+
+/** Mientras no se ha escrito nada: lo primero del primer catálogo. */
+function Ideas({ addons, open }: { addons: Addon[]; open: Open }) {
+  const found = useAsync(async () => {
+    for (const addon of addons) {
+      const [catalog] = browsableCatalogs(addon.manifest);
+      if (catalog) return { addon, ...(await addonClient.catalog(addon, catalog)) };
+    }
+    return undefined;
+  }, [addons]);
+  if (found.status !== "done" || !found.value) return null;
+  const { addon, items } = found.value;
+  return (
+    <section className="block">
+      <header className="block-header">
+        <h2>{t("Ideas para empezar")}</h2>
+      </header>
+      <div className="grid">
+        {items.slice(0, PREVIEW_SIZE).map((preview) => (
+          <TitleCard
+            key={preview.id}
+            meta={preview}
+            onOpen={() => open({ page: "detail", addon, preview })}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 

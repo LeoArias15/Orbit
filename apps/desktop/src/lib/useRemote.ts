@@ -5,6 +5,13 @@ import { ON_TV } from "./device";
 
 const FIRST = "button:enabled, input:enabled";
 
+/** El teclado sale al enfocar un campo que lo permite. */
+export function openKeyboard(field: HTMLInputElement): void {
+  field.blur();
+  field.inputMode = "text";
+  field.focus();
+}
+
 /** Lo que más se quiere pulsar al llegar a una página. */
 function firstChoice(): HTMLElement | null | undefined {
   const page = document.querySelector("main:not([hidden])");
@@ -34,9 +41,11 @@ export function useRemote(props: {
   const before = useRef(0);
 
   useEffect(() => {
-    if (!ON_TV || page === "player") return;
+    if (!ON_TV) return;
     const returning = depth < before.current;
     before.current = depth;
+    // El reproductor elige por su cuenta, pero cuenta para saber que se vuelve de él.
+    if (page === "player") return;
     chosen.current.length = Math.min(chosen.current.length, depth);
     const left = chosen.current[depth - 1];
     if (returning && left?.isConnected) {
@@ -69,20 +78,19 @@ export function useRemote(props: {
     if (!ON_TV) return;
     const remember = ({ target }: FocusEvent) => {
       if (!(target instanceof HTMLElement)) return;
-      if (target.closest("main")) chosen.current[before.current - 1] = target;
+      // Una página nueva puede enfocar algo antes de que se cuente como abierta.
+      const pages = [...document.querySelectorAll("main")];
+      const index = pages.findIndex((page) => page.contains(target));
+      if (index >= 0) chosen.current[index] = target;
       void setTyping(target.matches("input:not([type]), input[type='text'], input[type='url']"));
     };
     const forget = ({ target }: FocusEvent) => {
       void setTyping(false);
       if (target instanceof HTMLInputElement && target.inputMode) target.inputMode = "none";
     };
-    // El teclado sale al enfocar un campo que lo permite.
     const keyboard = onKeyboard(() => {
       const field = document.activeElement;
-      if (!(field instanceof HTMLInputElement)) return;
-      field.blur();
-      field.inputMode = "text";
-      field.focus();
+      if (field instanceof HTMLInputElement) openKeyboard(field);
     });
     window.addEventListener("focusin", remember);
     window.addEventListener("focusout", forget);
