@@ -11,7 +11,10 @@ use windows::core::{Result, HSTRING};
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::TypedEventHandler;
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
-use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
+use windows::UI::Notifications::{
+    ToastDismissalReason, ToastDismissedEventArgs, ToastFailedEventArgs, ToastNotification,
+    ToastNotificationManager,
+};
 
 use super::{Notice, ARG};
 use crate::{instance, APP_ID};
@@ -106,10 +109,24 @@ pub(super) async fn show(notices: &[Notice], open: &str) -> Result<()> {
             Ok(())
         }))?;
         let closed = sender.clone();
-        toast.Dismissed(&TypedEventHandler::new(move |_, _| {
-            let _ = closed.send(false);
-            Ok(())
-        }))?;
+        toast.Dismissed(&TypedEventHandler::new(
+            move |_, event: windows::core::Ref<ToastDismissedEventArgs>| {
+                // Si solo se acabó su tiempo, sigue en el centro de notificaciones y
+                // todavía se puede pulsar.
+                if event.ok()?.Reason()? != ToastDismissalReason::TimedOut {
+                    let _ = closed.send(false);
+                }
+                Ok(())
+            },
+        ))?;
+        let failed = sender.clone();
+        toast.Failed(&TypedEventHandler::new(
+            move |_, event: windows::core::Ref<ToastFailedEventArgs>| {
+                log::warn!("Windows no mostró el aviso: {:?}", event.ok()?.ErrorCode()?);
+                let _ = failed.send(false);
+                Ok(())
+            },
+        ))?;
         notifier.Show(&toast)?;
         toasts.push(toast);
     }

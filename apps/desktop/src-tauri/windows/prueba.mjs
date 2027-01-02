@@ -290,8 +290,14 @@ try {
   const notices = spawn(program, ["--avisos"], { stdio: ["ignore", "inherit", "inherit"] });
   await sleep(4000);
   capture("aviso");
-  // Solo sigue abierto si Windows aceptó el aviso y espera el clic.
-  check(notices.exitCode === null, "avisa de un episodio nuevo con Orbit cerrado");
+  const shown = execFileSync("powershell", ["-NoProfile", "-Command", `
+    $manager = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+    $manager::History.GetHistory("io.github.leoarias15.orbit") | ForEach-Object { $_.Content.InnerText }`], { encoding: "utf8" });
+  console.log(`En el centro de notificaciones: ${shown}`);
+  check(shown.includes(show.name), "avisa de un episodio nuevo con Orbit cerrado");
+  // La ventanita dura unos 5 segundos; después se puede pulsar en el centro.
+  await sleep(8000);
+  check(notices.exitCode === null, "sigue esperando el clic");
   notices.kill();
 } catch (error) {
   console.error(error);
