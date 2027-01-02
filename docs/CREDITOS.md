@@ -35,7 +35,7 @@ Los tiempos de «Saltar intro» los marca la gente en [IntroDB](https://introdb.
 
 ## Controles del sistema
 
-[mpris-server](https://github.com/SeaDve/mpris-server), con licencia MPL 2.0, comunica a Orbit con el escritorio.
+[mpris-server](https://github.com/SeaDve/mpris-server), con licencia MPL 2.0, comunica a Orbit con el escritorio de Ubuntu. En Windows se usa [windows-rs](https://github.com/microsoft/windows-rs), con licencia MIT o Apache 2.0.
 
 ## Enviar a la tele
 
@@ -52,7 +52,16 @@ Las películas del catálogo y sus autores están en [P2P.md](P2P.md).
 
 ## Reproducción
 
-El video lo reproduce [libmpv](https://mpv.io), que es GPL o LGPL según cómo se compile. Orbit usa la de Ubuntu, que se instala aparte.
+El video lo reproduce [libmpv](https://mpv.io), que es GPL o LGPL según cómo se compile. En Ubuntu, Orbit usa la del sistema, que se instala aparte.
+
+En Windows, el instalador lleva dentro dos archivos ajenos, sin cambios:
+
+| Archivo | De dónde viene | Licencia |
+| --- | --- | --- |
+| `libmpv-2.dll` | [mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake), que compila [mpv](https://github.com/mpv-player/mpv) con FFmpeg y sus demás piezas, y publica cómo hacerlo | GPL |
+| `vulkan-1.dll` | [Cargador de Vulkan](https://github.com/KhronosGroup/Vulkan-Loader), de [LunarG](https://vulkan.lunarg.com) | Apache 2.0, en `VulkanRT-License.txt` |
+
+La versión exacta de cada uno está en `apps/desktop/src-tauri/windows/libmpv.sh`.
 
 ## Licencias
 

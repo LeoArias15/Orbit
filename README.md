@@ -9,7 +9,7 @@
 
 ![Inicio de Orbit, con una película destacada y la fila de plataformas](docs/capturas/inicio.webp)
 
-Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta a los Add-ons que instalaste, elige la mejor fuente para tu computadora y la reproduce ahí mismo. También puedes describir lo que quieres, como «carros en Tokio». Entiende los Add-ons con formato de Stremio.
+Orbit es una aplicación de escritorio para Ubuntu y Windows. Buscas algo, Orbit pregunta a los Add-ons que instalaste, elige la mejor fuente para tu computadora y la reproduce ahí mismo. También puedes describir lo que quieres, como «carros en Tokio». Entiende los Add-ons con formato de Stremio.
 
 ## Qué hace
 
@@ -18,7 +18,7 @@ Orbit es una aplicación de escritorio para Ubuntu. Buscas algo, Orbit pregunta 
 - **En tu idioma.** Español, inglés o portugués, a elegir en Ajustes.
 - **Siguiente capítulo solo.** Al terminar un episodio, el punto azul da una vuelta y empieza el que sigue.
 - **Saltar intro.** En los episodios donde alguien ya marcó la entrada.
-- **Controles de Ubuntu.** Pausa, adelanta y pasa de capítulo con las teclas multimedia, los audífonos o el panel del sistema.
+- **Controles del sistema.** Pausa, adelanta y pasa de capítulo con las teclas multimedia, los audífonos o el panel del sistema.
 - **¿Qué veo hoy?** Le dices cuánto tiempo tienes y de qué humor estás, y te propone tres títulos según tus calificaciones.
 - **Calendario.** Sigue una serie y Orbit te avisa cuando sale un episodio nuevo, también si está cerrado.
 - **Tu biblioteca.** Por ver, historial, calificaciones, listas y el resumen de tu año. Todo se guarda en tu computadora. Puedes traer lo que tenías en Letterboxd.
@@ -33,6 +33,14 @@ Las capturas son de la aplicación real con datos de muestra. Las portadas se di
 
 ## Instalar
 
+### Windows 10 y 11
+
+Descarga el archivo que termina en `-setup.exe` de la [última versión](https://github.com/LeoArias15/Orbit/releases/latest) y ábrelo. No hace falta ser administrador.
+
+Windows puede decir que «protegió tu PC», porque Orbit no paga un certificado de Microsoft. Pulsa **Más información** y luego **Ejecutar de todas formas**.
+
+### Ubuntu
+
 1. Descarga el archivo `.deb` de la [última versión](https://github.com/LeoArias15/Orbit/releases/latest).
 2. Ábrelo desde la terminal, en la carpeta donde lo guardaste:
 
@@ -40,11 +48,9 @@ Las capturas son de la aplicación real con datos de muestra. Las portadas se di
 sudo apt install ./Orbit_*_amd64.deb
 ```
 
-Por ahora Orbit funciona solo en Ubuntu.
-
 ## Actualizar
 
-Orbit busca versiones nuevas y te avisa en la barra de arriba. Con «Actualizar» se instala sola: tu sistema te pide la contraseña y luego reinicias Orbit. Si tienes una versión anterior a la 0.9.0, instala la nueva una vez con los pasos de arriba.
+Orbit busca versiones nuevas y te avisa en la barra de arriba. Con «Actualizar» se instala sola. En Ubuntu, el sistema te pide la contraseña y luego reinicias Orbit; en Windows, Orbit se cierra y se vuelve a abrir. Si tienes una versión anterior a la 0.9.0, instala la nueva una vez con los pasos de arriba.
 
 ## Agregar Add-ons
 

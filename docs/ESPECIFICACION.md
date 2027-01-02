@@ -2,7 +2,7 @@
 
 Orbit es un Stremio nuevo y con más funciones: buscas algo, Orbit pregunta a los Add-ons que instalaste y lo ves ahí mismo.
 
-**Por ahora Orbit es solo para la computadora de Fabian** (Ubuntu, pantalla de 1366x768). No se prepara nada para otros equipos.
+**Orbit funciona en Ubuntu y en Windows 10 y 11.** La computadora de Fabian, donde se prueba, tiene Ubuntu y una pantalla de 1366x768.
 
 Cada punto lleva su estado: **Aprobado** por Fabian, **Decisión técnica** tomada durante la implementación, o **Pendiente**.
 
@@ -95,6 +95,8 @@ crates/orbit-p2p: películas por P2P, en un proceso aparte (Rust)
 
 **El video se dibuja dentro de la ventana, debajo de la interfaz.** La forma habitual de incrustar mpv (entregarle una ventana) no funciona en Wayland, que es lo que usa Ubuntu. Orbit usa la salida OpenGL de libmpv, que funciona en Wayland y en X11.
 
+**En Windows sí se le entrega una ventana a mpv**, hija de la de Orbit y por debajo de la interfaz. mpv dibuja en ella con Direct3D, que es lo que mejor llevan las tarjetas en Windows, y decodifica por D3D11. El reproductor de Linux no cambia.
+
 **Los datos de los Add-ons los pide Rust, no la interfaz.** Así se limita el tamaño, el tiempo y el tipo de dirección, y un Add-on mal configurado no deja de funcionar por las reglas del navegador.
 
 **Sin servidor por ahora.** Lo aprobado para la plataforma (Fastify, Next.js, PostgreSQL) sirve para cuentas y sincronización, que llegan en la fase 3. Hasta entonces todo se guarda en la computadora y no hay servidor que mantener. El formato de Add-ons vive en un paquete de TypeScript aparte para poder usarlo después en el servidor.
@@ -117,7 +119,9 @@ crates/orbit-p2p: películas por P2P, en un proceso aparte (Rust)
 
 - El instalador va firmado (minisign, con `tauri signer`). La llave pública está en `apps/desktop/src-tauri/actualizaciones.pub`. La privada está en la computadora de Fabian y en el secreto `TAURI_SIGNING_PRIVATE_KEY` de GitHub, que solo firma lo que ya está en `main`.
 - Orbit comprueba la firma y que el paquete sea la versión anunciada antes de pedir permiso al sistema. La contraseña la pide Ubuntu con `pkexec`: Orbit no la ve.
-- Cada versión publicada lleva dos archivos, `Orbit_X_amd64.deb` y `Orbit_X_amd64.deb.sig`. Sin el segundo, Orbit no la ofrece.
+- En Windows, el instalador es para una sola persona y no pide permisos de administrador. Orbit comprueba la firma y la versión, lo abre y se cierra para que lo sustituya. No lleva certificado de Microsoft, así que la primera vez Windows avisa de que no conoce al autor.
+- En Windows, una versión que todavía no tiene instalador de Windows no se ofrece ni da error.
+- Cada versión publicada lleva dos archivos por sistema; en Ubuntu, `Orbit_X_amd64.deb` y `Orbit_X_amd64.deb.sig`, y en Windows `Orbit_X_x64-setup.exe` y `Orbit_X_x64-setup.exe.sig`. Sin el segundo, Orbit no la ofrece.
 - Sin la llave privada, las copias instaladas no aceptan más actualizaciones: habría que instalar a mano una versión con una llave nueva.
 
 ### Seguridad
