@@ -66,12 +66,14 @@ createServer((request, response) => {
   response.end(JSON.stringify(answer ?? {}));
 }).listen(port, "127.0.0.1");
 
+// Con permisos de administrador, como en GitHub, WebView2 no hace caso a la variable de
+// entorno para esto: solo a la política del sistema.
+execFileSync("reg", [
+  ...["add", String.raw`HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments`],
+  ...["/v", "orbit.exe", "/t", "REG_SZ", "/d", "--remote-debugging-port=9222", "/f"],
+]);
 const app = spawn(program, [], {
-  env: {
-    ...process.env,
-    RUST_LOG: "info",
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222",
-  },
+  env: { ...process.env, RUST_LOG: "info" },
   stdio: ["ignore", "inherit", "inherit"],
 });
 let closed = false;
