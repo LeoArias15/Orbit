@@ -12,8 +12,8 @@ import { type Art, Glass } from "./Scene";
 const VISIBLE = 4;
 
 const unsupportedNames = {
-  torrent: "{count} por torrent, sin autor ni licencia comprobados",
-  p2pOff: "{count} por torrent con licencia comprobada: se ven si activas P2P en Add-ons",
+  torrent: "{count} por torrent en un formato que Orbit no reconoce",
+  p2pOff: "{count} por torrent: se ven si activas P2P en Add-ons",
   youtube: "{count} de YouTube",
   external: "{count} que abren otra página",
   unknown: "{count} con un formato desconocido",
@@ -61,9 +61,7 @@ export function SourcePanel(props: {
             : unsupported.has("p2pOff")
               ? t("Se puede ver por P2P, que está apagado. Actívalo en Add-ons.")
               : unsupported.has("torrent")
-                ? t(
-                    "Tus Add-ons solo tienen torrents, y nadie ha comprobado su autor ni su licencia. Orbit no los reproduce.",
-                  )
+                ? t("Tus Add-ons solo tienen torrents en un formato que Orbit no reconoce.")
                 : t(
                     episode
                       ? "Ninguno de tus Add-ons tiene un video que Orbit pueda reproducir para este episodio."
@@ -111,6 +109,7 @@ export function SourcePanel(props: {
         selected={selected}
         language={language}
         select={select}
+        failed={sources.brokenSources}
       />
       <div className="links">
         {ranked.length > VISIBLE && (
@@ -173,8 +172,10 @@ export function SourceOptions(props: {
   language: string;
   select: (source: RankedSource) => void;
   className?: string;
+  /** Las que ya fallaron, por dirección y con su motivo: van en rojo. */
+  failed?: Map<string, string>;
 }) {
-  const { sources, selected, language, select } = props;
+  const { sources, selected, language, select, failed } = props;
   return (
     <fieldset className={props.className} aria-label={t("Fuentes")}>
       {sources.map((source, index) => {
@@ -183,14 +184,21 @@ export function SourceOptions(props: {
         // Lo que escribió el Add-on ayuda a distinguir dos fuentes parecidas.
         const details = [name, description ?? title].filter(Boolean).join(" · ");
         const checked = source === selected;
+        const failure = failed?.get(item.source.url);
         return (
           <label
             key={`${index} ${item.source.url}`}
-            className="option"
+            className={failure !== undefined ? "option failed" : "option"}
             data-checked={checked || undefined}
-            title={details}
+            title={failure ? `${details} · ${failure}` : details}
           >
-            <input type="radio" name="source" checked={checked} onChange={() => select(source)} />
+            <input
+              type="radio"
+              name="source"
+              checked={checked}
+              disabled={failure !== undefined}
+              onChange={() => select(source)}
+            />
             <span className="grow">
               <span className="source-name">
                 <strong>{sourceName(source)}</strong>
@@ -200,10 +208,17 @@ export function SourceOptions(props: {
                 {languageText(source, language) || t("Idioma sin indicar")}
               </span>
               <span className="muted small">{reasonText(source, language)}</span>
+              {failure !== undefined && (
+                <span className="failed-reason">
+                  {failure ? t("Falló: {reason}", { reason: failure }) : t("Falló al reproducirla")}
+                </span>
+              )}
               <span className={`muted small ${item.work ? "" : "one-line"}`}>
                 {item.work
                   ? `P2P · ${item.work.author} · ${item.work.license}`
-                  : item.addon.manifest.name}
+                  : item.torrent
+                    ? `P2P · ${item.addon.manifest.name}`
+                    : item.addon.manifest.name}
               </span>
             </span>
           </label>

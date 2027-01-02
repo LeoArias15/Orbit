@@ -17,6 +17,8 @@ import { useCalm } from "../lib/calm";
 import { useNotices } from "../lib/notices";
 import { SEEK_STEPS, WAITS, resizeSubtitles, usePlayback, type PlaybackSettings } from "../lib/playback";
 import { useAsync } from "../lib/useAsync";
+import { readSetting, saveSetting } from "../lib/settings";
+import { useEffect, useState } from "react";
 import { useCountry } from "../lib/useCountry";
 import { useHiddenPlatforms } from "../lib/useHiddenPlatforms";
 import type { LibraryStore } from "../lib/useLibrary";
@@ -251,6 +253,10 @@ export function Settings(props: {
           />
         </Setting>
       </Glass>
+      <h2 className="settings-title">{t("Sincronización")}</h2>
+      <Glass art={art} className="panel settings">
+        <SyncSettings />
+      </Glass>
       <h2 className="settings-title">{t("Tus datos")}</h2>
       <Glass art={art} className="panel settings">
         <DataSettings library={library} change={changeLibrary} />
@@ -330,5 +336,47 @@ function Shortcut({ keys, does }: { keys: string[]; does: string }) {
         ))}
       </span>
     </p>
+  );
+}
+
+/** Dirección y token del servidor Orbit Web con el que se sincroniza. */
+function SyncSettings() {
+  const [url, setUrl] = useState("");
+  const [token, setToken] = useState("");
+  useEffect(() => {
+    readSetting<string>("syncUrl").then((v) => setUrl(v ?? "http://127.0.0.1:8787")).catch(() => {});
+    readSetting<string>("syncToken").then((v) => setToken(v ?? "")).catch(() => {});
+  }, []);
+  return (
+    <>
+      <Setting
+        name={t("Servidor Orbit Web")}
+        detail={t("Add-ons, biblioteca, vistos y ajustes se sincronizan solos con la web.")}
+      >
+        <input
+          aria-label={t("Servidor Orbit Web")}
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          onBlur={() => saveSetting("syncUrl", url.trim()).catch(console.error)}
+          placeholder="http://127.0.0.1:8787"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Setting>
+      <Setting
+        name={t("Token de sincronización")}
+        detail={t("El que muestra Orbit Web al arrancar, en data/token.txt.")}
+      >
+        <input
+          aria-label={t("Token de sincronización")}
+          type="password"
+          value={token}
+          onChange={(event) => setToken(event.target.value)}
+          onBlur={() => saveSetting("syncToken", token.trim()).catch(console.error)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Setting>
+    </>
   );
 }

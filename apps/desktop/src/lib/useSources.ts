@@ -30,7 +30,7 @@ const WANTED = 4;
 export type RankedSource = Ranked<PlayableStream>;
 
 const turnOf = ({ item, verdict }: RankedSource) =>
-  verdict === "tooHeavy" ? 2 : item.work ? 1 : 0;
+  verdict === "tooHeavy" ? 2 : item.torrent ? 1 : 0;
 
 export interface Sources {
   status: "loading" | "done" | "failed";
@@ -41,8 +41,10 @@ export interface Sources {
   manual: boolean;
   /** Sin argumento, vuelve a la automática. */
   select: (source?: RankedSource) => void;
-  /** Quita una que falló al reproducirla. */
-  reject: (source: PlayableSource) => void;
+  /** Marca una que falló al reproducirla, con el motivo. Queda en rojo. */
+  reject: (source: PlayableSource, reason?: string) => void;
+  /** Las que fallaron, por dirección y con su motivo. */
+  brokenSources: Map<string, string>;
   unsupported: Unsupported;
   /** Páginas web de los Add-ons. Nunca cuentan como fuente. */
   links: WebLink[];
@@ -70,7 +72,7 @@ export function useSources(props: {
 }): Sources {
   const { addon, addons, title, video, language } = props;
   const [chosen, setChosen] = useState<string>();
-  const [broken, setBroken] = useState<string[]>([]);
+  const [broken, setBroken] = useState<Map<string, string>>(new Map());
   const [rounds, setRounds] = useState(1);
   const [tries, setTries] = useState(0);
 
@@ -101,24 +103,29 @@ export function useSources(props: {
   if (found.status === "done") latest.current = found;
   const value = latest.current?.value?.video === video ? latest.current?.value : undefined;
 
-  const ranked = (value?.items ?? []).filter(({ item }) => !broken.includes(item.source.url));
-  const manual = ranked.find(({ item }) => item.source.url === chosen);
+  const all = value?.items ?? [];
+  const working = all.filter(({ item }) => !broken.has(item.source.url));
+  // Las fallidas quedan a la vista, en rojo y al final, para no repetirlas.
+  const ranked = [...working, ...all.filter(({ item }) => broken.has(item.source.url))];
+  const manual = working.find(({ item }) => item.source.url === chosen);
   return {
     status: value ? "done" : found.status === "failed" ? "failed" : "loading",
     ranked,
-    selected: manual ?? ranked[0],
-    manual: manual !== undefined && manual !== ranked[0],
+    selected: manual ?? working[0],
+    manual: manual !== undefined && manual !== working[0],
     select: (source) => setChosen(source?.item.source.url),
-    reject: ({ url }) => setBroken((urls) => [...urls, url]),
+    reject: ({ url }, reason) =>
+      setBroken((prev) => new Map(prev).set(url, reason ?? "")),
+    brokenSources: broken,
     unsupported: value?.unsupported ?? new Map(),
     links: value?.links ?? [],
     rejected: value?.rejected ?? new Map(),
-    broken: (value?.items.length ?? 0) - ranked.length,
+    broken: broken.size,
     untested: value?.untested ?? 0,
     checkMore: () => setRounds(rounds + 1),
     retry: () => {
       forgetAnswers();
-      setBroken([]);
+      setBroken(new Map());
       setTries(tries + 1);
     },
     busy: found.status === "loading",

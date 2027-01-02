@@ -36,7 +36,7 @@ Cada punto lleva su estado: **Aprobado** por Fabian, **Decisión técnica** toma
 
 ### Fuera de estas fases
 
-- **Torrents sin autor ni licencia comprobados.** Los Add-ons que los entregan se instalan, pero esas fuentes no se ofrecen. Los comprobados llegaron con la fase 3: ver [P2P.md](P2P.md).
+- **Pegar un magnet o abrir un `.torrent` propio.** Los torrents que traen los Add-ons se reproducen si P2P está activado; las obras con autor y licencia comprobados se señalan como tales. Ver [P2P.md](P2P.md).
 - Videos de YouTube y enlaces que abren otra página.
 - Cuenta, sincronización con Trakt, Jellyfin y Plex (fase 3).
 - Formato propio de Add-ons y catálogo oficial (fase 4).

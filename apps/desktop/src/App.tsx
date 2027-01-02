@@ -53,7 +53,7 @@ export interface Playback {
   /** Recuerda la que se elija durante el video. */
   select: (source: RankedSource) => void;
   /** Avisa de una fuente que no se pudo reproducir. */
-  reject: (source: PlayableSource) => void;
+  reject: (source: PlayableSource, reason?: string) => void;
   /** Lo necesario para seguir con otro episodio. */
   series: Series;
 }

@@ -87,6 +87,10 @@ export const streamSchema = z.object({
   url: text,
   ytId: text,
   infoHash: text,
+  // Qué archivo del torrent es el video, en un paquete con varios.
+  fileIdx: z.number().int().nonnegative().optional().catch(undefined),
+  // Dónde encontrar a quien comparte el torrent: «tracker:udp://…».
+  sources: texts,
   externalUrl: text,
   name: text,
   title: text,

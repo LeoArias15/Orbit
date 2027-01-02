@@ -618,6 +618,19 @@ input[type="checkbox"]:not(.switch):checked::before {
   position: absolute;
   opacity: 0;
 }
+.option.failed {
+  border-color: rgb(255 90 90 / 0.55);
+  background: rgb(255 60 60 / 0.14);
+  color: #ffb3b3;
+  cursor: not-allowed;
+}
+.option.failed .muted {
+  color: #e08a8a;
+}
+.failed-reason {
+  color: #ff8a8a;
+  font-size: 0.85em;
+}
 .option:has(input:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 3px;

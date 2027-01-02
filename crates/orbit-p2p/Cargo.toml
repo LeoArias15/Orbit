@@ -1,6 +1,6 @@
 [package]
 name = "orbit-p2p"
-description = "Módulo P2P de Orbit: solo reproduce torrents con autor y licencia comprobados"
+description = "Módulo P2P de Orbit: reproduce torrents de los Add-ons y señala las obras con autor y licencia comprobados"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

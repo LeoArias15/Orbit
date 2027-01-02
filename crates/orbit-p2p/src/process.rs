@@ -15,7 +15,7 @@ use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command};
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 
 use crate::catalogue::Catalogue;
 use crate::engine::{Engine, Network};
@@ -34,14 +34,66 @@ pub struct Limits {
     pub disk_bytes: u64,
 }
 
+/// Un torrent que se quiere ver, tal como lo trae un Add-on.
+///
+/// Solo el hash es obligatorio. Si el Add-on dice qué archivo es
+/// (`file_index`, o su nombre en `filename`), se reproduce ese; si no,
+/// el video más grande del torrent. Los `trackers` son los que el
+/// Add-on anuncia para encontrar a quien lo comparte, además de la DHT.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Open {
+    pub info_hash: String,
+    #[serde(default)]
+    pub file_index: Option<usize>,
+    #[serde(default)]
+    pub filename: Option<String>,
+    #[serde(default)]
+    pub trackers: Vec<String>,
+}
+
+impl Open {
+    pub fn new(info_hash: impl AsRef<str>) -> Self {
+        Self {
+            info_hash: info_hash.as_ref().to_owned(),
+            file_index: None,
+            filename: None,
+            trackers: Vec::new(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Request {
-    info_hash: String,
+    #[serde(flatten)]
+    open: Open,
     folder: PathBuf,
     limits: Limits,
 }
 
 type Answer = Result<String, String>;
+
+/// Cómo va la apertura, para enseñarlo mientras carga. Las cifras son
+/// las reales de librqbit; antes de tener la lista de archivos no se
+/// sabe cuántas personas hay, y `peers` va a `None`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    /// "metadata" buscando la lista de archivos, "downloading" bajando
+    /// el principio del video, "ready" listo para reproducir.
+    pub phase: String,
+    pub peers: Option<u64>,
+    pub download_mbps: f64,
+    pub downloaded_bytes: u64,
+    pub total_bytes: u64,
+    pub elapsed_seconds: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum Message {
+    Status(Status),
+    Answer { answer: Answer },
+}
 
 /// Una película que se está viendo por P2P.
 pub struct Playback {
@@ -55,9 +107,10 @@ impl Playback {
     /// esperar la respuesta, el proceso se cierra.
     pub async fn start(
         program: &Path,
-        info_hash: &str,
+        open: &Open,
         folder: &Path,
         limits: Limits,
+        on_status: impl Fn(Status) + Send + 'static,
     ) -> Result<Self, String> {
         let mut child = Command::new(program)
             .arg(PROCESS_ARG)
@@ -72,11 +125,11 @@ impl Playback {
         let folder = folder.to_owned();
         fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
         let request = Request {
-            info_hash: info_hash.to_owned(),
+            open: open.clone(),
             folder: folder.clone(),
             limits,
         };
-        let answer = ask(&mut child, &request).await.unwrap_or_else(|error| {
+        let answer = ask(&mut child, &request, &on_status).await.unwrap_or_else(|error| {
             log::error!("{error:#}");
             Err(FAILED.to_owned())
         });
@@ -95,16 +148,26 @@ impl Playback {
     }
 }
 
-async fn ask(child: &mut Child, request: &Request) -> anyhow::Result<Answer> {
+async fn ask(
+    child: &mut Child,
+    request: &Request,
+    on_status: &(impl Fn(Status) + Send),
+) -> anyhow::Result<Answer> {
     let mut line = serde_json::to_string(request)?;
     line.push('\n');
     // Se deja abierta en `child`: cerrarla termina el proceso.
     let input = child.stdin.as_mut().context("sin entrada")?;
     input.write_all(line.as_bytes()).await?;
     let output = child.stdout.take().context("sin salida")?;
-    let mut answer = String::new();
-    BufReader::new(output).read_line(&mut answer).await?;
-    Ok(serde_json::from_str(&answer)?)
+    let mut lines = BufReader::new(output).lines();
+    // Primero pueden llegar estados de carga; la respuesta cierra.
+    while let Some(line) = lines.next_line().await? {
+        match serde_json::from_str::<Message>(&line)? {
+            Message::Status(status) => on_status(status),
+            Message::Answer { answer } => return Ok(answer),
+        }
+    }
+    anyhow::bail!("el módulo P2P no respondió")
 }
 
 async fn stop(child: &mut Child, folder: &Path) {
@@ -157,14 +220,26 @@ pub fn run_process() -> anyhow::Result<()> {
 
 /// Responde y, si hay película, la mantiene abierta.
 async fn attend(request: &Request) -> anyhow::Result<()> {
+    let (status_tx, mut status_rx) = mpsc::unbounded_channel::<Status>();
+    let writer = tokio::spawn(async move {
+        let mut output = io::stdout();
+        while let Some(status) = status_rx.recv().await {
+            let line = serde_json::to_string(&Message::Status(status)).unwrap_or_default();
+            if writeln!(output, "{line}").is_err() || output.flush().is_err() {
+                break;
+            }
+        }
+    });
     let started = Engine::start(
         &Catalogue::load(),
-        &request.info_hash,
+        &request.open,
         &request.folder,
         request.limits,
         Network::Public,
+        status_tx,
     )
     .await;
+    writer.abort();
     let answer: Answer = match &started {
         Ok(engine) => Ok(engine.url.clone()),
         Err(error) => {
@@ -173,7 +248,7 @@ async fn attend(request: &Request) -> anyhow::Result<()> {
         }
     };
     let mut output = io::stdout();
-    writeln!(output, "{}", serde_json::to_string(&answer)?)?;
+    writeln!(output, "{}", serde_json::to_string(&Message::Answer { answer })?)?;
     output.flush()?;
     if started.is_ok() {
         std::future::pending::<()>().await;

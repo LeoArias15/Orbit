@@ -212,7 +212,7 @@ function Candidate(props: {
       {hints?.adult && <p className="warning">{t("Incluye contenido para adultos.")}</p>}
       {hints?.p2p && (
         <p className="warning">
-          {t("Usa torrents. Orbit solo reproduce los que tienen autor y licencia comprobados.")}
+          {t("Usa torrents. Orbit los reproduce si activas P2P en esta página.")}
         </p>
       )}
       {hints?.configurationRequired ? (

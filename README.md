@@ -68,7 +68,7 @@ Cualquiera puede crear Add-ons, publicarlos e instalarlos. Cada uno es de su aut
 | Se ve en Orbit | No se ve en Orbit |
 | --- | --- |
 | Enlaces directos a archivos de video, HLS y DASH | Netflix y las demás plataformas: se abren en tu navegador |
-| Películas por P2P con autor y licencia comprobados, si lo activas ([cómo funciona](docs/P2P.md)) | Cualquier otro torrent |
+| Películas por P2P desde tus Add-ons, si lo activas ([cómo funciona](docs/P2P.md)) | Pegar un magnet o abrir un archivo `.torrent` propio |
 | Subtítulos de la fuente y de tus Add-ons | YouTube, y lo que pide una cuenta o tiene protección contra copia |
 
 El detalle está en [docs/ESTADO.md](docs/ESTADO.md).
