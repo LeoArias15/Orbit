@@ -16,10 +16,12 @@ import {
   type P2pStatus,
   type PlayerState,
   type Track,
+  type TogetherVideo,
   type Tv,
   exitFullscreen,
   onP2pStatus,
   player,
+  together,
   toggleFullscreen,
 } from "../lib/backend";
 import { errorText } from "../lib/errorText";
@@ -31,6 +33,7 @@ import { useIntro } from "../lib/useIntro";
 import type { LibraryStore } from "../lib/useLibrary";
 import { useMediaControls } from "../lib/useMediaControls";
 import type { RankedSource } from "../lib/useSources";
+import { TogetherPlayer } from "./TogetherPlayer";
 import { TvPlayer } from "./TvPlayer";
 
 const HIDE_CONTROLS_AFTER = 3000;
@@ -81,11 +84,51 @@ interface Sent {
   subtitleLanguage: string | undefined;
 }
 
+/** Las pistas y los ajustes con los que se estaba viendo. */
+export type Shown = Omit<TogetherVideo, "start" | "title">;
+
 /** Cada episodio es un video nuevo. La ventana sigue como estaba entre uno y otro. */
 export function Player(props: PlayerProps) {
   const [playback, setPlayback] = useState(props.playback);
   const [sent, setSent] = useState<Sent>();
-  useEffect(() => () => void exitFullscreen(), []);
+  const [shared, setShared] = useState<Shown>();
+  /** La página sigue abierta de un episodio al siguiente. */
+  const pageOpen = useRef(false);
+  useEffect(
+    () => () => {
+      void exitFullscreen();
+      if (pageOpen.current) void together.close();
+    },
+    [],
+  );
+  if (shared) {
+    return (
+      <TogetherPlayer
+        key={playback.videoId}
+        {...props}
+        shown={shared}
+        pageOpen={pageOpen}
+        playback={playback}
+        go={(playback) => {
+          // Las pistas son de este video: en el siguiente se eligen por idioma.
+          setShared({
+            ...shared,
+            duration: null,
+            audio: null,
+            subtitleTrack: null,
+            subtitleUrl: null,
+            subtitleDelay: 0,
+          });
+          setPlayback(playback);
+        }}
+        here={(playback) => {
+          pageOpen.current = false;
+          setShared(undefined);
+          setPlayback(playback);
+        }}
+      />
+    );
+  }
   if (sent) {
     return (
       <TvPlayer
@@ -114,6 +157,10 @@ export function Player(props: PlayerProps) {
         setSent(sent);
         setPlayback(playback);
       }}
+      share={(playback, shown) => {
+        setShared(shown);
+        setPlayback(playback);
+      }}
     />
   );
 }
@@ -122,6 +169,8 @@ interface VideoPlayerProps extends PlayerProps {
   go: (playback: Playback) => void;
   /** Sigue en la tele desde donde va. */
   send: (playback: Playback, sent: Sent) => void;
+  /** Sigue en el navegador, con otra persona. */
+  share: (playback: Playback, shown: Shown) => void;
 }
 
 /** Qué se ve mientras un torrent carga: peers, velocidad y avance reales. */
@@ -147,7 +196,7 @@ function p2pLoadingText(status: P2pStatus): string {
 }
 
 function VideoPlayer(props: VideoPlayerProps) {
-  const { playback, addons, change, back, go, send } = props;
+  const { playback, addons, change, back, go, send, share } = props;
   const [state, setState] = useState({ ...loadingState, position: playback.start });
   const [current, setCurrent] = useState(playback.selected);
   const [failed, setFailed] = useState<Map<string, string>>(new Map());
@@ -407,6 +456,25 @@ function VideoPlayer(props: VideoPlayerProps) {
       document.activeElement.blur();
     }
   };
+  const watchTogether = () => {
+    const subtitle = embedded.find((track) => track.selected);
+    const added = subtitle?.external
+      ? subtitles.find(({ title }) => title === subtitle.title)
+      : undefined;
+    share(
+      { ...playback, start: state.position, selected: current },
+      {
+        duration: state.duration,
+        languages: trackLanguages(playback.language),
+        subtitleLanguages: subtitle ? trackLanguages(subtitleLanguage) : [],
+        audio: audio.find((track) => track.selected)?.id ?? null,
+        subtitleTrack: subtitle && !added ? subtitle.id : null,
+        subtitleUrl: added?.url ?? null,
+        subtitleDelay,
+        subtitleScale: subtitleSize,
+      },
+    );
+  };
   const choose = (action: Promise<unknown>) => {
     run(action);
     setMenu(undefined);
@@ -653,6 +721,15 @@ function VideoPlayer(props: VideoPlayerProps) {
           onClick={() => setMenu(menu === "tv" ? undefined : "tv")}
         >
           <Icon name="tv" />
+        </button>
+        <button
+          type="button"
+          className="round"
+          aria-label={t("Ver juntos")}
+          disabled={state.status !== "ready"}
+          onClick={watchTogether}
+        >
+          <Icon name="together" />
         </button>
         <button
           type="button"

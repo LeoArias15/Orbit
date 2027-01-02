@@ -11,6 +11,7 @@ mod device;
 #[cfg(windows)]
 mod instance;
 mod intro;
+mod juntos;
 mod library_file;
 mod links;
 mod media;
@@ -84,6 +85,8 @@ fn main() {
             library_file::write_library,
             library_file::backup_library,
             intro::find_intro,
+            juntos::together_open,
+            juntos::together_close,
             links::open_link,
             media::media_show,
             notices::save_followed,
@@ -114,6 +117,7 @@ fn main() {
             let window = app.get_webview_window("main").ok_or("falta la ventana")?;
             app.manage(video::KeepAwake::new(&window)?);
             app.manage(cast::Cast::default());
+            app.manage(juntos::Together::default());
             let handle = app.handle().clone();
             app.manage(media::MediaControls::new(app.handle())?);
             let listener = move |event: PlayerEvent| {

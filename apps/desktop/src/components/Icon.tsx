@@ -30,6 +30,7 @@ import {
   Sparkles,
   Trash2,
   Volume2,
+  Users,
   VolumeX,
   X,
 } from "lucide-react";
@@ -68,6 +69,7 @@ const icons = {
   subtitles: Captions,
   fullscreen: Maximize,
   tv: Cast,
+  together: Users,
 };
 
 export function Icon({ name, size = 24 }: { name: keyof typeof icons; size?: number }) {

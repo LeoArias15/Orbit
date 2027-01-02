@@ -617,6 +617,11 @@ export const en = {
   "Salir": "Exit",
   "Acerca de": "About",
   "Software libre, con licencia GPL-3.0 o posterior.": "Free software, licensed GPL-3.0 or later.",
+  "Ver juntos": "Watch together",
+  "Sigue en tu navegador: abre la sala y pasa el código.": "Continue in your browser: open the room and share the code.",
+  "Viendo juntos en tu navegador · {time}": "Watching together in your browser · {time}",
+  "Abrir la página de nuevo": "Open the page again",
+  "No se pudo preparar el video para verlo juntos.": "Couldn't get the video ready to watch together.",
   "Enviar a la tele": "Send to TV",
   "Buscando teles en tu red…": "Looking for TVs on your network…",
   "No apareció ninguna tele. Tiene que estar prendida, en la misma red Wi-Fi que esta computadora, y tener Chromecast o Google TV.":
