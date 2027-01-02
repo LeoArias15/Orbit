@@ -4,11 +4,12 @@ import type { InstalledAddon } from "./useAddons";
 
 /**
  * Los que trae la tele, donde escribir un enlace con el control cuesta: catálogo,
- * subtítulos y video abierto. Se quitan como cualquier otro.
+ * subtítulos, Torrentio y video abierto. Se quitan como cualquier otro.
  */
 const STARTERS = [
   "https://v3-cinemeta.strem.io/manifest.json",
   "https://opensubtitles-v3.strem.io/manifest.json",
+  "https://torrentio.strem.fun/sort=seeders%7Clanguage=latino/manifest.json",
   SAMPLE_ADDON_URL,
 ];
 
