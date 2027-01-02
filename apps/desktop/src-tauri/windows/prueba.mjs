@@ -207,7 +207,7 @@ try {
     );
   await playing(3);
   // Mover el ratón enseña los controles.
-  await run(`document.querySelector("main, #root").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }))`);
+  await run(`document.querySelector("main, #root").dispatchEvent(new PointerEvent("pointermove", { bubbles: true }))`);
   await sleep(500);
   const color = capture("video");
   check(color > 40, "el video se ve debajo de la interfaz");

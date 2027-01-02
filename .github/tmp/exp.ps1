@@ -16,7 +16,7 @@ public class W {
   Console.WriteLine("WIN {0} <{1} {2} style={3:X} ex={4:X} {5},{6},{7},{8}",h,GetParent(h),s,GetWindowLong(h,-16),GetWindowLong(h,-20),r.a,r.b,r.c,r.d);return true;},IntPtr.Zero);}
 }
 "@
-for ($i=0;$i -lt 200;$i++){ $t=[W]::FindWindow("OrbitWindow",$null); if($t -ne 0){$v=[W]::FindWindowEx($t,0,"OrbitVideo",$null); if($v -ne 0){break}}; Start-Sleep -Milliseconds 100 }
+for ($i=0;$i -lt 200;$i++){ $t=[W]::FindWindow("OrbitWindow",[NullString]::Value); if($t -ne [IntPtr]::Zero){$v=[W]::FindWindowEx($t,0,"OrbitVideo",[NullString]::Value); if($v -ne [IntPtr]::Zero){break}}; Start-Sleep -Milliseconds 100 }
 Start-Sleep 2
 $s=[W]::GetWindowLong($v,-16)
 [void][W]::SetWindowLong($v,-16,$s -band (-bnot 0x04000000))
