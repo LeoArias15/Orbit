@@ -36,9 +36,10 @@ Con `TMDB_API_KEY=…` delante salen las plataformas.
 
 - La versión está en `apps/tv/app/build.gradle.kts` y va aparte de la de escritorio.
 - El APK firmado sale de GitHub Actions, del flujo «App para la tele», al llegar los cambios a `main` o a la rama `tele`, que sirve para publicar sin esperar a `main`.
+- Un commit en `tele` con `[release]` en el mensaje publica la versión. Las notas son `apps/tv/novedades/X.Y.Z.md`.
 - La etiqueta es `tv-vX.Y.Z` y el archivo se llama siempre `Orbit-TV.apk`: así lo busca la app para actualizarse.
-- **La release nunca debe quedar como «latest»**: `gh release create tv-vX.Y.Z Orbit-TV.apk --latest=false`. La app de Ubuntu busca sus versiones en la «latest».
-- La llave está en los secretos `ORBIT_TV_KEYSTORE` y `ORBIT_TV_KEYSTORE_PASSWORD`. Si se pierde, las teles que ya tienen Orbit no aceptan versiones nuevas y hay que desinstalar y perder la biblioteca.
+- **La release nunca debe quedar como «latest»**: la app de Ubuntu busca sus versiones en la «latest».
+- La llave es el secreto `ORBIT_TV_LLAVE`: la llave privada y su certificado, en PEM. Si se pierde, las teles que ya tienen Orbit no aceptan versiones nuevas y hay que desinstalar y perder la biblioteca.
 
 ## Verificación de desarrolladores de Google
 

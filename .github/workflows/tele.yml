@@ -43,13 +43,15 @@ jobs:
       - name: Llave
         if: github.event_name == 'push'
         env:
-          KEYSTORE: ${{ secrets.ORBIT_TV_KEYSTORE }}
-          PASSWORD: ${{ secrets.ORBIT_TV_KEYSTORE_PASSWORD }}
+          LLAVE: ${{ secrets.ORBIT_TV_LLAVE }}
         run: |
-          if [ -z "$KEYSTORE" ]; then echo "::error::Falta el secreto ORBIT_TV_KEYSTORE"; exit 1; fi
-          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/orbit-tv.p12"
+          if [ -z "$LLAVE" ]; then echo "::error::Falta el secreto ORBIT_TV_LLAVE"; exit 1; fi
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          printf '%s\n' "$LLAVE" | openssl pkcs12 -export -name orbit-tv \
+            -passout "pass:$password" -out "$RUNNER_TEMP/orbit-tv.p12"
           echo "ORBIT_TV_KEYSTORE=$RUNNER_TEMP/orbit-tv.p12" >> "$GITHUB_ENV"
-          echo "ORBIT_TV_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+          echo "ORBIT_TV_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
       - name: Pruebas y APK
         working-directory: apps/tv
         run: ./gradlew testDebugUnitTest lintRelease assembleRelease
@@ -65,3 +67,25 @@ jobs:
           name: orbit-tv
           path: Orbit-TV.apk
           if-no-files-found: error
+
+  # Solo desde `tele` y cuando el commit lo pide con [release]. Nunca queda como
+  # «latest»: esa es la de escritorio, que es donde busca sus versiones.
+  publicar:
+    needs: apk
+    if: github.event_name == 'push' && github.ref_name == 'tele' && contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: orbit-tv
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^val version = "\(.*\)"$/\1/p' apps/tv/app/build.gradle.kts)
+          "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)" verify --print-certs Orbit-TV.apk
+          gh release create "tv-v$version" Orbit-TV.apk --target "$GITHUB_SHA" --latest=false \
+            --title "Orbit TV $version" --notes-file "apps/tv/novedades/$version.md"
