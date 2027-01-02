@@ -25,4 +25,5 @@ jobs:
           ./i/*-setup.exe //S
           folder="$(cygpath "$LOCALAPPDATA")/Orbit"
           powershell -NoProfile -File .github/tmp/exp.ps1 &
-          node apps/desktop/src-tauri/windows/prueba.mjs "$(cygpath -w "$folder/orbit.exe")" "$(cygpath -w "$RUNNER_TEMP/capturas")"
+          node apps/desktop/src-tauri/windows/prueba.mjs "$(cygpath -w "$folder/orbit.exe")" "$(cygpath -w "$PWD"/i/*-setup.exe)" "$(cygpath -w "$RUNNER_TEMP/capturas")"
+          powershell -NoProfile -Command "(Get-Item i/*-setup.exe).VersionInfo | Format-List FileVersionRaw,ProductVersionRaw"

@@ -19,7 +19,7 @@ use windows::Win32::System::Power::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, RegisterClassW, SetWindowPos, HWND_BOTTOM, SWP_NOACTIVATE,
-    WINDOW_EX_STYLE, WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_DISABLED,
+    WINDOW_EX_STYLE, WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_DISABLED,
     WS_VISIBLE,
 };
 
@@ -52,8 +52,10 @@ pub fn create(window: &WebviewWindow) -> Result<isize, Box<dyn Error>> {
             WINDOW_EX_STYLE::default(),
             class,
             None,
-            // Desactivada: el ratón y el teclado son de la interfaz.
-            WS_CHILD | WS_VISIBLE | WS_DISABLED | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
+            // Desactivada: el ratón y el teclado son de la interfaz. Sin
+            // `WS_CLIPSIBLINGS`, que recorta lo que tapa otra ventana: la interfaz la
+            // tapa entera, aunque sea transparente, y el video no se vería.
+            WS_CHILD | WS_VISIBLE | WS_DISABLED | WS_CLIPCHILDREN,
             0,
             0,
             0,

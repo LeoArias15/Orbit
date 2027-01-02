@@ -1,9 +1,8 @@
 name: Windows
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
 
 permissions:
   contents: read
@@ -20,11 +19,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # El código de la rama tal cual, sin mezclarlo antes con main: lo que se prueba
-      # es exactamente lo que se va a instalar.
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -50,7 +45,8 @@ jobs:
           ls -l "$folder"
           # Sin la copia de libmpv de este repositorio: Orbit tiene que bastarse solo.
           PATH=$(echo "$PATH" | tr ':' '\n' | grep -v target/libmpv | paste -sd:) \
-            node apps/desktop/src-tauri/windows/prueba.mjs "$(cygpath -w "$folder/orbit.exe")" "$(cygpath -w "$RUNNER_TEMP/capturas")"
+            node apps/desktop/src-tauri/windows/prueba.mjs "$(cygpath -w "$folder/orbit.exe")" \
+            "$(cygpath -w "target/release/bundle/nsis/Orbit_${version}_x64-setup.exe")" "$(cygpath -w "$RUNNER_TEMP/capturas")"
           "$folder/uninstall.exe" //S
           sleep 10
           test ! -e "$folder/orbit.exe"

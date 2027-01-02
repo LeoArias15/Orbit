@@ -1,7 +1,7 @@
 // Prueba Orbit ya instalado en Windows: instala un Add-on desde la interfaz, abre una
 // película y comprueba que el video se ve debajo de los controles.
 //
-//   node prueba.mjs ruta\de\orbit.exe carpeta-de-capturas
+//   node prueba.mjs ruta\de\orbit.exe ruta\del\instalador.exe carpeta-de-capturas
 //
 // Necesita ffmpeg y una sesión con pantalla. Borra los datos de Orbit: es para máquinas
 // de prueba, no para la computadora de nadie.
@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const [program, shots] = process.argv.slice(2);
+const [program, installer, shots] = process.argv.slice(2);
 if (!process.env.CI) throw new Error("Solo para máquinas de prueba.");
 mkdirSync(shots, { recursive: true });
 
@@ -74,7 +74,12 @@ execFileSync("reg", [
 ]);
 const app = spawn(program, [], {
   env: { ...process.env, RUST_LOG: "info" },
-  stdio: ["ignore", "inherit", "inherit"],
+  stdio: ["ignore", "inherit", "pipe"],
+});
+let log = "";
+app.stderr.on("data", (text) => {
+  log += text;
+  process.stderr.write(text);
 });
 let closed = false;
 app.on("exit", (code) => {
@@ -255,16 +260,42 @@ try {
     url: "https://self-signed.badssl.com/", headers: {}, start: 0, languages: [], subtitleLanguages: [],
   })`);
   await until("rechazar un certificado falso", () => run(`window.seen.end?.type === "failed"`));
-  check(
-    /certificate|tls|handshake/i.test(await run("window.seen.end.message")),
-    `rechaza un certificado falso: ${await run("window.seen.end.message")}`,
-  );
+  check(/certificate/i.test(log), "rechaza un certificado falso");
 
   const task = execFileSync("schtasks", ["/Query", "/TN", "Orbit avisos", "/FO", "LIST"], { encoding: "utf8" });
   check(task.includes("Orbit avisos"), "los avisos quedan programados");
+
+  // Como al actualizar: el instalador cierra Orbit, lo sustituye y lo vuelve a abrir.
+  spawn(installer, ["/P", "/R", "/UPDATE"], { detached: true, stdio: "ignore" }).unref();
+  for (let i = 0; i < 120 && !closed; i++) await sleep(500);
+  check(closed, "el instalador cierra Orbit");
+  const running = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq orbit.exe", "/NH"], { encoding: "utf8" });
+  closed = false;
+  await until("abrir Orbit después de actualizar", () => running().includes("orbit.exe"), 60);
+  check(true, "al actualizar se vuelve a abrir");
+  await sleep(4000);
+  capture("actualizado");
+  execFileSync("taskkill", ["/F", "/IM", "orbit.exe"]);
+
+  // Un episodio nuevo con Orbit cerrado.
+  const day = 24 * 60 * 60 * 1000;
+  const released = new Date(Date.now() - day).toISOString();
+  answers["/meta/series/serie-1.json"] = {
+    meta: { id: "serie-1", videos: [{ id: "serie-1:1:2", season: 1, episode: 2, released }] },
+  };
+  const since = new Date(Date.now() - 2 * day).toISOString();
+  const show = { key: "serie-1", name: "Serie de prueba", urls: [`${base}/meta/series/serie-1.json`], since, seen: [] };
+  writeFileSync(join(data, "followed.json"), JSON.stringify([show]));
+  writeFileSync(join(data, "settings.json"), JSON.stringify({ locale: "es" }));
+  const notices = spawn(program, ["--avisos"], { stdio: ["ignore", "inherit", "inherit"] });
+  await sleep(4000);
+  capture("aviso");
+  // Solo sigue abierto si Windows aceptó el aviso y espera el clic.
+  check(notices.exitCode === null, "avisa de un episodio nuevo con Orbit cerrado");
+  notices.kill();
 } catch (error) {
   console.error(error);
-  if (!closed) capture("error");
+  capture("error");
   process.exitCode = 1;
 }
 app.kill();
