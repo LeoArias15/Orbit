@@ -6,8 +6,9 @@
 // Necesita ffmpeg y una sesión con pantalla. Borra los datos de Orbit: es para máquinas
 // de prueba, no para la computadora de nadie.
 import { execFileSync, spawn } from "node:child_process";
-import { createReadStream, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createServer as createSecureServer } from "node:https";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -65,6 +66,18 @@ createServer((request, response) => {
   response.writeHead(answer ? 200 : 404, { "Content-Type": "application/json" });
   response.end(JSON.stringify(answer ?? {}));
 }).listen(port, "127.0.0.1");
+
+// El mismo video con un certificado que no firma nadie.
+const secure = port + 1;
+const [key, cert] = [join(data, "falso.key"), join(data, "falso.pem")];
+execFileSync("openssl", [
+  ..."req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost".split(" "),
+  ..."-addext subjectAltName=DNS:localhost".split(" "),
+  ...["-keyout", key, "-out", cert],
+], { stdio: "ignore", env: { ...process.env, MSYS_NO_PATHCONV: "1", MSYS2_ARG_CONV_EXCL: "*" } });
+createSecureServer({ key: readFileSync(key), cert: readFileSync(cert) }, (_, response) => {
+  createReadStream(video).on("error", () => response.destroy()).pipe(response);
+}).listen(secure, "127.0.0.1");
 
 // Con permisos de administrador, como en GitHub, WebView2 no hace caso a la variable de
 // entorno para esto: solo a la política del sistema.
@@ -257,7 +270,7 @@ try {
   }, 60);
   check(true, "reproduce por https");
   await run(`window.__TAURI_INTERNALS__.invoke("player_load", {
-    url: "https://self-signed.badssl.com/", headers: {}, start: 0, languages: [], subtitleLanguages: [],
+    url: "https://localhost:${secure}/video.mkv", headers: {}, start: 0, languages: [], subtitleLanguages: [],
   })`);
   await until("rechazar un certificado falso", () => run(`window.seen.end?.type === "failed"`));
   check(/certificate/i.test(log), "rechaza un certificado falso");
@@ -287,12 +300,12 @@ try {
   const show = { key: "serie-1", name: "Serie de prueba", urls: [`${base}/meta/series/serie-1.json`], since, seen: [] };
   writeFileSync(join(data, "followed.json"), JSON.stringify([show]));
   writeFileSync(join(data, "settings.json"), JSON.stringify({ locale: "es" }));
-  const notices = spawn(program, ["--avisos"], { stdio: ["ignore", "inherit", "inherit"] });
+  const notices = spawn(program, ["--avisos"], { env: { ...process.env, RUST_LOG: "info" }, stdio: ["ignore", "inherit", "inherit"] });
   await sleep(4000);
   capture("aviso");
   const shown = execFileSync("powershell", ["-NoProfile", "-Command", `
     $manager = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
-    $manager::History.GetHistory("io.github.leoarias15.orbit") | ForEach-Object { $_.Content.InnerText }`], { encoding: "utf8" });
+    $manager::History.GetHistory("io.github.leoarias15.orbit") | ForEach-Object { $_.Content.GetXml() }`], { encoding: "utf8" });
   console.log(`En el centro de notificaciones: ${shown}`);
   check(shown.includes(show.name), "avisa de un episodio nuevo con Orbit cerrado");
   // La ventanita dura unos 5 segundos; después se puede pulsar en el centro.

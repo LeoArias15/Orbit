@@ -113,7 +113,9 @@ pub(super) async fn show(notices: &[Notice], open: &str) -> Result<()> {
             move |_, event: windows::core::Ref<ToastDismissedEventArgs>| {
                 // Si solo se acabó su tiempo, sigue en el centro de notificaciones y
                 // todavía se puede pulsar.
-                if event.ok()?.Reason()? != ToastDismissalReason::TimedOut {
+                let reason = event.ok()?.Reason()?;
+                log::info!("aviso cerrado: {reason:?}");
+                if reason != ToastDismissalReason::TimedOut {
                     let _ = closed.send(false);
                 }
                 Ok(())
