@@ -206,6 +206,9 @@ try {
       run(`window.seen.state?.status === "ready" && window.seen.state.position > ${after}`),
     );
   await playing(3);
+  // Mover el ratón enseña los controles.
+  await run(`document.querySelector("main, #root").dispatchEvent(new MouseEvent("mousemove", { bubbles: true }))`);
+  await sleep(500);
   const color = capture("video");
   check(color > 40, "el video se ve debajo de la interfaz");
   check(await run(`Boolean(document.querySelector('[aria-label="Pausar"]'))`), "hay controles");
